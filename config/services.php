@@ -35,4 +35,19 @@ return [
         ],
     ],
 
+    /*
+    |--------------------------------------------------------------------------
+    | Supabase
+    |--------------------------------------------------------------------------
+    | jwt_secret is your Supabase project JWT secret (found in Project Settings
+    | > API > JWT Settings). It is used to validate Supabase Bearer tokens
+    | in the ValidateSupabaseJWT middleware.
+    */
+    'supabase' => [
+        'url'         => env('SUPABASE_URL'),
+        'anon_key'    => env('SUPABASE_ANON_KEY'),
+        'service_key' => env('SUPABASE_SERVICE_ROLE_KEY'),
+        'jwt_secret'  => env('SUPABASE_JWT_SECRET'),
+    ],
+
 ];

@@ -1,0 +1,309 @@
+import { supabase } from './supabase'
+
+const API_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000/api'
+
+async function getToken(): Promise<string | null> {
+  const { data } = await supabase.auth.getSession()
+  return data.session?.access_token ?? null
+}
+
+async function apiFetch<T>(
+  path: string,
+  options: RequestInit = {}
+): Promise<T> {
+  const token = await getToken()
+  const headers: HeadersInit = {
+    'Content-Type': 'application/json',
+    Accept: 'application/json',
+    ...(token ? { Authorization: `Bearer ${token}` } : {}),
+    ...(options.headers || {}),
+  }
+
+  const res = await fetch(`${API_URL}${path}`, { ...options, headers })
+
+  if (!res.ok) {
+    const err = await res.json().catch(() => ({ error: res.statusText }))
+    throw Object.assign(new Error(err.error || 'API Error'), {
+      status: res.status,
+      data: err,
+    })
+  }
+
+  return res.json()
+}
+
+// ── Auth ────────────────────────────────────────────────────────────────────
+export const api = {
+  auth: {
+    register: (body: {
+      id: string
+      email: string
+      full_name: string
+      role: 'supplier' | 'customer'
+      phone?: string
+    }) => apiFetch('/auth/register', { method: 'POST', body: JSON.stringify(body) }),
+
+    me: () => apiFetch<{ profile: Profile }>('/auth/me'),
+  },
+
+  // ── Products ──────────────────────────────────────────────────────────────
+  products: {
+    list: (params: Record<string, string | number>) =>
+      apiFetch<PaginatedResponse<Product>>('/products?' + new URLSearchParams(params as Record<string, string>).toString()),
+
+    supplierList: () =>
+      apiFetch<{ products: Product[] }>('/supplier/products'),
+
+    create: (data: FormData) =>
+      apiFetch<{ product: Product }>('/supplier/products', {
+        method: 'POST',
+        body: data,
+        headers: {}, // let browser set multipart boundary
+      }),
+
+    update: (id: string, data: FormData) =>
+      apiFetch<{ product: Product }>(`/supplier/products/${id}`, {
+        method: 'PUT',
+        body: data,
+        headers: {},
+      }),
+
+    delete: (id: string) =>
+      apiFetch(`/supplier/products/${id}`, { method: 'DELETE' }),
+  },
+
+  // ── Stores ────────────────────────────────────────────────────────────────
+  stores: {
+    my: () => apiFetch<{ store: Store | null }>('/supplier/store'),
+
+    create: (data: Partial<Store>) =>
+      apiFetch<{ store: Store }>('/stores', { method: 'POST', body: JSON.stringify(data) }),
+
+    update: (id: string, data: Partial<Store>) =>
+      apiFetch<{ store: Store }>(`/stores/${id}`, { method: 'PUT', body: JSON.stringify(data) }),
+  },
+
+  // ── Orders ────────────────────────────────────────────────────────────────
+  orders: {
+    create: (data: CreateOrderPayload) =>
+      apiFetch<{ order: Order }>('/orders', { method: 'POST', body: JSON.stringify(data) }),
+
+    list: (source?: 'catalog' | 'bidding') =>
+      apiFetch<PaginatedResponse<Order>>('/orders' + (source ? `?source=${source}` : '')),
+
+    supplierList: (status?: string) =>
+      apiFetch<PaginatedResponse<Order>>('/supplier/orders' + (status ? `?status=${status}` : '')),
+
+    confirmPayment: (id: string) =>
+      apiFetch(`/orders/${id}/confirm-payment`, { method: 'POST' }),
+
+    ship: (id: string) =>
+      apiFetch(`/supplier/orders/${id}/ship`, { method: 'PUT' }),
+
+    scanBarcode: (barcode: string) =>
+      apiFetch('/orders/scan-barcode', { method: 'POST', body: JSON.stringify({ barcode }) }),
+
+    get: (id: string) =>
+      apiFetch<{ order: Order }>(`/orders/${id}`),
+  },
+
+  // ── Bidding ───────────────────────────────────────────────────────────────
+  bidding: {
+    createRequest: (data: CreateRFQPayload) =>
+      apiFetch<{ request: RFQ }>('/requests', { method: 'POST', body: JSON.stringify(data) }),
+
+    myRequests: () =>
+      apiFetch<PaginatedResponse<RFQ>>('/requests'),
+
+    supplierBoard: (params?: Record<string, string>) =>
+      apiFetch<PaginatedResponse<RFQBoardItem>>(
+        '/supplier/requests' + (params ? '?' + new URLSearchParams(params).toString() : '')
+      ),
+
+    submitBid: (data: { request_id: string; bid_price: number; notes?: string }) =>
+      apiFetch<{ bid: Bid }>('/bids', { method: 'POST', body: JSON.stringify(data) }),
+
+    listBids: (requestId: string) =>
+      apiFetch<{ request: RFQ; bids: BidComparison[] }>(`/requests/${requestId}/bids`),
+
+    acceptBid: (requestId: string, data: { bid_id: string; payment_method: string; delivery_address: string }) =>
+      apiFetch<{ order: Order }>(`/requests/${requestId}/accept-bid`, {
+        method: 'PUT',
+        body: JSON.stringify(data),
+      }),
+  },
+
+  // ── Notifications ─────────────────────────────────────────────────────────
+  notifications: {
+    list: () =>
+      apiFetch<{ notifications: AppNotification[]; unread_count: number }>('/notifications'),
+
+    markRead: (id: string) =>
+      apiFetch(`/notifications/${id}/read`, { method: 'PUT' }),
+
+    markAllRead: () =>
+      apiFetch('/notifications/read-all', { method: 'PUT' }),
+  },
+
+  // ── Admin ─────────────────────────────────────────────────────────────────
+  admin: {
+    dashboard: () => apiFetch<AdminDashboard>('/admin/dashboard'),
+    pendingStores: () => apiFetch<PaginatedResponse<Store>>('/admin/stores/pending'),
+    verifyStore: (id: string) => apiFetch(`/admin/stores/${id}/verify`, { method: 'PUT' }),
+    rejectStore: (id: string, reason: string) =>
+      apiFetch(`/admin/stores/${id}/reject`, { method: 'PUT', body: JSON.stringify({ reason }) }),
+  },
+}
+
+// ── TypeScript types ──────────────────────────────────────────────────────
+export interface Profile {
+  id: string
+  email: string
+  full_name: string
+  role: 'supplier' | 'customer' | 'admin'
+  avatar_url?: string
+  phone?: string
+  store?: Store
+}
+
+export interface Store {
+  id: string
+  owner_id: string
+  store_name: string
+  description?: string
+  address: string
+  location_lat?: number
+  location_long?: number
+  verified: boolean
+  wallet_balance: number
+}
+
+export interface Product {
+  id: string
+  store_id: string
+  name: string
+  category: string
+  price: number
+  stock: number
+  unit: string
+  image_url?: string
+  is_active: boolean
+  store_name?: string
+  distance_km?: number
+}
+
+export interface Order {
+  id: string
+  customer_id: string
+  store_id: string
+  source: 'catalog' | 'bidding'
+  payment_method: 'va' | 'qris' | 'cod'
+  payment_status: 'unpaid' | 'paid'
+  delivery_barcode: string
+  status: 'pending' | 'processing' | 'shipped' | 'completed'
+  total_price: number
+  delivery_distance_km?: number
+  delivery_fee: number
+  delivery_address?: string
+  items?: OrderItem[]
+  store?: Store
+  customer?: Profile
+}
+
+export interface OrderItem {
+  id: string
+  product_name: string
+  quantity: number
+  unit: string
+  unit_price: number
+}
+
+export interface RFQ {
+  id: string
+  customer_id: string
+  item_name: string
+  category: string
+  volume: number
+  budget_limit: number
+  deadline: string
+  notes?: string
+  status: 'open' | 'closed'
+  location_lat?: number
+  location_long?: number
+  bids_count?: number
+}
+
+export interface RFQBoardItem extends RFQ {
+  customer_name: string
+  distance_km: number
+  my_bid_id?: string
+  my_bid_price?: number
+  my_bid_status?: string
+}
+
+export interface Bid {
+  id: string
+  request_id: string
+  store_id: string
+  bid_price: number
+  notes?: string
+  status: 'pending' | 'accepted' | 'rejected'
+}
+
+export interface BidComparison {
+  id: string
+  store_name: string
+  bid_price: number
+  total_cost: number
+  distance_km?: number
+  notes?: string
+  store_id: string
+}
+
+export interface AppNotification {
+  id: string
+  user_id: string
+  type: string
+  message: string
+  related_id?: string
+  is_read: boolean
+  created_at: string
+}
+
+export interface AdminDashboard {
+  total_suppliers: number
+  verified_suppliers: number
+  pending_verification: number
+  total_customers: number
+  orders_by_status: Record<string, number>
+  rfqs_open: number
+  rfqs_closed: number
+}
+
+export interface PaginatedResponse<T> {
+  data: T[]
+  current_page: number
+  last_page: number
+  per_page: number
+  total: number
+}
+
+export interface CreateOrderPayload {
+  store_id: string
+  payment_method: 'va' | 'qris' | 'cod'
+  delivery_address: string
+  consumer_lat?: number
+  consumer_lng?: number
+  items: { product_id: string; quantity: number }[]
+}
+
+export interface CreateRFQPayload {
+  item_name: string
+  category: string
+  volume: number
+  budget_limit: number
+  deadline: string
+  notes?: string
+  location_lat?: number
+  location_lng?: number
+}

@@ -1,0 +1,69 @@
+<?php
+
+namespace App\Models;
+
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Concerns\HasUuids;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
+
+class Order extends Model
+{
+    use HasUuids;
+
+    protected $table = 'orders';
+
+    protected $fillable = [
+        'customer_id',
+        'store_id',
+        'bid_id',
+        'source',
+        'payment_method',
+        'payment_status',
+        'delivery_barcode',
+        'status',
+        'total_price',
+        'delivery_distance_km',
+        'delivery_fee',
+        'delivery_address',
+    ];
+
+    protected $casts = [
+        'total_price' => 'decimal:2',
+        'delivery_distance_km' => 'decimal:2',
+        'delivery_fee' => 'decimal:2',
+    ];
+
+    // Valid state machine transitions
+    public const VALID_TRANSITIONS = [
+        'pending'    => ['processing'],
+        'processing' => ['shipped'],
+        'shipped'    => ['completed'],
+        'completed'  => [],
+    ];
+
+    public function canTransitionTo(string $newStatus): bool
+    {
+        return in_array($newStatus, self::VALID_TRANSITIONS[$this->status] ?? []);
+    }
+
+    public function customer(): BelongsTo
+    {
+        return $this->belongsTo(Profile::class, 'customer_id');
+    }
+
+    public function store(): BelongsTo
+    {
+        return $this->belongsTo(Store::class);
+    }
+
+    public function bid(): BelongsTo
+    {
+        return $this->belongsTo(Bid::class);
+    }
+
+    public function items(): HasMany
+    {
+        return $this->hasMany(OrderItem::class);
+    }
+}
