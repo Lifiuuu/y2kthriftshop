@@ -44,17 +44,25 @@ class ValidateSupabaseJWT
 
             // Extract user sub (UUID) from JWT
             $userId = $decoded->sub ?? null;
-            $userRole = $decoded->user_metadata->role ?? ($decoded->role ?? null);
+            $userRole = $decoded->user_metadata->role ?? ($decoded->role ?? 'customer');
+            $userEmail = $decoded->email ?? '';
+            $userFullName = $decoded->user_metadata->full_name ?? 'User';
 
             if (!$userId) {
                 return response()->json(['error' => 'Token tidak valid: sub tidak ditemukan.'], 401);
             }
 
-            // Find or sync profile from token data
+            // Find or create profile from token data (auto-sync)
             $profile = Profile::find($userId);
 
             if (!$profile) {
-                return response()->json(['error' => 'Profil pengguna tidak ditemukan.'], 401);
+                // Auto-create profile if missing in this database (e.g., fresh production DB)
+                $profile = Profile::create([
+                    'id' => $userId,
+                    'email' => $userEmail,
+                    'full_name' => $userFullName,
+                    'role' => $userRole,
+                ]);
             }
 
             // Role check if roles are specified in middleware
@@ -66,7 +74,14 @@ class ValidateSupabaseJWT
             $request->merge(['auth_profile' => $profile]);
             $request->setUserResolver(fn() => $profile);
 
-        } catch (\Exception $e) {
+        } catch (\Throwable $e) {
+            \Illuminate\Support\Facades\Log::error('JWT Validation Failed: ' . $e->getMessage(), [
+                'file' => $e->getFile(),
+                'line' => $e->getLine(),
+                'token_prefix' => substr($token, 0, 10) . '...',
+                'supabase_url_set' => !empty(config('services.supabase.url')),
+                'jwt_secret_set' => !empty(config('services.supabase.jwt_secret'))
+            ]);
             return response()->json(['error' => 'Token tidak valid atau sudah kadaluarsa.', 'detail' => $e->getMessage()], 401);
         }
 
