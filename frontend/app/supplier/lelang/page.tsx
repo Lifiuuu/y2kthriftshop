@@ -12,7 +12,7 @@ export default function SupplierBiddingBoard() {
 
   // Bid submission state
   const [activeRfq, setActiveRfq] = useState<RFQBoardItem | null>(null)
-  const [bidPrice, setBidPrice] = useState<number>0
+  const [bidPrice, setBidPrice] = useState<number>(0)
   const [bidNotes, setBidNotes] = useState<string>('')
   const [isSubmitting, setIsSubmitting] = useState(false)
   const [bidError, setBidError] = useState<string | null>(null)
