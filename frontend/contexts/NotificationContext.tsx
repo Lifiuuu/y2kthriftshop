@@ -33,7 +33,7 @@ export function NotificationProvider({ children }: { children: ReactNode }) {
     const fetchNotifs = async () => {
       try {
         const res = await api.notifications.list()
-        setNotifications(res.data || [])
+        setNotifications(res.notifications || [])
       } catch (err) {
         console.error(err)
       }
