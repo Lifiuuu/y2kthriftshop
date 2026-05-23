@@ -32,6 +32,5 @@ storage/framework/views/*
 
 # Docker config itself
 Dockerfile
-docker/
 vercel.json
 railway.json
