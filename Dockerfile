@@ -7,6 +7,7 @@ RUN apk add --no-cache \
     sqlite \
     sqlite-libs \
     sqlite-dev \
+    postgresql-dev \
     libpng-dev \
     oniguruma-dev \
     libxml2-dev \
@@ -14,10 +15,15 @@ RUN apk add --no-cache \
     unzip \
     git
 
+# Clear cache
+RUN rm -rf /var/cache/apk/*
+
 # Install PHP extensions
+# Adding pdo_pgsql to support Supabase PostgreSQL connections
 RUN docker-php-ext-install \
     pdo \
     pdo_sqlite \
+    pdo_pgsql \
     mbstring \
     exif \
     pcntl \
