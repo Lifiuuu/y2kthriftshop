@@ -46,8 +46,8 @@ export default function CartPage() {
           </div>
 
           <div className="card !mt-0 rounded-t-none border-t-0 p-4 space-y-4">
-            {items.map((item) => (
-              <div key={item.product.id} className="flex gap-4 py-4 first:pt-0 border-b border-gray-100 last:border-0 last:pb-0">
+            {items.map((item, index) => (
+              <div key={item.product.id || index} className="flex gap-4 py-4 first:pt-0 border-b border-gray-100 last:border-0 last:pb-0">
                 <div className="w-20 h-20 bg-gray-100 rounded-lg overflow-hidden shrink-0">
                   {item.product.image_url ? (
                     <img src={item.product.image_url} alt={item.product.name} className="w-full h-full object-cover" />
