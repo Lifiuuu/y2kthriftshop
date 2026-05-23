@@ -10,7 +10,7 @@ const SUPPLIER_ROUTES = ['/supplier']
 // Routes that customer can access (but supplier cannot)
 const CUSTOMER_ROUTES = ['/dashboard', '/scan']
 
-export async function middleware(request: NextRequest) {
+export async function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl
 
   // Skip API routes and static files
