@@ -3,17 +3,18 @@ set -e
 
 cd /var/www/html
 
-# Create SQLite DB if not exists
+# Ensure database file exists and is writable
 touch database/database.sqlite
 chown www-data:www-data database/database.sqlite
+chmod 666 database/database.sqlite
 
-# Run migrations
+# Run migrations (--force required in production)
 php artisan migrate --force
 
-# Clear & cache config for production
+# Cache config/routes/views for performance
 php artisan config:cache
 php artisan route:cache
 php artisan view:cache
 
-# Start services
+# Start nginx + php-fpm via supervisor
 exec /usr/bin/supervisord -c /etc/supervisord.conf

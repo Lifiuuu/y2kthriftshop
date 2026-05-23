@@ -5,7 +5,7 @@ RUN apk add --no-cache \
     nginx \
     supervisor \
     sqlite \
-    libsqlite3 \
+    sqlite-libs \
     sqlite-dev \
     libpng-dev \
     oniguruma-dev \
@@ -34,13 +34,18 @@ WORKDIR /var/www/html
 COPY composer.json composer.lock ./
 RUN composer install --no-dev --optimize-autoloader --no-scripts --no-interaction
 
-# Copy application
+# Copy application (excluding frontend — it deploys separately to Vercel)
 COPY . .
+
+# Ensure the database file exists and is writable
+RUN mkdir -p /var/www/html/database \
+    && touch /var/www/html/database/database.sqlite
 
 # Set permissions
 RUN chown -R www-data:www-data /var/www/html \
     && chmod -R 755 /var/www/html/storage \
-    && chmod -R 755 /var/www/html/bootstrap/cache
+    && chmod -R 755 /var/www/html/bootstrap/cache \
+    && chmod 666 /var/www/html/database/database.sqlite
 
 # Copy nginx config
 COPY docker/nginx.conf /etc/nginx/nginx.conf
