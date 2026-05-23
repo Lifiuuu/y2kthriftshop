@@ -74,7 +74,14 @@ class ValidateSupabaseJWT
             $request->merge(['auth_profile' => $profile]);
             $request->setUserResolver(fn() => $profile);
 
-        } catch (\Exception $e) {
+        } catch (\Throwable $e) {
+            \Illuminate\Support\Facades\Log::error('JWT Validation Failed: ' . $e->getMessage(), [
+                'file' => $e->getFile(),
+                'line' => $e->getLine(),
+                'token_prefix' => substr($token, 0, 10) . '...',
+                'supabase_url_set' => !empty(config('services.supabase.url')),
+                'jwt_secret_set' => !empty(config('services.supabase.jwt_secret'))
+            ]);
             return response()->json(['error' => 'Token tidak valid atau sudah kadaluarsa.', 'detail' => $e->getMessage()], 401);
         }
 
