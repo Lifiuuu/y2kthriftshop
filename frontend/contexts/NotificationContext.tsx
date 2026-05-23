@@ -1,20 +1,11 @@
 'use client'
 
 import { createContext, useContext, useState, useEffect, ReactNode } from 'react'
-import { api } from '@/lib/api'
+import { api, AppNotification } from '@/lib/api'
 import { useAuth } from './AuthContext'
 
-export interface Notification {
-  id: string
-  message: string
-  type: string
-  related_id: string | null
-  is_read: boolean
-  created_at: string
-}
-
 interface NotificationContextType {
-  notifications: Notification[]
+  notifications: AppNotification[]
   unreadCount: number
   markAsRead: (id: string) => Promise<void>
   markAllAsRead: () => Promise<void>
@@ -24,7 +15,7 @@ const NotificationContext = createContext<NotificationContextType | null>(null)
 
 export function NotificationProvider({ children }: { children: ReactNode }) {
   const { profile } = useAuth()
-  const [notifications, setNotifications] = useState<Notification[]>([])
+  const [notifications, setNotifications] = useState<AppNotification[]>([])
 
   useEffect(() => {
     if (!profile) return
