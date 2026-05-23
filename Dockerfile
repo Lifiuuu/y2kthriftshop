@@ -5,7 +5,7 @@ RUN apk add --no-cache \
     nginx \
     supervisor \
     sqlite \
-    libsqlite3 \
+    sqlite-libs \
     sqlite-dev \
     libpng-dev \
     oniguruma-dev \
