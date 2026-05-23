@@ -1,7 +1,7 @@
 'use client'
 
 import { useState, useEffect } from 'react'
-import { api, Product } from '@/lib/api'
+import { fetchLocalProducts, NearbyProduct } from '@/lib/api/geospatial'
 import { useCart } from '@/contexts/CartContext'
 import { MapPin, Search, Compass, ShoppingCart, Loader2, Image as ImageIcon } from 'lucide-react'
 
@@ -15,7 +15,7 @@ const RADII = [5, 10, 25, 50, 100]
 export default function ConsumerCatalogPage() {
   const { addItem } = useCart()
   
-  const [products, setProducts] = useState<Product[]>([])
+  const [products, setProducts] = useState<NearbyProduct[]>([])
   const [isLoading, setIsLoading] = useState(true)
   const [search, setSearch] = useState('')
   const [category, setCategory] = useState('Semua')
@@ -52,25 +52,25 @@ export default function ConsumerCatalogPage() {
   const fetchProducts = async () => {
     setIsLoading(true)
     try {
-      const params: Record<string, string | number> = {
-        lat: userLoc!.lat,
-        long: userLoc!.lng,
-        radius: radius,
-      }
-      if (category !== 'Semua') {
-        params.category = category
-      }
+      // Set category to undefined if 'Semua' is selected so the RPC returns all categories
+      const selectedCat = category === 'Semua' ? undefined : category
 
-      const res = await api.products.list(params)
-      setProducts(res.data || [])
+      const data = await fetchLocalProducts(
+        userLoc!.lat,
+        userLoc!.lng,
+        radius,
+        selectedCat
+      )
+
+      setProducts(data || [])
     } catch (err) {
-      console.error(err)
+      console.error('Error fetching products:', err)
     } finally {
       setIsLoading(false)
     }
   }
 
-  const handleAddToCart = (product: Product) => {
+  const handleAddToCart = (product: NearbyProduct) => {
     const res = addItem(product, 1)
     if (res.success) {
       setToast({ msg: `${product.name} ditambahkan ke keranjang.`, type: 'success' })
@@ -158,8 +158,8 @@ export default function ConsumerCatalogPage() {
         </div>
       ) : (
         <div className="grid-products">
-          {filteredProducts.map(product => (
-            <div key={product.id} className="product-card flex flex-col group">
+          {filteredProducts.map((product, index) => (
+            <div key={product.id || index} className="product-card flex flex-col group">
               <div className="relative pb-[75%] bg-gray-100 overflow-hidden">
                 {product.image_url ? (
                   <img src={product.image_url} alt={product.name} className="absolute inset-0 w-full h-full object-cover group-hover:scale-105 transition-transform duration-500" />

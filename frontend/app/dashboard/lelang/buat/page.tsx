@@ -93,12 +93,11 @@ export default function CreateRFQPage() {
             <label className="input-label">Kategori</label>
             <select className={`input ${errors.category ? 'error' : ''}`} {...register('category')}>
               <option value="">-- Pilih Kategori --</option>
-              <option value="Sayur">Sayuran</option>
-              <option value="Buah">Buah-buahan</option>
-              <option value="Palawija">Palawija & Biji-bijian</option>
-              <option value="Daging">Daging & Unggas</option>
-              <option value="Ikan">Ikan & Seafood</option>
-              <option value="Rempah">Bumbu & Rempah</option>
+              <option value="sayur">Sayuran</option>
+              <option value="buah">Buah-buahan</option>
+              <option value="ikan">Ikan & Seafood</option>
+              <option value="daging">Daging & Unggas</option>
+              <option value="produk peternakan">Produk Peternakan</option>
             </select>
             {errors.category && <p className="input-error">{errors.category.message}</p>}
           </div>

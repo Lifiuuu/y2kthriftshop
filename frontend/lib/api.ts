@@ -23,7 +23,16 @@ async function apiFetch<T>(
 
   if (!res.ok) {
     const err = await res.json().catch(() => ({ error: res.statusText }))
-    throw Object.assign(new Error(err.error || 'API Error'), {
+    
+    let errorMessage = err.error || err.message || 'API Error'
+    if (err.errors && typeof err.errors === 'object') {
+      const firstError = Object.values(err.errors)[0]
+      if (Array.isArray(firstError)) {
+        errorMessage = String(firstError[0])
+      }
+    }
+
+    throw Object.assign(new Error(errorMessage), {
       status: res.status,
       data: err,
     })
@@ -81,6 +90,9 @@ export const api = {
 
     update: (id: string, data: Partial<Store>) =>
       apiFetch<{ store: Store }>(`/stores/${id}`, { method: 'PUT', body: JSON.stringify(data) }),
+
+    get: (id: string) =>
+      apiFetch<{ store: Store }>(`/stores/${id}`),
   },
 
   // ── Orders ────────────────────────────────────────────────────────────────
