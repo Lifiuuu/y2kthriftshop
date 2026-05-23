@@ -6,7 +6,7 @@ class GeospatialService
 {
     private const EARTH_RADIUS_KM = 6371.0;
     private const RATE_PER_KM = 2000; // IDR per km
-    private const MIN_DELIVERY_FEE = 5000; // IDR
+    public const MIN_DELIVERY_FEE = 5000; // IDR
 
     /**
      * Calculate Haversine distance between two coordinate pairs.

@@ -9,7 +9,7 @@ import { MapPin, Search, Compass, ShoppingCart, Loader2, Image as ImageIcon } fr
 const DEFAULT_LAT = -7.250445
 const DEFAULT_LNG = 112.768845
 
-const CATEGORIES = ['Semua', 'Sayur', 'Buah', 'Palawija', 'Daging', 'Ikan', 'Rempah', 'Olahan']
+const CATEGORIES = ['Semua', 'Sayur', 'Buah', 'Ikan', 'Daging', 'Produk Peternakan']
 const RADII = [5, 10, 25, 50, 100]
 
 export default function ConsumerCatalogPage() {
@@ -53,7 +53,7 @@ export default function ConsumerCatalogPage() {
     setIsLoading(true)
     try {
       // Set category to undefined if 'Semua' is selected so the RPC returns all categories
-      const selectedCat = category === 'Semua' ? undefined : category
+      const selectedCat = category === 'Semua' ? undefined : category.toLowerCase()
 
       const data = await fetchLocalProducts(
         userLoc!.lat,
@@ -82,7 +82,7 @@ export default function ConsumerCatalogPage() {
 
   const filteredProducts = search.trim() === '' 
     ? products 
-    : products.filter(p => p.name.toLowerCase().includes(search.toLowerCase()))
+    : products.filter(p => ((p as any).product_name || p.name || '').toLowerCase().includes(search.toLowerCase()))
 
   return (
     <div>
@@ -159,10 +159,10 @@ export default function ConsumerCatalogPage() {
       ) : (
         <div className="grid-products">
           {filteredProducts.map((product, index) => (
-            <div key={product.id || index} className="product-card flex flex-col group">
+            <div key={(product as any).product_id || product.id || index} className="product-card flex flex-col group">
               <div className="relative pb-[75%] bg-gray-100 overflow-hidden">
                 {product.image_url ? (
-                  <img src={product.image_url} alt={product.name} className="absolute inset-0 w-full h-full object-cover group-hover:scale-105 transition-transform duration-500" />
+                  <img src={product.image_url} alt={(product as any).product_name || product.name} className="absolute inset-0 w-full h-full object-cover group-hover:scale-105 transition-transform duration-500" />
                 ) : (
                   <div className="absolute inset-0 flex items-center justify-center text-gray-400">
                     <ImageIcon className="w-8 h-8 opacity-30" />
@@ -177,7 +177,7 @@ export default function ConsumerCatalogPage() {
               
               <div className="p-4 flex-1 flex flex-col">
                 <span className="text-xs font-semibold text-gray-500 uppercase mb-1">{product.store_name}</span>
-                <h3 className="font-bold text-gray-900 text-lg leading-tight mb-1 line-clamp-2">{product.name}</h3>
+                <h3 className="font-bold text-gray-900 text-lg leading-tight mb-1 line-clamp-2">{(product as any).product_name || product.name}</h3>
                 
                 <div className="mt-auto pt-3">
                   <p className="text-[var(--amber-sun)] font-bold text-lg">
