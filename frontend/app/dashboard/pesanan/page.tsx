@@ -2,138 +2,126 @@
 
 import { useState, useEffect } from 'react'
 import { api, Order } from '@/lib/api'
-import { Loader2, Package, Truck, CheckCircle2, ChevronRight, ListOrdered } from 'lucide-react'
 import Link from 'next/link'
+import { Package, Truck, CheckCircle, Clock, XCircle, Store, ChevronRight } from 'lucide-react'
 
-export default function OrderHistoryPage() {
+type TabType = 'Semua' | 'Belum Bayar' | 'Dikemas' | 'Dikirim' | 'Selesai' | 'Dibatalkan'
+
+const TABS: TabType[] = ['Semua', 'Belum Bayar', 'Dikemas', 'Dikirim', 'Selesai', 'Dibatalkan']
+
+export default function OrderListPage() {
+  const [activeTab, setActiveTab] = useState<TabType>('Semua')
   const [orders, setOrders] = useState<Order[]>([])
   const [isLoading, setIsLoading] = useState(true)
-  const [activeTab, setActiveTab] = useState<'catalog' | 'bidding'>('catalog')
 
   useEffect(() => {
-    loadOrders()
-  }, [activeTab])
+    fetchOrders()
+  }, [])
 
-  const loadOrders = async () => {
+  const fetchOrders = async () => {
     setIsLoading(true)
     try {
-      const res = await api.orders.list(activeTab)
+      const res = await api.orders.list()
+      // @ts-ignore
       setOrders(res.data || [])
     } catch (err) {
-      console.error(err)
+      console.error('Failed to fetch orders', err)
     } finally {
       setIsLoading(false)
     }
   }
 
-  const getStatusConfig = (status: string, payment_status: string) => {
-    if (status === 'pending' && payment_status === 'unpaid') {
-      return { label: 'Menunggu Pembayaran', color: 'badge-amber', icon: Loader2 }
+  const filteredOrders = orders.filter((order) => {
+    if (activeTab === 'Semua') return true
+    if (activeTab === 'Belum Bayar') return order.status === 'pending' && order.payment_status === 'unpaid'
+    if (activeTab === 'Dikemas') return order.status === 'processing'
+    if (activeTab === 'Dikirim') return order.status === 'shipped'
+    if (activeTab === 'Selesai') return order.status === 'completed'
+    // @ts-ignore
+    if (activeTab === 'Dibatalkan') return order.status === 'cancelled'
+    return true
+  })
+
+  const getStatusBadge = (order: Order) => {
+    if (order.status === 'pending' && order.payment_status === 'unpaid') {
+      return <span className="flex items-center gap-1 text-orange-600 bg-orange-50 px-2 py-1 rounded-md text-xs font-semibold"><Clock className="w-3 h-3"/> Belum Bayar</span>
     }
-    switch (status) {
-      case 'pending': return { label: 'Menunggu Konfirmasi', color: 'badge-blue', icon: Loader2 }
-      case 'processing': return { label: 'Diproses Pemasok', color: 'badge-blue', icon: Package }
-      case 'shipped': return { label: 'Sedang Dikirim', color: 'badge-amber', icon: Truck }
-      case 'completed': return { label: 'Selesai', color: 'badge-green', icon: CheckCircle2 }
-      default: return { label: status, color: 'badge-gray', icon: Package }
+    // @ts-ignore
+    if (order.status === 'cancelled') {
+      return <span className="flex items-center gap-1 text-red-600 bg-red-50 px-2 py-1 rounded-md text-xs font-semibold"><XCircle className="w-3 h-3"/> Dibatalkan</span>
     }
+    if (order.status === 'processing') {
+      return <span className="flex items-center gap-1 text-blue-600 bg-blue-50 px-2 py-1 rounded-md text-xs font-semibold"><Package className="w-3 h-3"/> Dikemas</span>
+    }
+    if (order.status === 'shipped') {
+      return <span className="flex items-center gap-1 text-purple-600 bg-purple-50 px-2 py-1 rounded-md text-xs font-semibold"><Truck className="w-3 h-3"/> Dikirim</span>
+    }
+    if (order.status === 'completed') {
+      return <span className="flex items-center gap-1 text-green-600 bg-green-50 px-2 py-1 rounded-md text-xs font-semibold"><CheckCircle className="w-3 h-3"/> Selesai</span>
+    }
+    return null
   }
 
   return (
-    <div>
-      <div className="mb-6">
-        <h1 className="text-2xl font-bold text-gray-900">Pesanan Saya</h1>
-        <p className="text-gray-500 mt-1">Lacak status pesanan dan riwayat belanja Anda.</p>
-      </div>
+    <div className="max-w-4xl mx-auto pb-12">
+      <h1 className="text-2xl font-bold text-gray-900 mb-6">Pesanan Saya</h1>
 
-      <div className="tabs mb-6 w-full max-w-sm">
-        <button 
-          className={`tab ${activeTab === 'catalog' ? 'active' : ''}`}
-          onClick={() => setActiveTab('catalog')}
-        >
-          Beli Langsung
-        </button>
-        <button 
-          className={`tab ${activeTab === 'bidding' ? 'active' : ''}`}
-          onClick={() => setActiveTab('bidding')}
-        >
-          Hasil Lelang
-        </button>
-      </div>
-
-      {isLoading ? (
-        <div className="flex justify-center py-12"><Loader2 className="w-8 h-8 animate-spin text-[var(--green-nature)]" /></div>
-      ) : orders.length === 0 ? (
-        <div className="empty-state card">
-          <div className="empty-state-icon"><ListOrdered className="w-16 h-16 opacity-50 mx-auto" /></div>
-          <h3 className="text-lg font-bold">Belum ada pesanan</h3>
-          <p className="mt-2 mb-6">Riwayat pesanan Anda untuk kategori ini masih kosong.</p>
-          <Link href={activeTab === 'catalog' ? '/dashboard' : '/dashboard/lelang'} className="btn btn-outline">
-            {activeTab === 'catalog' ? 'Mulai Belanja' : 'Lihat Lelang Saya'}
-          </Link>
+      <div className="bg-white rounded-xl shadow-sm border border-gray-100 overflow-hidden mb-6">
+        <div className="flex overflow-x-auto hide-scrollbar">
+          {TABS.map((tab) => (
+            <button
+              key={tab}
+              onClick={() => setActiveTab(tab)}
+              className={`whitespace-nowrap px-6 py-4 text-sm font-medium border-b-2 transition-colors ${
+                activeTab === tab
+                  ? 'border-[var(--green-nature)] text-[var(--green-nature)]'
+                  : 'border-transparent text-gray-500 hover:text-gray-700 hover:bg-gray-50'
+              }`}
+            >
+              {tab}
+            </button>
+          ))}
         </div>
-      ) : (
-        <div className="space-y-4">
-          {orders.map(order => {
-            const statusConfig = getStatusConfig(order.status, order.payment_status)
-            const StatusIcon = statusConfig.icon
-            
-            return (
-              <Link key={order.id} href={`/dashboard/pesanan/${order.id}`} className="block">
-                <div className="card p-0 hover:border-[var(--green-nature)] transition-colors cursor-pointer group">
-                  <div className="p-4 border-b border-gray-100 flex justify-between items-center bg-gray-50 rounded-t-xl">
-                    <div className="flex items-center gap-3">
-                      <StoreBadge storeName={order.store?.store_name} />
-                      <span className="text-xs text-gray-500 hidden sm:inline">{order.id.split('-')[0].toUpperCase()}</span>
-                    </div>
-                    <span className={`badge ${statusConfig.color}`}>
-                      <StatusIcon className={`w-3 h-3 mr-1 ${order.status === 'pending' || order.status === 'processing' ? 'animate-spin' : ''}`} />
-                      {statusConfig.label}
-                    </span>
-                  </div>
-                  
-                  <div className="p-4 flex items-center justify-between">
-                    <div className="flex gap-4 items-center flex-1">
-                      <div className="w-16 h-16 bg-gray-100 rounded-lg shrink-0 flex items-center justify-center">
-                        📦
-                      </div>
-                      <div>
-                        <h4 className="font-bold text-gray-900">
-                          {order.items && order.items.length > 0 ? order.items[0].product_name : 'Item Pesanan'}
-                        </h4>
-                        <p className="text-sm text-gray-500">
-                          {order.items?.length === 1 
-                            ? `${order.items[0].quantity} ${order.items[0].unit}` 
-                            : `${order.items?.[0]?.quantity} ${order.items?.[0]?.unit} + ${order.items!.length - 1} produk lainnya`}
-                        </p>
-                      </div>
-                    </div>
-                    
-                    <div className="text-right flex items-center gap-4">
-                      <div className="hidden sm:block">
-                        <p className="text-xs text-gray-500 mb-1">Total Belanja</p>
-                        <p className="font-bold text-gray-900">Rp{order.total_price.toLocaleString('id-ID')}</p>
-                      </div>
-                      <ChevronRight className="w-5 h-5 text-gray-400 group-hover:text-[var(--green-nature)] transition-colors" />
-                    </div>
-                  </div>
+      </div>
+
+      <div className="space-y-4">
+        {isLoading ? (
+          <div className="text-center py-12 text-gray-500">Memuat pesanan...</div>
+        ) : filteredOrders.length === 0 ? (
+          <div className="text-center py-12 bg-white rounded-xl border border-gray-100 text-gray-500">
+            <Package className="w-12 h-12 mx-auto mb-3 opacity-20" />
+            <p>Tidak ada pesanan untuk status ini.</p>
+          </div>
+        ) : (
+          filteredOrders.map((order) => (
+            <div key={order.id} className="bg-white rounded-xl shadow-sm border border-gray-100 p-5 hover:shadow-md transition-shadow">
+              <div className="flex items-center justify-between border-b border-gray-100 pb-3 mb-4">
+                <div className="flex items-center gap-2 font-semibold text-gray-800">
+                  <Store className="w-4 h-4 text-gray-500" />
+                  {order.store?.store_name || 'Toko tidak diketahui'}
                 </div>
-              </Link>
-            )
-          })}
-        </div>
-      )}
-    </div>
-  )
-}
+                {getStatusBadge(order)}
+              </div>
 
-function StoreBadge({ storeName }: { storeName?: string }) {
-  return (
-    <div className="flex items-center gap-1.5 font-semibold text-gray-700 text-sm">
-      <span className="w-5 h-5 rounded-full bg-[var(--green-pale)] text-[var(--green-nature)] flex items-center justify-center text-[10px]">
-        {storeName?.charAt(0) || 'S'}
-      </span>
-      {storeName || 'Pemasok'}
+              <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
+                <div className="flex-1">
+                  <p className="text-sm text-gray-500 mb-1">Total Belanja</p>
+                  <p className="text-lg font-bold text-[var(--amber-sun)]">Rp{order.total_price.toLocaleString('id-ID')}</p>
+                </div>
+
+                <div className="flex items-center gap-3 w-full md:w-auto">
+                  <Link 
+                    href={`/dashboard/pesanan/${order.id}`}
+                    className="flex-1 md:flex-none flex items-center justify-center gap-1 px-4 py-2 bg-[var(--green-mist)] text-[var(--green-nature)] hover:bg-[#d1e6d8] transition-colors rounded-lg font-medium text-sm"
+                  >
+                    Lihat Rincian <ChevronRight className="w-4 h-4" />
+                  </Link>
+                </div>
+              </div>
+            </div>
+          ))
+        )}
+      </div>
     </div>
   )
 }

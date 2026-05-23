@@ -52,18 +52,14 @@ export function CartProvider({ children }: { children: ReactNode }) {
   }, [items, storeId, storeName, mounted])
 
   const addItem = (product: Product, quantity: number) => {
-    // Check store conflict
-    if (storeId && storeId !== product.store_id) {
-      return { 
-        success: false, 
-        error: `Anda sudah memiliki barang dari toko ${storeName}. Selesaikan pesanan atau kosongkan keranjang untuk membeli dari toko lain.` 
-      }
-    }
 
     setItems(prev => {
-      const existing = prev.find(i => i.product.id === product.id)
+      const getProductId = (p: any) => p.product_id || p.id
+      const inId = getProductId(product)
+      
+      const existing = prev.find(i => getProductId(i.product) === inId)
       if (existing) {
-        return prev.map(i => i.product.id === product.id 
+        return prev.map(i => getProductId(i.product) === inId 
           ? { ...i, quantity: i.quantity + quantity }
           : i
         )
@@ -81,7 +77,8 @@ export function CartProvider({ children }: { children: ReactNode }) {
 
   const removeItem = (productId: string) => {
     setItems(prev => {
-      const updated = prev.filter(i => i.product.id !== productId)
+      const getProductId = (p: any) => p.product_id || p.id
+      const updated = prev.filter(i => getProductId(i.product) !== productId)
       if (updated.length === 0) {
         setStoreId(null)
         setStoreName(null)
@@ -95,7 +92,10 @@ export function CartProvider({ children }: { children: ReactNode }) {
       removeItem(productId)
       return
     }
-    setItems(prev => prev.map(i => i.product.id === productId ? { ...i, quantity } : i))
+    setItems(prev => prev.map(i => {
+      const getProductId = (p: any) => p.product_id || p.id
+      return getProductId(i.product) === productId ? { ...i, quantity } : i
+    }))
   }
 
   const clearCart = () => {

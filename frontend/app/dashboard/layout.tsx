@@ -41,7 +41,6 @@ function DashboardLayoutInner({ children }: { children: React.ReactNode }) {
     { href: '/dashboard', label: 'Eksplor', icon: Store, exact: true },
     { href: '/dashboard/lelang', label: 'Lelang Saya', icon: FileText },
     { href: '/dashboard/pesanan', label: 'Pesanan', icon: ListOrdered },
-    { href: '/dashboard/scan', label: 'Scan Terima', icon: ScanLine },
   ]
 
   return (
