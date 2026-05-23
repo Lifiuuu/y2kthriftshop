@@ -42,7 +42,7 @@ export function NotificationProvider({ children }: { children: ReactNode }) {
 
   const markAsRead = async (id: string) => {
     try {
-      await api.notifications.read(id)
+      await api.notifications.markRead(id)
       setNotifications(prev => prev.map(n => n.id === id ? { ...n, is_read: true } : n))
     } catch (err) {
       console.error(err)
@@ -51,7 +51,7 @@ export function NotificationProvider({ children }: { children: ReactNode }) {
 
   const markAllAsRead = async () => {
     try {
-      await api.notifications.readAll()
+      await api.notifications.markAllRead()
       setNotifications(prev => prev.map(n => ({ ...n, is_read: true })))
     } catch (err) {
       console.error(err)
