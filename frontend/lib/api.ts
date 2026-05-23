@@ -49,6 +49,7 @@ export const api = {
       email: string
       full_name: string
       role: 'supplier' | 'customer'
+      sub_role?: 'individu' | 'umkm'
       phone?: string
     }) => apiFetch('/auth/register', { method: 'POST', body: JSON.stringify(body) }),
 

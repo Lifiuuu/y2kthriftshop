@@ -22,6 +22,9 @@ use Illuminate\Support\Facades\Route;
 |   jwt:admin    → ValidateSupabaseJWT role=admin
 */
 
+// ── Health check (for Railway/Render deployment) ───────────────────────────
+Route::get('/health', fn() => response()->json(['status' => 'ok', 'app' => 'AgriDirect']));
+
 // ── Public routes ─────────────────────────────────────────────────────────
 Route::post('/auth/register', [AuthController::class, 'register']);
 // Supabase auth webhooks (user created)
