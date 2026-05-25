@@ -5,11 +5,19 @@ import { NotificationProvider } from '@/contexts/NotificationContext'
 import { NotificationDropdown } from '@/components/NotificationDropdown'
 import { LayoutDashboard, Store, Package, Handshake, LogOut, Loader2, Bell } from 'lucide-react'
 import Link from 'next/link'
-import { usePathname } from 'next/navigation'
+import { usePathname, useRouter } from 'next/navigation'
+import { useEffect } from 'react'
 
 function SupplierLayoutInner({ children }: { children: React.ReactNode }) {
   const { profile, loading, signOut } = useAuth()
   const pathname = usePathname()
+  const router = useRouter()
+
+  useEffect(() => {
+    if (!loading && (!profile || profile.role !== 'supplier')) {
+      router.replace('/')
+    }
+  }, [loading, profile, router])
 
   if (loading) {
     return (
@@ -19,9 +27,8 @@ function SupplierLayoutInner({ children }: { children: React.ReactNode }) {
     )
   }
 
-  // Double check role
-  if (profile && profile.role !== 'supplier') {
-    return null // middleware should have caught this
+  if (!profile || profile.role !== 'supplier') {
+    return null
   }
 
   const navLinks = [
@@ -104,24 +111,6 @@ function SupplierLayoutInner({ children }: { children: React.ReactNode }) {
         </div>
 
       </main>
-
-      {/* ── Bottom Navigation (Mobile) ─────────────────────────────────────── */}
-      <nav className="bottom-nav md:hidden">
-        {navLinks.map((link) => {
-          const Icon = link.icon
-          const isActive = pathname.startsWith(link.href)
-          return (
-            <Link 
-              key={link.href} 
-              href={link.href}
-              className={`bottom-nav-item ${isActive ? 'active' : ''}`}
-            >
-              <Icon className="bottom-nav-icon" />
-              <span>{link.label.split(' ')[0]}</span>
-            </Link>
-          )
-        })}
-      </nav>
 
     </div>
   )

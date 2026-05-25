@@ -45,8 +45,14 @@ function AuthContent() {
       const redirectTo = searchParams.get('redirect')
       if (redirectTo) {
         router.push(redirectTo)
+      } else if (profile.role === 'admin') {
+        router.push('/admin/dashboard')
+      } else if (profile.role === 'supplier') {
+        router.push('/supplier/dashboard')
+      } else if (profile.role === 'customer') {
+        router.push('/dashboard')
       } else {
-        router.push(profile.role === 'supplier' ? '/supplier/dashboard' : '/dashboard')
+        router.push('/')
       }
     }
   }, [session, profile, mounted, router, searchParams])
