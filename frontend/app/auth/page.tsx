@@ -1,7 +1,7 @@
 'use client'
 
 import { useState, useEffect, Suspense } from 'react'
-import { useRouter, useSearchParams } from 'next/navigation'
+import { useSearchParams } from 'next/navigation'
 import { useForm } from 'react-hook-form'
 import { z } from 'zod'
 import { zodResolver } from '@hookform/resolvers/zod'
@@ -26,7 +26,6 @@ type LoginFormValues = z.infer<typeof loginSchema>
 type RegisterFormValues = z.infer<typeof registerSchema>
 
 function AuthContent() {
-  const router = useRouter()
   const searchParams = useSearchParams()
   const { session, profile, refreshProfile } = useAuth()
   
@@ -44,18 +43,18 @@ function AuthContent() {
     if (session && profile && mounted) {
       const redirectTo = searchParams.get('redirect')
       if (redirectTo) {
-        router.push(redirectTo)
+        window.location.href = redirectTo
       } else if (profile.role === 'admin') {
-        router.push('/admin/dashboard')
+        window.location.href = '/admin/dashboard'
       } else if (profile.role === 'supplier') {
-        router.push('/supplier/dashboard')
+        window.location.href = '/supplier/dashboard'
       } else if (profile.role === 'customer') {
-        router.push('/dashboard')
+        window.location.href = '/dashboard'
       } else {
-        router.push('/')
+        window.location.href = '/'
       }
     }
-  }, [session, profile, mounted, router, searchParams])
+  }, [session, profile, mounted, searchParams])
 
   const {
     register: regLogin,

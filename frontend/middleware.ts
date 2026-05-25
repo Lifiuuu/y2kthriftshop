@@ -22,9 +22,9 @@ export async function middleware(request: NextRequest) {
   // This prevents server-side redirects while developing with local Supabase sessions
   // and tokens stored in browser localStorage.
   const host = request.nextUrl.hostname || ''
-  if (process.env.NODE_ENV === 'development' || host.includes('localhost')) {
-    return NextResponse.next()
-  }
+  // if (process.env.NODE_ENV === 'development' || host.includes('localhost')) {
+  //   return NextResponse.next()
+  // }
 
   const isProtected = PROTECTED_ROUTES.some(r => pathname.startsWith(r))
   if (!isProtected) return NextResponse.next()
