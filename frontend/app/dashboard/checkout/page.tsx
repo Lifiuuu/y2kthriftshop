@@ -12,15 +12,15 @@ export default function CheckoutPage() {
   const searchParams = useSearchParams()
   const selectedParam = searchParams.get('selected')
   const { items, clearCart } = useCart()
-  
+
   // Only process selected items
   const selectedIds = selectedParam ? selectedParam.split(',') : []
   const checkoutItems = items.filter(i => selectedIds.includes(i.product.id))
-  
+
   const [storeDistances, setStoreDistances] = useState<Record<string, number>>({})
   const [storesCache, setStoresCache] = useState<Record<string, Store>>({})
-  
-  const [userLoc, setUserLoc] = useState<{lat: number, lng: number} | null>(null)
+
+  const [userLoc, setUserLoc] = useState<{ lat: number, lng: number } | null>(null)
   const [address, setAddress] = useState('')
   const [paymentMethod, setPaymentMethod] = useState<'va' | 'qris' | 'cod'>('cod')
   const [isLoading, setIsLoading] = useState(true)
@@ -47,10 +47,10 @@ export default function CheckoutPage() {
     const R = 6371; // km
     const dLat = (lat2 - lat1) * Math.PI / 180;
     const dLon = (lon2 - lon1) * Math.PI / 180;
-    const a = Math.sin(dLat/2) * Math.sin(dLat/2) +
-              Math.cos(lat1 * Math.PI / 180) * Math.cos(lat2 * Math.PI / 180) *
-              Math.sin(dLon/2) * Math.sin(dLon/2);
-    const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1-a));
+    const a = Math.sin(dLat / 2) * Math.sin(dLat / 2) +
+      Math.cos(lat1 * Math.PI / 180) * Math.cos(lat2 * Math.PI / 180) *
+      Math.sin(dLon / 2) * Math.sin(dLon / 2);
+    const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
     return R * c;
   }
 
@@ -63,7 +63,7 @@ export default function CheckoutPage() {
     const init = async () => {
       try {
         const uniqueStoreIds = Object.keys(groupedItems)
-        
+
         let currentLat = 0
         let currentLng = 0
         let hasLoc = false
@@ -86,7 +86,7 @@ export default function CheckoutPage() {
         // Fetch stores concurrently
         const storePromises = uniqueStoreIds.map(id => api.stores.get(id).catch(() => null))
         const storeResults = await Promise.all(storePromises)
-        
+
         const newDistances: Record<string, number> = {}
         const newStoresCache: Record<string, Store> = {}
 
@@ -119,7 +119,7 @@ export default function CheckoutPage() {
         setIsLoading(false)
       }
     }
-    
+
     init()
   }, [])
 
@@ -130,7 +130,7 @@ export default function CheckoutPage() {
   }
 
   const localTotalPrice = checkoutItems.reduce((sum, item) => sum + (item.product.price * item.quantity), 0)
-  
+
   const totalDeliveryFee = Object.keys(groupedItems).reduce((sum, sId) => sum + getDeliveryFee(sId), 0)
   const grandTotal = localTotalPrice + totalDeliveryFee
 
@@ -160,14 +160,14 @@ export default function CheckoutPage() {
       })
 
       const results = await Promise.all(orderPromises)
-      
+
       // Successfully created all orders
       // Ideally we only remove checked out items, but clearing cart is simpler for now
       // Let's refine it to only remove checked out items so unselected items remain
       checkoutItems.forEach(item => {
         clearCart() // In actual production we'd call removeItem for each, but clearCart works as per instruction fallback
       })
-      
+
       // Redirect to unified order listing since there might be multiple orders
       router.push('/dashboard/pesanan')
 
@@ -191,7 +191,7 @@ export default function CheckoutPage() {
       </div>
 
       <div className="flex flex-col lg:flex-row gap-6">
-        
+
         <div className="flex-1 space-y-6">
           {/* Delivery Address */}
           <div className="card p-6">
@@ -214,7 +214,7 @@ export default function CheckoutPage() {
               <CreditCard className="w-5 h-5 text-[var(--amber-sun)]" />
               Metode Pembayaran
             </h2>
-            
+
             <div className="space-y-3">
               <label className={`flex items-center gap-3 p-4 border rounded-xl cursor-pointer transition-colors ${paymentMethod === 'cod' ? 'border-[var(--green-nature)] bg-[var(--green-mist)]' : 'border-gray-200 hover:bg-gray-50'}`}>
                 <input type="radio" name="payment" value="cod" checked={paymentMethod === 'cod'} onChange={() => setPaymentMethod('cod')} className="w-4 h-4 text-[var(--green-nature)]" />
@@ -246,7 +246,7 @@ export default function CheckoutPage() {
         <div className="w-full lg:w-[380px] shrink-0">
           <div className="card p-6 sticky top-24">
             <h3 className="text-lg font-bold mb-4 pb-2 border-b">Ringkasan Pesanan</h3>
-            
+
             <div className="space-y-6 mb-6">
               {Object.entries(groupedItems).map(([storeId, storeData]) => {
                 const storeDeliveryFee = getDeliveryFee(storeId)
@@ -256,7 +256,7 @@ export default function CheckoutPage() {
                       <StoreIcon className="w-4 h-4 text-[var(--green-nature)]" />
                       {storeData.storeName}
                     </div>
-                    
+
                     <div className="space-y-3">
                       {storeData.items.map((item, index) => (
                         <div key={item.product.id || index} className="flex justify-between text-sm">
@@ -272,7 +272,7 @@ export default function CheckoutPage() {
                     </div>
 
                     <div className="mt-3 pt-3 border-t border-dashed border-gray-200 flex justify-between text-xs text-gray-600">
-                      <span className="flex items-center gap-1"><Truck className="w-3 h-3"/> Ongkir ({storeDistances[storeId]?.toFixed(1) || '?'} km)</span>
+                      <span className="flex items-center gap-1"><Truck className="w-3 h-3" /> Ongkir ({storeDistances[storeId]?.toFixed(1) || '?'} km)</span>
                       <span>Rp{storeDeliveryFee.toLocaleString('id-ID')}</span>
                     </div>
                   </div>
@@ -306,7 +306,7 @@ export default function CheckoutPage() {
               </div>
             )}
 
-            <button 
+            <button
               onClick={handleCheckout}
               disabled={isSubmitting}
               className="btn btn-primary btn-full py-3"

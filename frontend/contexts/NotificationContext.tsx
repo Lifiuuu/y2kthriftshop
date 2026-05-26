@@ -29,7 +29,7 @@ export function NotificationProvider({ children }: { children: ReactNode }) {
         console.error(err)
       }
     }
-    
+
     fetchNotifs()
 
     // 10.3 Implement 5-second polling fallback (since real-time WS is complex to setup on short notice)
