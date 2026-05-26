@@ -15,7 +15,10 @@ export default function CheckoutPage() {
 
   // Only process selected items
   const selectedIds = selectedParam ? selectedParam.split(',') : []
-  const checkoutItems = items.filter(i => selectedIds.includes(i.product.id))
+  const checkoutItems = items.filter(i => {
+    const pId = (i.product as any).product_id || i.product.id;
+    return selectedIds.includes(pId);
+  })
 
   const [storeDistances, setStoreDistances] = useState<Record<string, number>>({})
   const [storesCache, setStoresCache] = useState<Record<string, Store>>({})

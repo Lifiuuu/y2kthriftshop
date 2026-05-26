@@ -25,8 +25,10 @@ export function NotificationProvider({ children }: { children: ReactNode }) {
       try {
         const res = await api.notifications.list()
         setNotifications(res.notifications || [])
-      } catch (err) {
-        console.error(err)
+      } catch (err: any) {
+        if (err.status !== 401) {
+          console.error('Failed to fetch notifications:', err)
+        }
       }
     }
 

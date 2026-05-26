@@ -44,6 +44,9 @@ Route::middleware('jwt')->group(function () {
     Route::get('/notifications', [NotificationController::class, 'index']);
     Route::put('/notifications/read-all', [NotificationController::class, 'markAllRead']);
     Route::put('/notifications/{id}/read', [NotificationController::class, 'markRead']);
+
+    // Order detail (Customer & Supplier)
+    Route::get('/orders/{id}', [OrderController::class, 'show']);
 });
 
 // ── Customer routes ────────────────────────────────────────────────────────
@@ -53,7 +56,6 @@ Route::middleware('jwt:customer')->group(function () {
     Route::post('/orders/{id}/confirm-payment', [OrderController::class, 'confirmPayment']);
     Route::post('/orders/scan-barcode', [OrderController::class, 'scanBarcode']);
     Route::get('/orders', [OrderController::class, 'index']);
-    Route::get('/orders/{id}', [OrderController::class, 'show']);
 
     // Bidding (RFQ) - Consumer side
     Route::post('/requests', [BiddingController::class, 'storeRequest']);

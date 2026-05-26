@@ -5,7 +5,8 @@ import { useParams, useRouter } from 'next/navigation'
 import { api, Order } from '@/lib/api'
 import Link from 'next/link'
 import dynamic from 'next/dynamic'
-import { ArrowLeft, CheckCircle, Package, Truck, CreditCard, MapPin, AlertCircle, ShoppingBag, Scan } from 'lucide-react'
+import { Html5Qrcode } from 'html5-qrcode'
+import { ArrowLeft, CheckCircle, Package, Truck, CreditCard, MapPin, AlertCircle, ShoppingBag, Scan, X } from 'lucide-react'
 
 // Dynamic import for MapPicker to avoid SSR issues with leaflet window object
 const MapPicker = dynamic(() => import('@/components/MapPicker'), {
@@ -21,20 +22,79 @@ export default function OrderDetailPage() {
   const [order, setOrder] = useState<Order | null>(null)
   const [isLoading, setIsLoading] = useState(true)
   const [isScanning, setIsScanning] = useState(false)
+  const [scanError, setScanError] = useState<string | null>(null)
+  const [scannerInstance, setScannerInstance] = useState<Html5Qrcode | null>(null)
+
+  useEffect(() => {
+    let instance: Html5Qrcode | null = null
+
+    if (isScanning) {
+      const initScanner = async () => {
+        try {
+          const html5QrCode = new Html5Qrcode("reader")
+          instance = html5QrCode
+          setScannerInstance(html5QrCode)
+          
+          await html5QrCode.start(
+            { facingMode: "environment" },
+            { fps: 10, qrbox: { width: 250, height: 250 } },
+            async (decodedText) => {
+              // Success callback
+              if (html5QrCode.isScanning) {
+                await html5QrCode.stop()
+              }
+              html5QrCode.clear()
+              setIsScanning(false)
+              setScannerInstance(null)
+              
+              submitBarcode(decodedText)
+            },
+            (errorMessage) => {
+              // Ignore background scan errors
+            }
+          )
+        } catch (err: any) {
+          console.error("Camera error:", err)
+          setScanError('Gagal mengakses kamera. Pastikan Anda telah memberikan izin kamera.')
+        }
+      }
+      
+      setTimeout(initScanner, 100)
+    }
+
+    return () => {
+      if (instance && instance.isScanning) {
+        instance.stop().then(() => instance!.clear()).catch(console.error)
+      }
+    }
+  }, [isScanning])
 
   const handleScanDelivery = () => {
+    setScanError(null)
     setIsScanning(true)
-    setTimeout(() => {
-      setIsScanning(false)
-      setOrder(prev => {
-        if (!prev) return prev
-        return {
-          ...prev,
-          status: 'completed',
-          payment_status: prev.payment_method === 'cod' ? 'paid' : prev.payment_status
-        }
-      })
-    }, 1500)
+  }
+
+  const handleCancelScan = async () => {
+    if (scannerInstance && scannerInstance.isScanning) {
+      await scannerInstance.stop()
+      scannerInstance.clear()
+    }
+    setScannerInstance(null)
+    setIsScanning(false)
+    setScanError(null)
+  }
+
+  const submitBarcode = async (barcode: string) => {
+    try {
+      setIsLoading(true)
+      const res: any = await api.orders.scanBarcode(barcode)
+      setOrder(res.order)
+      alert('Pesanan berhasil diterima!')
+    } catch (err: any) {
+      setScanError(err.message || 'Barcode tidak valid atau tidak sesuai dengan pesanan ini.')
+    } finally {
+      setIsLoading(false)
+    }
   }
 
   useEffect(() => {
@@ -149,24 +209,41 @@ export default function OrderDetailPage() {
             <Scan className="w-8 h-8 text-[var(--green-nature)]" />
           </div>
           <h2 className="text-xl font-bold text-gray-900 mb-2">Terima Pesanan</h2>
-          <p className="text-sm text-gray-500 mb-6">Pindai barcode pada paket untuk mengonfirmasi penerimaan pesanan ini.</p>
-          <button 
-            onClick={handleScanDelivery}
-            disabled={isScanning}
-            className="btn btn-primary w-full max-w-sm mx-auto flex items-center justify-center gap-2"
-          >
-            {isScanning ? (
-              <>
-                <Scan className="w-5 h-5 animate-pulse" />
-                Membuka Kamera...
-              </>
-            ) : (
-              <>
+          {isScanning ? (
+            <div className="w-full max-w-sm mx-auto">
+              <div id="reader" className="w-full rounded-xl overflow-hidden mb-4 bg-black"></div>
+              {scanError && (
+                <div className="bg-red-50 border border-red-200 text-red-700 p-3 rounded-xl flex gap-2 mb-4 text-sm text-left">
+                  <AlertCircle className="w-5 h-5 shrink-0" />
+                  <p>{scanError}</p>
+                </div>
+              )}
+              <button 
+                onClick={handleCancelScan}
+                className="btn w-full flex items-center justify-center gap-2 bg-gray-100 hover:bg-gray-200 text-gray-700"
+              >
+                <X className="w-5 h-5" />
+                Batal / Tutup Kamera
+              </button>
+            </div>
+          ) : (
+            <>
+              <p className="text-sm text-gray-500 mb-6">Pindai barcode pada paket untuk mengonfirmasi penerimaan pesanan ini.</p>
+              {scanError && (
+                <div className="bg-red-50 border border-red-200 text-red-700 p-3 rounded-xl flex gap-2 mb-4 text-sm text-left max-w-sm mx-auto">
+                  <AlertCircle className="w-5 h-5 shrink-0" />
+                  <p>{scanError}</p>
+                </div>
+              )}
+              <button 
+                onClick={handleScanDelivery}
+                className="btn btn-primary w-full max-w-sm mx-auto flex items-center justify-center gap-2"
+              >
                 <Scan className="w-5 h-5" />
                 Scan Barcode Penerimaan
-              </>
-            )}
-          </button>
+              </button>
+            </>
+          )}
         </div>
       )}
 

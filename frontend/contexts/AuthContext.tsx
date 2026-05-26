@@ -30,6 +30,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     try {
       const data = await api.auth.me()
       setProfile(data.profile)
+      // Sync role to cookie for middleware routing
+      document.cookie = `user_role=${data.profile.role}; path=/; max-age=604800; SameSite=Lax`
     } catch {
       setProfile(null)
     }
@@ -63,6 +65,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     await supabase.auth.signOut()
     setProfile(null)
     setSession(null)
+    document.cookie = 'user_role=; path=/; expires=Thu, 01 Jan 1970 00:00:00 GMT'
   }
 
   const refreshProfile = async () => {

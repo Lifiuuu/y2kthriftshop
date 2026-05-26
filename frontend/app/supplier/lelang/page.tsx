@@ -2,6 +2,7 @@
 
 import { useState, useEffect } from 'react'
 import { api, RFQBoardItem, Store } from '@/lib/api'
+import { supabase } from '@/lib/supabase'
 import { useForm } from 'react-hook-form'
 import { Loader2, Navigation, Handshake, CheckCircle2 } from 'lucide-react'
 
@@ -24,12 +25,19 @@ export default function SupplierBiddingBoard() {
   const loadBoard = async () => {
     setIsLoading(true)
     try {
-      const [storeRes, boardRes] = await Promise.all([
+      const [storeRes, { data, error }] = await Promise.all([
         api.stores.my().catch(() => ({ store: null })),
-        api.bidding.supplierBoard().catch(() => ({ data: [] }))
+        supabase.from('requests').select('*').order('created_at', { ascending: false })
       ])
+      
+      if (error) {
+        console.error('Supabase fetch error:', error)
+      }
+      
+      console.log("Fetched Requests:", data)
+      
       setStore(storeRes.store)
-      setBoard(boardRes.data || [])
+      setBoard(data || [])
     } catch (err) {
       console.error(err)
     } finally {
@@ -101,58 +109,33 @@ export default function SupplierBiddingBoard() {
         </div>
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-          {board.map(rfq => (
-            <div key={rfq.id} className="card p-5 flex flex-col">
-              <div className="flex justify-between items-start mb-3">
-                <div className="distance-badge shadow-sm">
-                  <Navigation className="w-3 h-3" /> {rfq.distance_km.toFixed(1)} km
-                </div>
-                <div className="text-right">
-                  <div className="text-[var(--amber-sun)] font-bold text-lg">Rp{rfq.budget_limit.toLocaleString('id-ID')}</div>
-                  <div className="text-xs text-gray-500">Budget Maks. / unit</div>
-                </div>
-              </div>
+            {board.map((item) => (
+              <div key={item.id} className="card p-5 flex flex-col border rounded-xl shadow-sm">
+                <h3 className="font-bold text-lg text-gray-900">{item.item_name}</h3>
+                <p className="text-sm text-gray-600 mt-1">Kategori: <span className="font-semibold capitalize">{item.category}</span></p>
+                <p className="text-sm text-gray-600 mt-1">Kebutuhan: <span className="font-semibold">{item.volume} unit</span></p>
+                <p className="text-sm text-gray-600 mt-1">
+                  Budget Maksimal: <span className="font-bold text-[var(--amber-sun)]">Rp{Number(item.budget_limit).toLocaleString('id-ID')}</span>
+                </p>
+                <p className="text-sm text-gray-600 mt-1">Batas Waktu: <span className="font-semibold">{new Date(item.deadline).toLocaleDateString('id-ID')}</span></p>
 
-              <h3 className="font-bold text-xl mb-1">{rfq.item_name}</h3>
-              <p className="text-sm font-semibold text-gray-600 mb-4">
-                Dibutuhkan: {rfq.volume} unit <span className="mx-2">•</span> Batas: {new Date(rfq.deadline).toLocaleDateString('id-ID')}
-              </p>
-
-              {rfq.notes && (
-                <div className="bg-gray-50 p-3 rounded-lg text-sm text-gray-600 mb-4 italic">
-                  "{rfq.notes}"
-                </div>
-              )}
-
-              <div className="mt-auto pt-4 border-t border-gray-100">
-                {rfq.my_bid_id ? (
-                  <div className="bg-[var(--green-mist)] p-3 rounded-lg flex items-center justify-between border border-[var(--green-light)]">
-                    <div>
-                      <p className="text-xs text-[var(--green-nature)] font-bold uppercase mb-1">Tawaran Anda</p>
-                      <p className="font-bold text-gray-900">Rp{(rfq.my_bid_price || 0).toLocaleString('id-ID')}</p>
-                    </div>
-                    {rfq.my_bid_status === 'accepted' ? (
-                      <span className="badge badge-green flex items-center gap-1">
-                        <CheckCircle2 className="w-3 h-3" /> Dimenangkan
-                      </span>
-                    ) : rfq.my_bid_status === 'rejected' ? (
-                      <span className="badge badge-red">Ditolak</span>
-                    ) : (
-                      <span className="badge badge-blue">Menunggu</span>
-                    )}
+                {item.notes && (
+                  <div className="bg-gray-50 p-3 rounded-lg text-sm text-gray-600 mt-3 italic">
+                    "{item.notes}"
                   </div>
-                ) : (
-                  <button 
-                    onClick={() => openBidModal(rfq)}
+                )}
+
+                <div className="mt-auto pt-4">
+                  <button
+                    onClick={() => openBidModal(item)}
                     className="btn btn-primary btn-full"
                   >
-                    Ikut Lelang
+                    Berikan Penawaran
                   </button>
-                )}
+                </div>
               </div>
-            </div>
-          ))}
-        </div>
+            ))}
+          </div>
       )}
 
       {/* ── Bid Submission Modal ──────────────────────────────────────────── */}
