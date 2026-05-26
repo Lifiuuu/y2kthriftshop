@@ -29,6 +29,7 @@ export default function SupplierProductsPage() {
   const [isSaving, setIsSaving] = useState(false)
   const [imageFile, setImageFile] = useState<File | null>(null)
   const [imagePreview, setImagePreview] = useState<string | null>(null)
+  const [toast, setToast] = useState<{msg: string, type: 'success'|'error'} | null>(null)
 
   // Delete dialog state
   const [deleteConfirmId, setDeleteConfirmId] = useState<string | null>(null)
@@ -111,15 +112,18 @@ export default function SupplierProductsPage() {
     try {
       if (editingProduct) {
         await api.products.update(editingProduct.id, formData)
+        setToast({ msg: 'Produk berhasil diperbarui!', type: 'success' })
       } else {
         await api.products.create(formData)
+        setToast({ msg: 'Produk berhasil ditambahkan!', type: 'success' })
       }
       await loadData()
       closeModal()
     } catch (err: any) {
-      alert(err.message || 'Gagal menyimpan produk')
+      setToast({ msg: err.message || 'Gagal menyimpan produk', type: 'error' })
     } finally {
       setIsSaving(false)
+      setTimeout(() => setToast(null), 3000)
     }
   }
 
@@ -130,10 +134,12 @@ export default function SupplierProductsPage() {
       await api.products.delete(deleteConfirmId)
       setProducts(products.filter(p => p.id !== deleteConfirmId))
       setDeleteConfirmId(null)
+      setToast({ msg: 'Produk berhasil dihapus!', type: 'success' })
     } catch (err: any) {
-      alert('Gagal menghapus produk')
+      setToast({ msg: err.message || 'Gagal menghapus produk', type: 'error' })
     } finally {
       setIsDeleting(false)
+      setTimeout(() => setToast(null), 3000)
     }
   }
 
@@ -290,13 +296,11 @@ export default function SupplierProductsPage() {
                 <label className="input-label">Kategori</label>
                 <select className={`input ${errors.category ? 'error' : ''}`} {...register('category')}>
                   <option value="">-- Pilih Kategori --</option>
-                  <option value="Sayur">Sayuran</option>
-                  <option value="Buah">Buah-buahan</option>
-                  <option value="Palawija">Palawija & Biji-bijian</option>
-                  <option value="Daging">Daging & Unggas</option>
-                  <option value="Ikan">Ikan & Seafood</option>
-                  <option value="Rempah">Bumbu & Rempah</option>
-                  <option value="Olahan">Produk Olahan</option>
+                  <option value="sayur">Sayuran</option>
+                  <option value="buah">Buah-buahan</option>
+                  <option value="daging">Daging & Unggas</option>
+                  <option value="ikan">Ikan & Seafood</option>
+                  <option value="produk peternakan">Produk Peternakan (Susu, Telur, dll)</option>
                 </select>
                 {errors.category && <p className="input-error">{errors.category.message}</p>}
               </div>
@@ -357,6 +361,12 @@ export default function SupplierProductsPage() {
               </button>
             </div>
           </div>
+        </div>
+      )}
+
+      {toast && (
+        <div className={`toast ${toast.type === 'success' ? 'toast-success' : 'toast-error'}`}>
+          {toast.msg}
         </div>
       )}
 

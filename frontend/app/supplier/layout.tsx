@@ -36,6 +36,8 @@ function SupplierLayoutInner({ children }: { children: React.ReactNode }) {
     { href: '/supplier/toko', label: 'Toko Saya', icon: Store },
     { href: '/supplier/produk', label: 'Produk', icon: Package },
     { href: '/supplier/lelang', label: 'Papan Lelang', icon: Handshake },
+    { href: '/supplier/pesanan', label: 'Pesanan', icon: Package },
+    
   ]
 
   return (

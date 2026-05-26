@@ -60,7 +60,10 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
 
         <div className="p-4 border-t border-gray-800">
           <button 
-            onClick={signOut}
+            onClick={async () => {
+              await signOut()
+              window.location.href = '/auth'
+            }}
             className="flex items-center gap-2 w-full px-3 py-2 text-sm font-medium text-red-400 hover:bg-gray-800 rounded-lg transition-colors"
           >
             <LogOut className="w-4 h-4" /> Keluar
@@ -80,19 +83,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
         </div>
       </main>
 
-      {/* Mobile nav */}
-      <nav className="bottom-nav md:hidden bg-gray-900 border-t-0">
-        {navLinks.map((link) => {
-          const Icon = link.icon
-          const isActive = pathname.startsWith(link.href)
-          return (
-            <Link key={link.href} href={link.href} className={`bottom-nav-item ${isActive ? 'text-blue-400' : 'text-gray-400'}`}>
-              <Icon className="bottom-nav-icon" />
-              <span>{link.label}</span>
-            </Link>
-          )
-        })}
-      </nav>
+
     </div>
   )
 }

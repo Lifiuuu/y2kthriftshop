@@ -55,8 +55,8 @@ export async function middleware(request: NextRequest) {
     return NextResponse.redirect(loginUrl)
   }
 
-  // Get role from user_metadata (set during registration)
-  const role: string = session.user.user_metadata?.role || 'customer'
+  // Get role from cookie first (set by AuthContext), then fallback to user_metadata
+  const role: string = request.cookies.get('user_role')?.value || session.user.user_metadata?.role || 'customer'
 
   // Admin gate
   if (ADMIN_ROUTES.some(r => pathname.startsWith(r)) && role !== 'admin') {

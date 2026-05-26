@@ -3,15 +3,38 @@
 import { useAuth } from '@/contexts/AuthContext'
 import { api, Store } from '@/lib/api'
 import { useState, useEffect } from 'react'
-import { DollarSign, Package, ListOrdered, Bell } from 'lucide-react'
+import { Package, ListOrdered, Bell, Loader2, Store as StoreIcon } from 'lucide-react'
+import Link from 'next/link'
 
 export default function SupplierDashboard() {
   const { profile } = useAuth()
   const [store, setStore] = useState<Store | null>(null)
+  const [isLoading, setIsLoading] = useState(true)
 
   useEffect(() => {
-    api.stores.my().then(res => setStore(res.store)).catch(() => {})
+    api.stores.my().then(res => {
+      setStore(res.store)
+    }).catch(() => {}).finally(() => setIsLoading(false))
   }, [])
+
+  if (isLoading) {
+    return <div className="flex justify-center py-12"><Loader2 className="w-8 h-8 animate-spin text-[var(--green-nature)]" /></div>
+  }
+
+  if (!store) {
+    return (
+      <div className="flex flex-col items-center justify-center py-20 bg-white rounded-2xl border border-gray-100 text-center">
+        <StoreIcon className="w-20 h-20 text-gray-300 mb-6" />
+        <h2 className="text-2xl font-bold text-gray-900 mb-2">Belum Ada Toko</h2>
+        <p className="text-gray-500 max-w-md mb-8">
+          Daftarkan toko Anda untuk mulai berjualan dan mengelola pesanan.
+        </p>
+        <Link href="/supplier/toko" className="btn btn-primary">
+          Daftarkan Toko Sekarang
+        </Link>
+      </div>
+    )
+  }
 
   return (
     <div>
@@ -21,14 +44,7 @@ export default function SupplierDashboard() {
       </div>
 
       <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
-        <div className="stat-card bg-gradient-to-br from-green-50 to-emerald-50 border-green-100">
-          <div className="flex items-center gap-3 mb-2">
-            <div className="p-2 bg-green-100 text-green-700 rounded-lg"><DollarSign className="w-6 h-6" /></div>
-            <p className="text-sm font-bold text-green-800 uppercase">Saldo Dompet</p>
-          </div>
-          <h2 className="text-3xl font-black text-green-900">Rp{(store?.wallet_balance || 0).toLocaleString('id-ID')}</h2>
-          <p className="text-xs text-green-700 mt-2">Dapat ditarik ke rekening bank</p>
-        </div>
+
 
         <div className="stat-card">
           <div className="flex items-center gap-3 mb-2">

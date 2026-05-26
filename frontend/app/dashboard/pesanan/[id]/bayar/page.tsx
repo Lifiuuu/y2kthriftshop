@@ -9,7 +9,7 @@ import Link from 'next/link'
 export default function PaymentPage() {
   const { id } = useParams()
   const router = useRouter()
-  
+
   const [order, setOrder] = useState<Order | null>(null)
   const [isLoading, setIsLoading] = useState(true)
   const [isConfirming, setIsConfirming] = useState(false)
@@ -24,7 +24,7 @@ export default function PaymentPage() {
     try {
       const res = await api.orders.get(id as string)
       setOrder(res.order)
-      
+
       // If already paid or COD, redirect
       if (res.order.payment_method === 'cod' || res.order.payment_status === 'paid' || res.order.status !== 'pending') {
         router.push(`/dashboard/pesanan/${id}`)
@@ -107,7 +107,7 @@ export default function PaymentPage() {
         <p className="text-amber-800 text-sm font-semibold mb-4 text-center">
           Mode Simulasi: Klik tombol di bawah ini untuk mensimulasikan bahwa pembayaran telah berhasil diverifikasi oleh sistem.
         </p>
-        <button 
+        <button
           onClick={handleConfirm}
           disabled={isConfirming}
           className="btn btn-amber btn-full"

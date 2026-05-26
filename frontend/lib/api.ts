@@ -12,11 +12,16 @@ async function apiFetch<T>(
   options: RequestInit = {}
 ): Promise<T> {
   const token = await getToken()
+  const isFormData = options.body instanceof FormData
+
   const headers: HeadersInit = {
-    'Content-Type': 'application/json',
     Accept: 'application/json',
     ...(token ? { Authorization: `Bearer ${token}` } : {}),
     ...(options.headers || {}),
+  }
+
+  if (!isFormData) {
+    (headers as any)['Content-Type'] = 'application/json'
   }
 
   const res = await fetch(`${API_URL}${path}`, { ...options, headers })
