@@ -230,7 +230,13 @@ export interface Store {
   location_lat?: number
   location_long?: number
   verified: boolean
-  wallet_balance: number
+  proof_of_land_image?: string
+  qris_image?: string
+  bank_name?: string
+  account_number?: string
+  account_owner?: string
+  delivery_fee_per_km?: number
+  delivery_time_slots?: string[]
 }
 
 export interface Product {

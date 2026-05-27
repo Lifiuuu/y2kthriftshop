@@ -3,6 +3,9 @@
 import { Store as StoreIcon, MapPin, Loader2, Info, UploadCloud, Trash2, Plus, Search } from 'lucide-react'
 import dynamic from 'next/dynamic'
 import { useSupplierToko } from './useSupplierToko'
+import { useEffect, useState } from 'react'
+import type { FieldErrors } from 'react-hook-form'
+import type { StoreFormValues } from './useSupplierToko'
 
 const MapPicker = dynamic(() => import('@/components/MapPicker'), {
   ssr: false,
@@ -26,7 +29,7 @@ const styles = {
 
 export default function SupplierStorePage() {
   const {
-    store, isLoading, isSaving, toast, hasChanges,
+    store, previewData, isLoading, isSaving, toast, hasChanges,
     lat, lng, searchQuery, setSearchQuery, searchResults, isSearching,
     handleGetCurrentLocation, handleSearchLocation, handleSelectSearchResult,
     setValue,
@@ -41,6 +44,59 @@ export default function SupplierStorePage() {
     handleAddSlot, handleRemoveSlot, handleSlotChange,
     onSubmit,
   } = useSupplierToko()
+
+  const [isPreviewMode, setIsPreviewMode] = useState(false)
+  const [validationMsg, setValidationMsg] = useState<string | null>(null)
+
+  useEffect(() => {
+    if (store) {
+      setIsPreviewMode(true)
+    }
+  }, [store])
+
+  const preview = previewData || (store as any)
+  const previewDeliverySlots = (() => {
+    const value = preview?.delivery_time_slots
+    if (Array.isArray(value)) {
+      return value.filter((slot) => typeof slot === 'string' && slot.trim() !== '')
+    }
+    if (typeof value === 'string') {
+      const text = value.trim()
+      if (!text) return []
+
+      if (text.startsWith('[') && text.endsWith(']')) {
+        try {
+          const parsed = JSON.parse(text)
+          return Array.isArray(parsed)
+            ? parsed.filter((slot) => typeof slot === 'string' && slot.trim() !== '')
+            : []
+        } catch {
+          // fall through to delimiter split
+        }
+      }
+
+      return text
+        .split(/[,;]+/)
+        .map((slot) => slot.trim())
+        .filter(Boolean)
+    }
+    return []
+  })()
+
+  const handleSaveStore = async (data: any) => {
+    setValidationMsg(null)
+    const success = await onSubmit(data)
+    if (success) {
+      setIsPreviewMode(true)
+    }
+  }
+
+  const handleInvalidSubmit = (formErrors: FieldErrors<StoreFormValues>) => {
+    const firstError = Object.values(formErrors)[0]
+    const message = firstError?.message ? String(firstError.message) : 'Form belum lengkap. Cek kembali data wajib.'
+    setValidationMsg(message)
+    window.scrollTo({ top: 0, behavior: 'smooth' })
+  }
 
   if (isLoading) return <div className="flex justify-center py-12"><Loader2 className="w-8 h-8 animate-spin text-[var(--green-nature)]" /></div>
 
@@ -69,7 +125,83 @@ export default function SupplierStorePage() {
         </div>
       )}
 
-      <form onSubmit={handleSubmit(onSubmit)} className="space-y-6">
+      {validationMsg && (
+        <div className="mb-6 p-4 rounded-xl border border-red-200 bg-red-50 text-red-700 text-sm">
+          {validationMsg}
+        </div>
+      )}
+
+      {isPreviewMode && store ? (
+        <div className="space-y-6">
+          <div className="card p-6 md:p-8">
+            <div className="flex items-start justify-between gap-4">
+              <div>
+                <h2 className="text-lg font-bold text-gray-800">Preview Toko</h2>
+                <p className="text-sm text-gray-500 mt-1">Ini adalah ringkasan data toko Anda. Klik "Edit Toko" untuk mengubah data.</p>
+              </div>
+              <button type="button" onClick={() => setIsPreviewMode(false)} className="btn btn-outline">
+                Edit Toko
+              </button>
+            </div>
+          </div>
+
+          <div className="card p-6 md:p-8">
+            <h3 className="font-bold text-gray-900 mb-4">Informasi Dasar</h3>
+            <div className="space-y-3 text-sm">
+              <p><span className="font-semibold text-gray-700">Nama Toko:</span> {preview?.store_name || '-'}</p>
+              <p><span className="font-semibold text-gray-700">Deskripsi:</span> {preview?.description || '-'}</p>
+              <p><span className="font-semibold text-gray-700">Alamat:</span> {preview?.address || '-'}</p>
+              <p><span className="font-semibold text-gray-700">Koordinat:</span> {preview?.location_lat || '-'}, {preview?.location_long || '-'}</p>
+            </div>
+          </div>
+
+          <div className="card p-6 md:p-8">
+            <h3 className="font-bold text-gray-900 mb-4">Foto Verifikasi & Pembayaran</h3>
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+              <div>
+                <p className="text-sm font-semibold text-gray-700 mb-2">Foto Bukti Lahan / Usaha</p>
+                {preview?.proof_of_land_image ? (
+                  <img src={preview.proof_of_land_image} alt="Bukti lahan/usaha" className="w-full h-56 object-cover rounded-lg border" />
+                ) : (
+                  <div className="h-56 rounded-lg border border-dashed bg-gray-50 flex items-center justify-center text-sm text-gray-400">Belum ada foto bukti</div>
+                )}
+              </div>
+              <div>
+                <p className="text-sm font-semibold text-gray-700 mb-2">Foto QRIS</p>
+                {preview?.qris_image ? (
+                  <img src={preview.qris_image} alt="QRIS" className="w-full h-56 object-cover rounded-lg border" />
+                ) : (
+                  <div className="h-56 rounded-lg border border-dashed bg-gray-50 flex items-center justify-center text-sm text-gray-400">Belum ada foto QRIS</div>
+                )}
+              </div>
+            </div>
+          </div>
+
+          <div className="card p-6 md:p-8">
+            <h3 className="font-bold text-gray-900 mb-4">Pembayaran & Logistik</h3>
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-sm">
+              <p><span className="font-semibold text-gray-700">Nama Bank:</span> {preview?.bank_name || '-'}</p>
+              <p><span className="font-semibold text-gray-700">No. Rekening:</span> {preview?.account_number || '-'}</p>
+              <p><span className="font-semibold text-gray-700">Pemilik Rekening:</span> {preview?.account_owner || '-'}</p>
+              <p><span className="font-semibold text-gray-700">Ongkir per KM:</span> Rp{Number(preview?.delivery_fee_per_km || 0).toLocaleString('id-ID')}</p>
+            </div>
+
+            <div className="mt-5">
+              <p className="text-sm font-semibold text-gray-700 mb-2">Jam Pengiriman</p>
+              {previewDeliverySlots.length > 0 ? (
+                <div className="flex flex-wrap gap-2">
+                  {previewDeliverySlots.map((slot: string, idx: number) => (
+                    <span key={idx} className="px-3 py-1.5 rounded-full text-xs bg-emerald-50 text-emerald-700 border border-emerald-200">{slot}</span>
+                  ))}
+                </div>
+              ) : (
+                <p className="text-sm text-gray-400">Belum ada jadwal pengiriman.</p>
+              )}
+            </div>
+          </div>
+        </div>
+      ) : (
+      <form onSubmit={handleSubmit(handleSaveStore, handleInvalidSubmit)} className="space-y-6">
 
         {/* 1. Basic Info */}
         <div className="card p-6 md:p-8">
@@ -200,7 +332,7 @@ export default function SupplierStorePage() {
               </div>
               <p className="text-sm text-gray-500 mb-4">Tambahkan rentang waktu kapan Anda siap memproses dan mengirimkan pesanan.</p>
               <div className="space-y-3">
-                {deliveryTimeSlots.map((slot, idx) => {
+                {(Array.isArray(deliveryTimeSlots) ? deliveryTimeSlots : ['']).map((slot, idx) => {
                   const [start = '', end = ''] = slot.includes(' - ') ? slot.split(' - ') : ['', '']
                   return (
                     <div key={idx} className={styles.timeSlotRow}>
@@ -228,6 +360,7 @@ export default function SupplierStorePage() {
         </div>
 
       </form>
+      )}
 
       {toast && <div className={`toast ${toast.type === 'success' ? 'toast-success' : 'toast-error'}`}>{toast.msg}</div>}
     </div>

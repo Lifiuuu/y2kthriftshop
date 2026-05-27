@@ -17,8 +17,58 @@ export const storeSchema = z.object({
 
 export type StoreFormValues = z.infer<typeof storeSchema>
 
+export interface StorePreviewData {
+  id?: string
+  store_name: string
+  description?: string
+  address: string
+  location_lat?: number
+  location_long?: number
+  verified?: boolean
+  bank_name?: string
+  account_number?: string
+  account_owner?: string
+  delivery_fee_per_km?: number
+  delivery_time_slots?: string[]
+  proof_of_land_image?: string
+  qris_image?: string
+}
+
+const STORE_PREVIEW_CACHE_KEY = 'agri-store-preview-v1'
+
+function normalizeDeliveryTimeSlots(value: unknown): string[] {
+  if (Array.isArray(value)) {
+    const cleaned = value
+      .map((slot) => String(slot || '').trim())
+      .filter((slot) => slot !== '' && slot !== ' - ')
+    return cleaned.length > 0 ? cleaned : ['']
+  }
+
+  if (typeof value === 'string') {
+    const text = value.trim()
+    if (!text) return ['']
+
+    // Handle JSON string payload: '["08:00 - 10:00"]'
+    if (text.startsWith('[') && text.endsWith(']')) {
+      try {
+        const parsed = JSON.parse(text)
+        return normalizeDeliveryTimeSlots(parsed)
+      } catch {
+        // fall through to delimiter-based parsing
+      }
+    }
+
+    // Handle CSV or semicolon separated text
+    const split = text.split(/[,;]+/).map((slot) => slot.trim()).filter(Boolean)
+    return split.length > 0 ? split : [text]
+  }
+
+  return ['']
+}
+
 export function useSupplierToko() {
   const [store, setStore] = useState<Store | null>(null)
+  const [previewData, setPreviewData] = useState<StorePreviewData | null>(null)
   const [isLoading, setIsLoading] = useState(true)
   const [isSaving, setIsSaving] = useState(false)
   const [toast, setToast] = useState<{ msg: string; type: 'success' | 'error' } | null>(null)
@@ -59,12 +109,30 @@ export function useSupplierToko() {
       const res = await api.stores.my()
       if (res.store) {
         setStore(res.store)
+
+        const cached = typeof window !== 'undefined'
+          ? window.localStorage.getItem(STORE_PREVIEW_CACHE_KEY)
+          : null
+        const parsedCached = cached ? JSON.parse(cached) : null
+
+        if (parsedCached?.id === res.store.id) {
+          setPreviewData({ ...res.store, ...parsedCached })
+        } else {
+          setPreviewData({ ...res.store })
+        }
+
+        setBankName((res.store as any).bank_name || '')
+        setAccountNumber((res.store as any).account_number || '')
+        setAccountOwner((res.store as any).account_owner || '')
+        setDeliveryFeePerKm(String((res.store as any).delivery_fee_per_km || ''))
+        setDeliveryTimeSlots(normalizeDeliveryTimeSlots((parsedCached as any)?.delivery_time_slots ?? (res.store as any).delivery_time_slots))
+
         reset({
           store_name: res.store.store_name,
           description: res.store.description || '',
           address: res.store.address,
-          location_lat: res.store.location_lat || 0,
-          location_long: res.store.location_long || 0,
+          location_lat: Number(res.store.location_lat) || 0,
+          location_long: Number(res.store.location_long) || 0,
         })
       }
     } catch (err) {
@@ -149,7 +217,7 @@ export function useSupplierToko() {
 
   // ── Submit ────────────────────────────────────────────────────────────────
 
-  const onSubmit = async (data: StoreFormValues) => {
+  const onSubmit = async (data: StoreFormValues): Promise<boolean> => {
     setIsSaving(true)
     setToast(null)
     try {
@@ -158,13 +226,14 @@ export function useSupplierToko() {
       if (proofOfLandImage) proofUrl = await uploadImageToSupabase(proofOfLandImage, 'proofs')
       if (qrisImage) qrisUrl = await uploadImageToSupabase(qrisImage, 'qris')
 
+      const normalizedSlots = normalizeDeliveryTimeSlots(deliveryTimeSlots)
       const payload: any = {
         ...data,
         bank_name: bankName,
         account_number: accountNumber,
         account_owner: accountOwner,
         delivery_fee_per_km: parseFloat(deliveryFeePerKm) || 0,
-        delivery_time_slots: deliveryTimeSlots.filter(s => s.trim() !== '' && s !== ' - '),
+        delivery_time_slots: normalizedSlots.filter(s => s.trim() !== '' && s !== ' - '),
       }
       if (proofUrl) payload.proof_of_land_image = proofUrl
       if (qrisUrl) payload.qris_image = qrisUrl
@@ -172,16 +241,40 @@ export function useSupplierToko() {
       if (store) {
         const res = await api.stores.update(store.id, payload)
         setStore(res.store)
+        const mergedPreview: StorePreviewData = {
+          ...res.store,
+          ...payload,
+          delivery_time_slots: normalizeDeliveryTimeSlots(payload.delivery_time_slots),
+          proof_of_land_image: proofUrl || previewData?.proof_of_land_image,
+          qris_image: qrisUrl || previewData?.qris_image,
+        }
+        setPreviewData(mergedPreview)
+        if (typeof window !== 'undefined') {
+          window.localStorage.setItem(STORE_PREVIEW_CACHE_KEY, JSON.stringify(mergedPreview))
+        }
         reset(data)
         setToast({ msg: 'Data toko berhasil diperbarui.', type: 'success' })
       } else {
         const res = await api.stores.create(payload)
         setStore(res.store)
+        const mergedPreview: StorePreviewData = {
+          ...res.store,
+          ...payload,
+          delivery_time_slots: normalizeDeliveryTimeSlots(payload.delivery_time_slots),
+          proof_of_land_image: proofUrl || undefined,
+          qris_image: qrisUrl || undefined,
+        }
+        setPreviewData(mergedPreview)
+        if (typeof window !== 'undefined') {
+          window.localStorage.setItem(STORE_PREVIEW_CACHE_KEY, JSON.stringify(mergedPreview))
+        }
         reset(data)
         setToast({ msg: 'Toko berhasil dibuat! Menunggu verifikasi admin.', type: 'success' })
       }
+      return true
     } catch (err: any) {
       setToast({ msg: err.message || 'Gagal menyimpan data toko.', type: 'error' })
+      return false
     } finally {
       setIsSaving(false)
       setTimeout(() => setToast(null), 3000)
@@ -191,7 +284,7 @@ export function useSupplierToko() {
   const hasChanges = isDirty || proofOfLandImage !== null || qrisImage !== null || bankName !== '' || deliveryFeePerKm !== ''
 
   return {
-    store, isLoading, isSaving, toast, hasChanges,
+    store, previewData, isLoading, isSaving, toast, hasChanges,
     // Map
     lat, lng, searchQuery, setSearchQuery, searchResults, isSearching,
     handleGetCurrentLocation, handleSearchLocation, handleSelectSearchResult,

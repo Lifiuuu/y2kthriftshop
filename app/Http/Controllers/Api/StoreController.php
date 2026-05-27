@@ -13,6 +13,29 @@ class StoreController extends Controller
 {
     public function __construct(private NotificationService $notifications) {}
 
+    private function normalizeDeliveryTimeSlots(mixed $value): array
+    {
+        if (is_array($value)) {
+            return array_values(array_filter(array_map('strval', $value), fn ($slot) => trim($slot) !== '' && trim($slot) !== ' - '));
+        }
+
+        if (is_string($value)) {
+            $text = trim($value);
+            if ($text === '') {
+                return [];
+            }
+
+            $decoded = json_decode($text, true);
+            if (json_last_error() === JSON_ERROR_NONE && is_array($decoded)) {
+                return $this->normalizeDeliveryTimeSlots($decoded);
+            }
+
+            return array_values(array_filter(array_map('trim', preg_split('/[,;]+/', $text) ?: [])));
+        }
+
+        return [];
+    }
+
     /**
      * POST /api/stores
      * Create a supplier's store (one per supplier, verified = false by default).
@@ -20,18 +43,28 @@ class StoreController extends Controller
     public function store(Request $request): JsonResponse
     {
         $profile = $request->get('auth_profile');
+        $payload = $request->all();
+        $payload['delivery_time_slots'] = $this->normalizeDeliveryTimeSlots($request->input('delivery_time_slots'));
 
         // Block duplicate store creation
         if (Store::where('owner_id', $profile->id)->exists()) {
             return response()->json(['error' => 'Anda sudah memiliki toko. Gunakan endpoint UPDATE untuk memperbarui data toko.'], 409);
         }
 
-        $validator = Validator::make($request->all(), [
+        $validator = Validator::make($payload, [
             'store_name'   => 'required|string|max:255',
             'description'  => 'nullable|string',
             'address'      => 'required|string',
             'location_lat' => 'required|numeric|between:-90,90',
             'location_long'=> 'required|numeric|between:-180,180',
+            'proof_of_land_image' => 'nullable|string',
+            'qris_image' => 'nullable|string',
+            'bank_name' => 'nullable|string|max:255',
+            'account_number' => 'nullable|string|max:100',
+            'account_owner' => 'nullable|string|max:255',
+            'delivery_fee_per_km' => 'nullable|numeric|min:0',
+            'delivery_time_slots' => 'nullable|array',
+            'delivery_time_slots.*' => 'nullable|string|max:100',
         ]);
 
         if ($validator->fails()) {
@@ -40,12 +73,19 @@ class StoreController extends Controller
 
         $store = Store::create([
             'owner_id'      => $profile->id,
-            'store_name'    => $request->store_name,
-            'description'   => $request->description,
-            'address'       => $request->address,
-            'location_lat'  => $request->location_lat,
-            'location_long' => $request->location_long,
+            'store_name'    => $payload['store_name'],
+            'description'   => $payload['description'] ?? null,
+            'address'       => $payload['address'],
+            'location_lat'  => $payload['location_lat'],
+            'location_long' => $payload['location_long'],
             'verified'      => false,
+            'proof_of_land_image' => $payload['proof_of_land_image'] ?? null,
+            'qris_image' => $payload['qris_image'] ?? null,
+            'bank_name' => $payload['bank_name'] ?? null,
+            'account_number' => $payload['account_number'] ?? null,
+            'account_owner' => $payload['account_owner'] ?? null,
+            'delivery_fee_per_km' => $payload['delivery_fee_per_km'] ?? 0,
+            'delivery_time_slots' => $payload['delivery_time_slots'] ?? [],
         ]);
 
         return response()->json(['store' => $store], 201);
@@ -59,20 +99,43 @@ class StoreController extends Controller
     {
         $profile = $request->get('auth_profile');
         $store = Store::where('id', $id)->where('owner_id', $profile->id)->firstOrFail();
+        $payload = $request->all();
+        $payload['delivery_time_slots'] = $this->normalizeDeliveryTimeSlots($request->input('delivery_time_slots'));
 
-        $validator = Validator::make($request->all(), [
+        $validator = Validator::make($payload, [
             'store_name'   => 'sometimes|required|string|max:255',
             'description'  => 'nullable|string',
             'address'      => 'sometimes|required|string',
             'location_lat' => 'sometimes|required|numeric|between:-90,90',
             'location_long'=> 'sometimes|required|numeric|between:-180,180',
+            'proof_of_land_image' => 'nullable|string',
+            'qris_image' => 'nullable|string',
+            'bank_name' => 'nullable|string|max:255',
+            'account_number' => 'nullable|string|max:100',
+            'account_owner' => 'nullable|string|max:255',
+            'delivery_fee_per_km' => 'nullable|numeric|min:0',
+            'delivery_time_slots' => 'nullable|array',
+            'delivery_time_slots.*' => 'nullable|string|max:100',
         ]);
 
         if ($validator->fails()) {
             return response()->json(['errors' => $validator->errors()], 422);
         }
 
-        $store->update($request->only(['store_name', 'description', 'address', 'location_lat', 'location_long']));
+        $store->update(array_intersect_key($payload, array_flip([
+            'store_name',
+            'description',
+            'address',
+            'location_lat',
+            'location_long',
+            'proof_of_land_image',
+            'qris_image',
+            'bank_name',
+            'account_number',
+            'account_owner',
+            'delivery_fee_per_km',
+            'delivery_time_slots',
+        ])));
 
         return response()->json(['store' => $store]);
     }
