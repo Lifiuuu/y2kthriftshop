@@ -1,10 +1,11 @@
 import { supabase } from './supabase'
+import { getApiBaseUrl } from './runtime'
 
-const API_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000/api'
+const API_URL = getApiBaseUrl()
 
 async function getToken(): Promise<string | null> {
-  const { data } = await supabase.auth.getSession()
-  return data.session?.access_token ?? null
+  const result: { data: { session: { access_token?: string } | null } } = await supabase.auth.getSession()
+  return result.data.session?.access_token ?? null
 }
 
 async function apiFetch<T>(
@@ -27,8 +28,22 @@ async function apiFetch<T>(
   const res = await fetch(`${API_URL}${path}`, { ...options, headers })
 
   if (!res.ok) {
-    const err = await res.json().catch(() => ({ error: res.statusText }))
-    
+    // Try to parse JSON body; if that fails, capture raw text for debugging
+    let parsed: any = null
+    let rawText = ''
+    try {
+      rawText = await res.text()
+      try {
+        parsed = rawText ? JSON.parse(rawText) : { error: res.statusText }
+      } catch (e) {
+        parsed = { error: rawText || res.statusText }
+      }
+    } catch (e) {
+      parsed = { error: res.statusText }
+    }
+
+    const err = parsed || { error: res.statusText }
+
     let errorMessage = err.error || err.message || 'API Error'
     if (err.errors && typeof err.errors === 'object') {
       const firstError = Object.values(err.errors)[0]
@@ -37,9 +52,31 @@ async function apiFetch<T>(
       }
     }
 
+    // Collect headers for debugging (serializable)
+    const headers: Record<string, string> = {}
+    try {
+      for (const [k, v] of Array.from(res.headers.entries())) {
+        headers[k] = v
+      }
+    } catch (e) {
+      // ignore header collection errors
+    }
+
+    console.error('[AgriDirect][api]', {
+      endpoint: `${API_URL}${path}`,
+      status: res.status,
+      statusText: res.statusText,
+      headers,
+      error: err,
+      rawText,
+    })
+
     throw Object.assign(new Error(errorMessage), {
       status: res.status,
       data: err,
+      rawText,
+      headers,
+      endpoint: `${API_URL}${path}`,
     })
   }
 

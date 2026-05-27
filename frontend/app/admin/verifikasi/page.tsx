@@ -1,56 +1,22 @@
 'use client'
 
-import { useState, useEffect } from 'react'
-import { api, Store } from '@/lib/api'
 import { CheckCircle2, XCircle, Store as StoreIcon, Loader2 } from 'lucide-react'
+import { useAdminVerifikasi } from './useAdminVerifikasi'
+
+// ── Styles ────────────────────────────────────────────────────────────────────
+
+const styles = {
+  storeCard: 'card p-6 bg-white',
+  storeCardInner: 'flex flex-col md:flex-row justify-between gap-4',
+  actionGroup: 'w-full md:w-auto flex flex-col gap-2 shrink-0',
+  verifyBtn: 'btn bg-blue-600 hover:bg-blue-700 text-white shadow-md border-none',
+  rejectBtn: 'btn btn-outline text-red-500 border-red-500 hover:bg-red-50',
+}
+
+// ── Page ──────────────────────────────────────────────────────────────────────
 
 export default function AdminVerificationPage() {
-  const [stores, setStores] = useState<Store[]>([])
-  const [isLoading, setIsLoading] = useState(true)
-  const [isProcessing, setIsProcessing] = useState<string | null>(null)
-
-  useEffect(() => {
-    loadStores()
-  }, [])
-
-  const loadStores = async () => {
-    setIsLoading(true)
-    try {
-      const res = await api.admin.pendingStores()
-      setStores(res.data || [])
-    } catch (err) {
-      console.error(err)
-    } finally {
-      setIsLoading(false)
-    }
-  }
-
-  const handleVerify = async (id: string) => {
-    setIsProcessing(id)
-    try {
-      await api.admin.verifyStore(id)
-      setStores(stores.filter(s => s.id !== id))
-    } catch (err) {
-      alert('Gagal memverifikasi toko.')
-    } finally {
-      setIsProcessing(null)
-    }
-  }
-
-  const handleReject = async (id: string) => {
-    const reason = prompt('Masukkan alasan penolakan:')
-    if (!reason) return
-
-    setIsProcessing(id)
-    try {
-      await api.admin.rejectStore(id, reason)
-      setStores(stores.filter(s => s.id !== id))
-    } catch (err) {
-      alert('Gagal menolak toko.')
-    } finally {
-      setIsProcessing(null)
-    }
-  }
+  const { stores, isLoading, isProcessing, handleVerify, handleReject } = useAdminVerifikasi()
 
   if (isLoading) return <div className="flex justify-center py-12"><Loader2 className="w-8 h-8 animate-spin text-blue-600" /></div>
 
@@ -70,9 +36,8 @@ export default function AdminVerificationPage() {
       ) : (
         <div className="space-y-4">
           {stores.map(store => (
-            <div key={store.id} className="card p-6 bg-white">
-              <div className="flex flex-col md:flex-row justify-between gap-4">
-                
+            <div key={store.id} className={styles.storeCard}>
+              <div className={styles.storeCardInner}>
                 <div className="flex-1">
                   <div className="flex items-center gap-2 mb-2">
                     <h3 className="text-xl font-bold">{store.store_name}</h3>
@@ -84,24 +49,14 @@ export default function AdminVerificationPage() {
                     <p><strong>Deskripsi:</strong> {store.description || '-'}</p>
                   </div>
                 </div>
-
-                <div className="w-full md:w-auto flex flex-col gap-2 shrink-0">
-                  <button 
-                    onClick={() => handleVerify(store.id)}
-                    disabled={isProcessing === store.id}
-                    className="btn bg-blue-600 hover:bg-blue-700 text-white shadow-md border-none"
-                  >
+                <div className={styles.actionGroup}>
+                  <button onClick={() => handleVerify(store.id)} disabled={isProcessing === store.id} className={styles.verifyBtn}>
                     {isProcessing === store.id ? <Loader2 className="w-5 h-5 animate-spin" /> : <><CheckCircle2 className="w-5 h-5" /> Verifikasi</>}
                   </button>
-                  <button 
-                    onClick={() => handleReject(store.id)}
-                    disabled={isProcessing === store.id}
-                    className="btn btn-outline text-red-500 border-red-500 hover:bg-red-50"
-                  >
+                  <button onClick={() => handleReject(store.id)} disabled={isProcessing === store.id} className={styles.rejectBtn}>
                     <XCircle className="w-5 h-5" /> Tolak
                   </button>
                 </div>
-
               </div>
             </div>
           ))}

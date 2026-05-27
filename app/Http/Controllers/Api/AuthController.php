@@ -6,6 +6,8 @@ use App\Http\Controllers\Controller;
 use App\Models\Profile;
 use Illuminate\Http\Request;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Validator;
 
 class AuthController extends Controller
@@ -37,6 +39,12 @@ class AuthController extends Controller
             'phone'     => $request->phone,
         ]);
 
+        $this->syncSupabaseAuthUser($request->id, [
+            'full_name' => $request->full_name,
+            'phone' => $request->phone,
+            'role' => $request->role,
+        ]);
+
         return response()->json(['profile' => $profile], 201);
     }
 
@@ -48,5 +56,39 @@ class AuthController extends Controller
     {
         $profile = $request->get('auth_profile');
         return response()->json(['profile' => $profile->load('store')]);
+    }
+
+    private function syncSupabaseAuthUser(string $userId, array $metadata): void
+    {
+        $supabaseUrl = config('services.supabase.url');
+        $serviceKey = config('services.supabase.service_key');
+
+        if (!$supabaseUrl || !$serviceKey) {
+            Log::warning('Supabase auth sync skipped: missing service configuration', [
+                'user_id' => $userId,
+            ]);
+            return;
+        }
+
+        $response = Http::withToken($serviceKey)
+            ->acceptJson()
+            ->asJson()
+            ->put(rtrim($supabaseUrl, '/') . '/auth/v1/admin/users/' . $userId, [
+                'phone' => $metadata['phone'] ?? null,
+                'phone_confirm' => filled($metadata['phone'] ?? null),
+                'user_metadata' => [
+                    'full_name' => $metadata['full_name'] ?? null,
+                    'phone' => $metadata['phone'] ?? null,
+                    'role' => $metadata['role'] ?? null,
+                ],
+            ]);
+
+        if (!$response->successful()) {
+            Log::warning('Supabase auth sync failed', [
+                'user_id' => $userId,
+                'status' => $response->status(),
+                'body' => $response->json(),
+            ]);
+        }
     }
 }
