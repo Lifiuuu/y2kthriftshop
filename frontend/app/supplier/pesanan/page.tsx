@@ -1,53 +1,21 @@
 'use client'
 
-import { useState, useEffect } from 'react'
-import { api, Order } from '@/lib/api'
 import { Loader2, PackageSearch, ArrowRight, Store as StoreIcon } from 'lucide-react'
 import Link from 'next/link'
-import { useRouter } from 'next/navigation'
+import { useSupplierPesanan } from './useSupplierPesanan'
+
+// ── Styles ────────────────────────────────────────────────────────────────────
+
+const styles = {
+  orderCard: 'card p-5 flex flex-col md:flex-row md:items-center justify-between gap-4',
+  orderId: 'font-mono text-sm font-semibold text-gray-600',
+  detailLink: 'btn btn-outline whitespace-nowrap',
+}
+
+// ── Page ──────────────────────────────────────────────────────────────────────
 
 export default function SupplierOrdersPage() {
-  const router = useRouter()
-  const [orders, setOrders] = useState<Order[]>([])
-  const [isLoading, setIsLoading] = useState(true)
-  const [error, setError] = useState<string | null>(null)
-  const [hasStore, setHasStore] = useState(true)
-
-  useEffect(() => {
-    // Check store first to align with dashboard logic
-    api.stores.my().then(res => {
-      if (!res.store) {
-        setHasStore(false)
-        setIsLoading(false)
-        return
-      }
-      fetchOrders()
-    }).catch(() => {
-      setHasStore(false)
-      setIsLoading(false)
-    })
-  }, [])
-
-  const fetchOrders = async () => {
-    try {
-      const res = await api.orders.supplierList()
-      setOrders(res.data || [])
-    } catch (err: any) {
-      setError(err.message || 'Gagal memuat daftar pesanan')
-    } finally {
-      setIsLoading(false)
-    }
-  }
-
-  const getStatusBadge = (status: string) => {
-    switch (status) {
-      case 'pending': return <span className="px-2 py-1 text-xs font-semibold rounded-full bg-amber-100 text-amber-800">Perlu Diproses</span>
-      case 'processing': return <span className="px-2 py-1 text-xs font-semibold rounded-full bg-blue-100 text-blue-800">Sedang Dikemas</span>
-      case 'shipped': return <span className="px-2 py-1 text-xs font-semibold rounded-full bg-purple-100 text-purple-800">Dalam Pengiriman</span>
-      case 'completed': return <span className="px-2 py-1 text-xs font-semibold rounded-full bg-green-100 text-green-800">Selesai</span>
-      default: return <span className="px-2 py-1 text-xs font-semibold rounded-full bg-gray-100 text-gray-800">{status}</span>
-    }
-  }
+  const { orders, isLoading, error, hasStore, getStatusBadge } = useSupplierPesanan()
 
   if (isLoading) return <div className="flex justify-center py-12"><Loader2 className="w-8 h-8 animate-spin text-[var(--green-nature)]" /></div>
 
@@ -56,12 +24,8 @@ export default function SupplierOrdersPage() {
       <div className="flex flex-col items-center justify-center py-20 bg-white rounded-2xl border border-gray-100 text-center">
         <StoreIcon className="w-20 h-20 text-gray-300 mb-6" />
         <h2 className="text-2xl font-bold text-gray-900 mb-2">Akses Ditolak</h2>
-        <p className="text-gray-500 max-w-md mb-8">
-          Anda belum memiliki toko terdaftar. Daftarkan toko Anda untuk mulai mengelola pesanan pelanggan.
-        </p>
-        <Link href="/supplier/toko-saya" className="btn btn-primary">
-          Daftarkan Toko
-        </Link>
+        <p className="text-gray-500 max-w-md mb-8">Anda belum memiliki toko terdaftar. Daftarkan toko Anda untuk mulai mengelola pesanan pelanggan.</p>
+        <Link href="/supplier/toko-saya" className="btn btn-primary">Daftarkan Toko</Link>
       </div>
     )
   }
@@ -83,12 +47,19 @@ export default function SupplierOrdersPage() {
         </div>
       ) : (
         <div className="grid grid-cols-1 gap-4">
-          {orders.map((order) => (
-            <div key={order.id} className="card p-5 flex flex-col md:flex-row md:items-center justify-between gap-4">
+          {orders.map(order => (
+            <div key={order.id} className={styles.orderCard}>
               <div>
                 <div className="flex items-center gap-3 mb-2">
-                  <span className="font-mono text-sm font-semibold text-gray-600">#{order.id.slice(0, 8).toUpperCase()}</span>
-                  {getStatusBadge(order.status)}
+                  <span className={styles.orderId}>#{order.id.slice(0, 8).toUpperCase()}</span>
+                  {(() => {
+                    const badge = getStatusBadge(order.status)
+                    return (
+                      <span className={`px-2 py-1 text-xs font-semibold rounded-full ${badge.cls}`}>
+                        {badge.label}
+                      </span>
+                    )
+                  })()}
                 </div>
                 <div className="text-sm text-gray-600">
                   Total: <strong className="text-gray-900">Rp{order.total_price.toLocaleString('id-ID')}</strong>
@@ -97,10 +68,7 @@ export default function SupplierOrdersPage() {
                   Pembayaran: {order.payment_method.toUpperCase()} • {order.payment_status === 'paid' ? 'Lunas' : 'Belum Lunas'}
                 </div>
               </div>
-              <Link 
-                href={`/supplier/pesanan/${order.id}`}
-                className="btn btn-outline whitespace-nowrap"
-              >
+              <Link href={`/supplier/pesanan/${order.id}`} className={styles.detailLink}>
                 Detail Pesanan <ArrowRight className="w-4 h-4 ml-2" />
               </Link>
             </div>

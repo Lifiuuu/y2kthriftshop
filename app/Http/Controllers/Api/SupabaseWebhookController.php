@@ -69,25 +69,27 @@ class SupabaseWebhookController extends Controller
             return response()->json(['error' => 'Missing user id or email'], 400);
         }
 
-        // Only create if profile does not exist
-        $existing = Profile::find($id);
-        if ($existing) {
-            return response()->json(['profile' => $existing], 200);
-        }
-
         $role = $metadata['role'] ?? 'customer';
         $fullName = $metadata['full_name'] ?? $metadata['name'] ?? null;
         $phone = $metadata['phone'] ?? null;
 
-        $profile = Profile::create([
-            'id' => $id,
-            'email' => $email,
-            'full_name' => $fullName ?? explode('@', $email)[0],
-            'role' => in_array($role, ['supplier', 'customer', 'admin']) ? $role : 'customer',
-            'phone' => $phone,
-        ]);
+        $existing = Profile::find($id);
 
-        Log::info('Supabase webhook created profile', ['id' => $id]);
+        $profile = Profile::updateOrCreate(
+            ['id' => $id],
+            [
+                'email' => $email,
+                'full_name' => $fullName ?? $existing?->full_name ?? explode('@', $email)[0],
+                'role' => in_array($role, ['supplier', 'customer', 'admin'])
+                    ? $role
+                    : ($existing?->role ?? 'customer'),
+                'phone' => $phone !== null && $phone !== ''
+                    ? $phone
+                    : $existing?->phone,
+            ]
+        );
+
+        Log::info('Supabase webhook synced profile', ['id' => $id]);
 
         return response()->json(['profile' => $profile], 201);
     }
