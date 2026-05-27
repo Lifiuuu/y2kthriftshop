@@ -1,6 +1,6 @@
 import { createServerClient } from '@supabase/ssr'
 import { NextResponse, type NextRequest } from 'next/server'
-import { buildRuntimeSnapshot, requirePublicEnv, summarizeRuntimeIssues } from './lib/runtime'
+import { requirePublicEnv } from './lib/runtime'
 
 // Routes that require authentication
 const PROTECTED_ROUTES = ['/dashboard', '/supplier', '/admin', '/scan']
@@ -14,25 +14,9 @@ const CUSTOMER_ROUTES = ['/dashboard', '/scan']
 export async function middleware(request: NextRequest) {
   
   const { pathname } = request.nextUrl
-  const runtime = buildRuntimeSnapshot()
-  const issues = summarizeRuntimeIssues(runtime)
-
   // Skip API routes and static files
   if (pathname.startsWith('/api') || pathname.startsWith('/_next') || pathname.startsWith('/public') || pathname.startsWith('/diagnostics')) {
     return NextResponse.next()
-  }
-
-  if (issues.length > 0) {
-    console.error('[AgriDirect][middleware] Missing runtime config', {
-      pathname,
-      host: request.nextUrl.hostname || '',
-      issues,
-    })
-
-    const diagnosticsUrl = new URL('/diagnostics', request.url)
-    diagnosticsUrl.searchParams.set('reason', 'missing-config')
-    diagnosticsUrl.searchParams.set('issues', issues.map((issue) => issue.key).join(','))
-    return NextResponse.redirect(diagnosticsUrl)
   }
 
   const isProtected = PROTECTED_ROUTES.some(r => pathname.startsWith(r))
