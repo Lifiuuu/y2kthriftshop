@@ -62,7 +62,18 @@ export function summarizeRuntimeIssues(snapshot: RuntimeSnapshot): RuntimeIssue[
 }
 
 export function requirePublicEnv(name: 'NEXT_PUBLIC_SUPABASE_URL' | 'NEXT_PUBLIC_SUPABASE_ANON_KEY' | 'NEXT_PUBLIC_API_URL') {
-  const value = process.env[name]?.trim()
+  let value: string | undefined
+
+  // Harus ditulis statis agar Next.js bisa me-replace nilainya saat proses build di Vercel
+  if (name === 'NEXT_PUBLIC_SUPABASE_URL') {
+    value = process.env.NEXT_PUBLIC_SUPABASE_URL
+  } else if (name === 'NEXT_PUBLIC_SUPABASE_ANON_KEY') {
+    value = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY
+  } else if (name === 'NEXT_PUBLIC_API_URL') {
+    value = process.env.NEXT_PUBLIC_API_URL
+  }
+
+  value = value?.trim()
 
   if (!value) {
     throw new Error(
