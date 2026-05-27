@@ -68,8 +68,7 @@ export async function middleware(request: NextRequest) {
     }
 
     // Get role from cookie first (set by AuthContext), then fallback to user_metadata
-    const role: string = request.cookies.get('user_role')?.value || session.user.user_metadata?.role || 'customer'
-
+    const role: string = request.cookies.get('user_role')?.value || session?.user?.user_metadata?.role || 'customer'
     // Admin gate
     if (ADMIN_ROUTES.some(r => pathname.startsWith(r)) && role !== 'admin') {
       return NextResponse.redirect(new URL('/403', request.url))
