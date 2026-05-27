@@ -15,6 +15,9 @@ export const metadata: Metadata = {
   description:
     'Platform marketplace hibrida yang menghubungkan petani, peternak, dan nelayan langsung dengan konsumen. Beli langsung atau lelang pengadaan dengan Demand-Driven Bidding.',
   keywords: ['agridirect', 'marketplace pangan', 'petani', 'pertanian digital', 'lelang pengadaan'],
+  icons: {
+    icon: '/file.svg',
+  },
 }
 
 export default function RootLayout({
@@ -26,7 +29,7 @@ export default function RootLayout({
     <html lang="id">
       <head>
         <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1" />
-        <link rel="icon" href="/favicon.ico" />
+        <link rel="icon" href="/file.svg" type="image/svg+xml" />
       </head>
       <body className={jakarta.variable}>
         <AuthProvider>
