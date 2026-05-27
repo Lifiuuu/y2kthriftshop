@@ -1,6 +1,6 @@
 import { createServerClient } from '@supabase/ssr'
 import { NextResponse, type NextRequest } from 'next/server'
-import { buildRuntimeSnapshot, requirePublicEnv, summarizeRuntimeIssues } from './lib/runtime'
+import { requirePublicEnv } from './lib/runtime'
 
 // Routes that require authentication
 const PROTECTED_ROUTES = ['/dashboard', '/supplier', '/admin', '/scan']
@@ -13,28 +13,10 @@ const CUSTOMER_ROUTES = ['/dashboard', '/scan']
 
 export async function middleware(request: NextRequest) {
   
-  return NextResponse.next();
-
   const { pathname } = request.nextUrl
-  const runtime = buildRuntimeSnapshot()
-  const issues = summarizeRuntimeIssues(runtime)
-
   // Skip API routes and static files
   if (pathname.startsWith('/api') || pathname.startsWith('/_next') || pathname.startsWith('/public') || pathname.startsWith('/diagnostics')) {
     return NextResponse.next()
-  }
-
-  if (issues.length > 0) {
-    console.error('[AgriDirect][middleware] Missing runtime config', {
-      pathname,
-      host: request.nextUrl.hostname || '',
-      issues,
-    })
-
-    const diagnosticsUrl = new URL('/diagnostics', request.url)
-    diagnosticsUrl.searchParams.set('reason', 'missing-config')
-    diagnosticsUrl.searchParams.set('issues', issues.map((issue) => issue.key).join(','))
-    return NextResponse.redirect(diagnosticsUrl)
   }
 
   const isProtected = PROTECTED_ROUTES.some(r => pathname.startsWith(r))
@@ -68,8 +50,7 @@ export async function middleware(request: NextRequest) {
     }
 
     // Get role from cookie first (set by AuthContext), then fallback to user_metadata
-    const role: string = request.cookies.get('user_role')?.value || session.user.user_metadata?.role || 'customer'
-
+    const role: string = request.cookies.get('user_role')?.value || session?.user?.user_metadata?.role || 'customer'
     // Admin gate
     if (ADMIN_ROUTES.some(r => pathname.startsWith(r)) && role !== 'admin') {
       return NextResponse.redirect(new URL('/403', request.url))
