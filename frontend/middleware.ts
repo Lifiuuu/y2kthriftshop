@@ -12,6 +12,9 @@ const SUPPLIER_ROUTES = ['/supplier']
 const CUSTOMER_ROUTES = ['/dashboard', '/scan']
 
 export async function middleware(request: NextRequest) {
+  
+  return NextResponse.next();
+
   const { pathname } = request.nextUrl
   const runtime = buildRuntimeSnapshot()
   const issues = summarizeRuntimeIssues(runtime)
