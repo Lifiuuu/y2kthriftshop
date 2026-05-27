@@ -23,17 +23,19 @@ class ValidateSupabaseJWT
 
         try {
             // Try to validate using JWKS from Supabase (tokens are signed with ES/RS algorithms)
-            $supabaseUrl = rtrim(config('services.supabase.url'), '/');
+            $supabaseUrl = rtrim(config('services.supabase.url') ?? '', '/');
             $jwks = cache()->remember('supabase_jwks', 60 * 60, function () use ($supabaseUrl) {
                 $url = $supabaseUrl . '/auth/v1/.well-known/jwks.json';
                 $res = Http::get($url);
+                // Ensure we always return an array (or empty array) to avoid boolean/null types
                 if ($res->ok()) {
-                    return $res->json();
+                    $data = $res->json();
+                    return is_array($data) ? $data : [];
                 }
-                return null;
+                return [];
             });
 
-            if ($jwks && is_array($jwks)) {
+            if (!empty($jwks) && is_array($jwks)) {
                 $keys = JWK::parseKeySet($jwks);
                 $decoded = JWT::decode($token, $keys);
             } else {
