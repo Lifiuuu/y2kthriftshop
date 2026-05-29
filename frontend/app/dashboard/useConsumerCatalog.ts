@@ -1,7 +1,7 @@
 'use client'
 
 import { useState, useEffect } from 'react'
-import { fetchLocalProducts, NearbyProduct } from '@/lib/api/geospatial'
+import { api, Product } from '@/lib/api'
 import { useCart } from '@/contexts/CartContext'
 
 const DEFAULT_LAT = -7.250445
@@ -13,7 +13,7 @@ export const RADII = [5, 10, 25, 50, 100]
 export function useConsumerCatalog() {
   const { addItem } = useCart()
 
-  const [products, setProducts] = useState<NearbyProduct[]>([])
+  const [products, setProducts] = useState<Product[]>([])
   const [isLoading, setIsLoading] = useState(true)
   const [search, setSearch] = useState('')
   const [category, setCategory] = useState('Semua')
@@ -47,8 +47,13 @@ export function useConsumerCatalog() {
     setIsLoading(true)
     try {
       const selectedCat = category === 'Semua' ? undefined : category.toLowerCase()
-      const data = await fetchLocalProducts(userLoc!.lat, userLoc!.lng, radius, selectedCat)
-      setProducts(data || [])
+      const res = await api.products.list({
+        lat: userLoc!.lat,
+        lng: userLoc!.lng,
+        radius: radius,
+        ...(selectedCat ? { category: selectedCat } : {})
+      })
+      setProducts(res.data || [])
     } catch (err) {
       console.error('Error fetching products:', err)
     } finally {
@@ -56,7 +61,7 @@ export function useConsumerCatalog() {
     }
   }
 
-  const handleAddToCart = (product: NearbyProduct) => {
+  const handleAddToCart = (product: Product) => {
     const res = addItem(product, 1)
     if (res.success) {
       setToast({ msg: `${product.name} ditambahkan ke keranjang.`, type: 'success' })
