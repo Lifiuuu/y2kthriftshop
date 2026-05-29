@@ -36,6 +36,7 @@ class OrderController extends Controller
             'items.*.quantity'   => 'required|numeric|min:0.1',
             'consumer_lat'   => 'nullable|numeric',
             'consumer_lng'   => 'nullable|numeric',
+            'delivery_time'  => 'nullable|string',
         ]);
 
         if ($validator->fails()) {
@@ -108,6 +109,7 @@ class OrderController extends Controller
                 'delivery_distance_km' => $distanceKm,
                 'delivery_fee'         => $deliveryFee,
                 'delivery_address'     => $request->delivery_address,
+                'delivery_time'        => $request->delivery_time,
             ]);
 
             foreach ($itemsData as $itemData) {
@@ -261,6 +263,47 @@ class OrderController extends Controller
     }
 
     /**
+     * PUT /api/orders/{id}/cancel
+     * Customer cancels an order.
+     */
+    public function cancel(Request $request, string $id): JsonResponse
+    {
+        $profile = $request->get('auth_profile');
+
+        $order = Order::where('id', $id)
+            ->where('customer_id', $profile->id)
+            ->firstOrFail();
+
+        if ($order->payment_status === 'paid' || !$order->canTransitionTo('cancelled')) {
+            return response()->json(['error' => 'Pesanan tidak dapat dibatalkan pada tahap ini.'], 422);
+        }
+
+        DB::transaction(function () use ($order) {
+            // Restore stock
+            foreach ($order->items as $item) {
+                $product = Product::lockForUpdate()->find($item->product_id);
+                if ($product) {
+                    $product->increment('stock', $item->quantity);
+                    if ($product->stock > 0 && !$product->is_active) {
+                        $product->update(['is_active' => true]);
+                    }
+                }
+            }
+
+            $order->update(['status' => 'cancelled']);
+        });
+
+        $this->notifications->send(
+            $order->store->owner_id,
+            'order_completed',
+            "Pesanan #{$order->id} telah dibatalkan oleh pembeli.",
+            $order->id
+        );
+
+        return response()->json(['order' => $order]);
+    }
+
+    /**
      * GET /api/orders
      * Customer's order history (with optional source filter).
      */
@@ -270,7 +313,7 @@ class OrderController extends Controller
         $source  = $request->input('source'); // 'catalog' or 'bidding'
 
         $query = Order::where('customer_id', $profile->id)
-            ->with(['items', 'store'])
+            ->with(['items.product', 'store'])
             ->orderBy('created_at', 'desc');
 
         if ($source) {
@@ -292,7 +335,7 @@ class OrderController extends Controller
         $status = $request->input('status');
 
         $query = Order::where('store_id', $store->id)
-            ->with(['items', 'customer'])
+            ->with(['items.product', 'customer'])
             ->orderBy('created_at', 'desc');
 
         if ($status) {

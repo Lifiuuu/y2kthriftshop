@@ -1,15 +1,17 @@
 'use client'
 
+export const dynamic = 'force-dynamic'
+
 import { useState, useEffect } from 'react'
 import { useParams, useRouter } from 'next/navigation'
 import { api, Order } from '@/lib/api'
 import Link from 'next/link'
-import dynamic from 'next/dynamic'
+import nextDynamic from 'next/dynamic'
 import { Html5Qrcode } from 'html5-qrcode'
 import { ArrowLeft, CheckCircle, Package, Truck, CreditCard, MapPin, AlertCircle, ShoppingBag, Scan, X } from 'lucide-react'
 
 // Dynamic import for MapPicker to avoid SSR issues with leaflet window object
-const MapPicker = dynamic(() => import('@/components/MapPicker'), {
+const MapPicker = nextDynamic(() => import('@/components/MapPicker'), {
   ssr: false,
   loading: () => <div className="h-64 bg-gray-100 animate-pulse rounded-xl flex items-center justify-center text-gray-400">Memuat peta...</div>
 })
@@ -24,6 +26,42 @@ export default function OrderDetailPage() {
   const [isScanning, setIsScanning] = useState(false)
   const [scanError, setScanError] = useState<string | null>(null)
   const [scannerInstance, setScannerInstance] = useState<Html5Qrcode | null>(null)
+  
+  const [timeLeft, setTimeLeft] = useState<string | null>(null)
+  const [isExpired, setIsExpired] = useState(false)
+
+  useEffect(() => {
+    if (!order || order.status !== 'pending' || order.payment_status === 'paid') return;
+
+    const createdAtStr = (order as any).created_at;
+    if (!createdAtStr) return;
+
+    const createdAt = new Date(createdAtStr).getTime();
+    const deadline = createdAt + 24 * 60 * 60 * 1000;
+
+    const updateTimer = () => {
+      const now = new Date().getTime();
+      const distance = deadline - now;
+
+      if (distance <= 0) {
+        setIsExpired(true);
+        setTimeLeft('00:00:00');
+        clearInterval(timerId);
+      } else {
+        const hours = Math.floor((distance % (1000 * 60 * 60 * 24)) / (1000 * 60 * 60));
+        const minutes = Math.floor((distance % (1000 * 60 * 60)) / (1000 * 60));
+        const seconds = Math.floor((distance % (1000 * 60)) / 1000);
+        
+        const formatZero = (num: number) => num.toString().padStart(2, '0');
+        setTimeLeft(`${formatZero(hours)}:${formatZero(minutes)}:${formatZero(seconds)}`);
+      }
+    };
+
+    updateTimer();
+    const timerId = setInterval(updateTimer, 1000);
+
+    return () => clearInterval(timerId);
+  }, [order]);
 
   useEffect(() => {
     let instance: Html5Qrcode | null = null
@@ -273,9 +311,9 @@ export default function OrderDetailPage() {
             <div key={item.id} className="flex justify-between items-center border-b border-gray-50 pb-4 last:border-0 last:pb-0">
               <div>
                 <p className="font-semibold text-gray-900">{item.product_name}</p>
-                <p className="text-sm text-gray-500">{item.quantity} x Rp{item.unit_price.toLocaleString('id-ID')} / {item.unit}</p>
+                <p className="text-sm text-gray-500">{item.quantity} x Rp {new Intl.NumberFormat('id-ID', { maximumFractionDigits: 0 }).format(item.unit_price)} / {item.unit}</p>
               </div>
-              <p className="font-semibold text-gray-700">Rp{(item.quantity * item.unit_price).toLocaleString('id-ID')}</p>
+              <p className="font-semibold text-gray-700">Rp {new Intl.NumberFormat('id-ID', { maximumFractionDigits: 0 }).format(item.quantity * item.unit_price)}</p>
             </div>
           ))}
         </div>
@@ -289,30 +327,57 @@ export default function OrderDetailPage() {
             <span>Metode Pembayaran</span>
             <span className="font-semibold uppercase text-gray-900">{order.payment_method}</span>
           </div>
+          {order.delivery_time && (
+            <div className="flex justify-between">
+              <span>Waktu Pengiriman</span>
+              <span className="font-bold text-gray-900 text-right">{order.delivery_time}</span>
+            </div>
+          )}
           <div className="flex justify-between">
             <span>Subtotal Produk</span>
-            <span>Rp{(order.total_price - order.delivery_fee).toLocaleString('id-ID')}</span>
+            <span>Rp {new Intl.NumberFormat('id-ID', { maximumFractionDigits: 0 }).format(order.total_price - order.delivery_fee)}</span>
           </div>
           <div className="flex justify-between">
             <span>Ongkos Kirim</span>
-            <span>Rp{order.delivery_fee.toLocaleString('id-ID')}</span>
+            <span>Rp {new Intl.NumberFormat('id-ID', { maximumFractionDigits: 0 }).format(order.delivery_fee)}</span>
           </div>
         </div>
         
         <div className="flex justify-between items-center text-lg font-bold">
           <span>Total Tagihan</span>
-          <span className="text-[var(--amber-sun)]">Rp{order.total_price.toLocaleString('id-ID')}</span>
+          <span className="text-[var(--amber-sun)]">Rp {new Intl.NumberFormat('id-ID', { maximumFractionDigits: 0 }).format(order.total_price)}</span>
         </div>
+        
+        {timeLeft && order.status === 'pending' && order.payment_method !== 'cod' && (
+          <div className={`mt-4 pt-4 border-t border-gray-100 text-center font-bold text-sm ${isExpired ? 'text-red-600' : 'text-orange-600'}`}>
+            {isExpired ? 'Waktu pembayaran telah kedaluwarsa' : `Selesaikan pembayaran dalam: ${timeLeft}`}
+          </div>
+        )}
       </div>
 
-      {order.status === 'pending' && order.payment_method !== 'cod' && (
+      {!isCancelled && (
         <div className="sticky bottom-4 left-0 right-0 max-w-3xl mx-auto z-10">
-          <Link 
-            href={`/dashboard/pesanan/${order.id}/bayar`}
-            className="w-full btn btn-primary py-4 text-lg shadow-lg flex items-center justify-center"
-          >
-            Bayar Sekarang
-          </Link>
+          {(order.status === 'pending' && order.payment_method !== 'cod') ? (
+            isExpired ? (
+              <button 
+                disabled
+                className="w-full btn bg-gray-300 text-gray-500 cursor-not-allowed py-4 text-lg shadow-lg flex items-center justify-center rounded-xl font-bold"
+              >
+                Bayar Sekarang
+              </button>
+            ) : (
+              <Link 
+                href={`/dashboard/pesanan/${order.id}/bayar`}
+                className="w-full btn btn-primary py-4 text-lg shadow-lg flex items-center justify-center"
+              >
+                Bayar Sekarang
+              </Link>
+            )
+          ) : (
+            <div className="w-full bg-[#E8F5E9] text-green-700 font-bold text-center py-4 rounded-xl shadow-lg border border-green-200">
+              {order.status === 'completed' ? 'Pesanan Selesai' : order.status === 'shipped' ? 'Pesanan Dalam Perjalanan' : 'Pesanan Sedang Diproses'}
+            </div>
+          )}
         </div>
       )}
 

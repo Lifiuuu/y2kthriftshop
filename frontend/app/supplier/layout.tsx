@@ -3,7 +3,7 @@
 import { useAuth } from '@/contexts/AuthContext'
 import { NotificationProvider } from '@/contexts/NotificationContext'
 import { NotificationDropdown } from '@/components/NotificationDropdown'
-import { LayoutDashboard, Store, Package, Handshake, LogOut, Loader2, Bell } from 'lucide-react'
+import { LayoutDashboard, Store, Package, Handshake, LogOut, Loader2, MessageCircle } from 'lucide-react'
 import Link from 'next/link'
 import { usePathname, useRouter } from 'next/navigation'
 import { useEffect } from 'react'
@@ -37,7 +37,7 @@ function SupplierLayoutInner({ children }: { children: React.ReactNode }) {
     { href: '/supplier/produk', label: 'Produk', icon: Package },
     { href: '/supplier/lelang', label: 'Papan Lelang', icon: Handshake },
     { href: '/supplier/pesanan', label: 'Pesanan', icon: Package },
-    
+    { href: '/supplier/chat', label: 'Pesan Masuk', icon: MessageCircle },
   ]
 
   return (

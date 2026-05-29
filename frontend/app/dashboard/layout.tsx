@@ -5,7 +5,7 @@ import { useAuth } from '@/contexts/AuthContext'
 import { CartProvider, useCart } from '@/contexts/CartContext'
 import { NotificationProvider } from '@/contexts/NotificationContext'
 import { NotificationDropdown } from '@/components/NotificationDropdown'
-import { Store, ShoppingBag, ListOrdered, FileText, ScanLine, LogOut, Loader2, Bell, Menu, X } from 'lucide-react'
+import { Store, ShoppingBag, ListOrdered, FileText, ScanLine, LogOut, Loader2, Bell, Menu, X, MessageCircle } from 'lucide-react'
 import Link from 'next/link'
 import { usePathname, useRouter } from 'next/navigation'
 
@@ -41,6 +41,7 @@ function DashboardLayoutInner({ children }: { children: React.ReactNode }) {
     { href: '/dashboard', label: 'Eksplor', icon: Store, exact: true },
     { href: '/dashboard/lelang', label: 'Lelang Saya', icon: FileText },
     { href: '/dashboard/pesanan', label: 'Pesanan', icon: ListOrdered },
+    { href: '/dashboard/chat', label: 'Chat', icon: MessageCircle },
   ]
 
   return (

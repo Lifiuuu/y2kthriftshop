@@ -54,6 +54,7 @@ Route::middleware('jwt:customer')->group(function () {
     // Orders - Spot Market
     Route::post('/orders', [OrderController::class, 'store']);
     Route::post('/orders/{id}/confirm-payment', [OrderController::class, 'confirmPayment']);
+    Route::put('/orders/{id}/cancel', [OrderController::class, 'cancel']);
     Route::post('/orders/scan-barcode', [OrderController::class, 'scanBarcode']);
     Route::get('/orders', [OrderController::class, 'index']);
 

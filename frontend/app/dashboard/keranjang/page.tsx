@@ -99,7 +99,7 @@ export default function CartPage() {
                               {(item.product as any).product_name || item.product.name}
                             </h3>
                             <p className="text-xs md:text-sm text-gray-500 mt-1">
-                              Rp{item.product.price.toLocaleString('id-ID')} / {item.product.unit}
+                              Rp {new Intl.NumberFormat('id-ID', { maximumFractionDigits: 0 }).format(Number(item.product.price))} / {item.product.unit}
                             </p>
                           </div>
                           <div className="flex items-center justify-between mt-2">
@@ -140,7 +140,7 @@ export default function CartPage() {
                         <span className="font-semibold">{item.quantity}x</span>
                         <span className="truncate max-w-[120px]">{(item.product as any).product_name || item.product.name}</span>
                       </div>
-                      <span className="font-semibold text-gray-700">Rp{(item.product.price * item.quantity).toLocaleString('id-ID')}</span>
+                      <span className="font-semibold text-gray-700">Rp {new Intl.NumberFormat('id-ID', { maximumFractionDigits: 0 }).format(Number(item.product.price) * item.quantity)}</span>
                     </div>
                   )
                 })}
@@ -149,13 +149,13 @@ export default function CartPage() {
             <div className="space-y-3 mb-6">
               <div className="flex justify-between text-gray-600">
                 <span>Total Harga ({totalSelectedCount} Barang)</span>
-                <span className="font-semibold text-gray-900">Rp{totalSelectedPrice.toLocaleString('id-ID')}</span>
+                <span className="font-semibold text-gray-900">Rp {new Intl.NumberFormat('id-ID', { maximumFractionDigits: 0 }).format(Number(totalSelectedPrice))}</span>
               </div>
             </div>
             <div className="border-t border-gray-100 pt-4 mb-6">
               <div className="flex justify-between items-center">
                 <span className="font-bold">Subtotal</span>
-                <span className="text-xl font-bold text-[var(--amber-sun)]">Rp{totalSelectedPrice.toLocaleString('id-ID')}</span>
+                <span className="text-xl font-bold text-[var(--amber-sun)]">Rp {new Intl.NumberFormat('id-ID', { maximumFractionDigits: 0 }).format(Number(totalSelectedPrice))}</span>
               </div>
             </div>
             <button onClick={handleCheckout} className="btn btn-primary btn-full py-3">
@@ -179,7 +179,7 @@ export default function CartPage() {
           <div className="flex items-center gap-4">
             <div className="text-right">
               <div className="text-xs text-gray-500">Total Pembayaran</div>
-              <div className="text-lg font-bold text-[var(--amber-sun)] leading-tight">Rp{totalSelectedPrice.toLocaleString('id-ID')}</div>
+              <div className="text-lg font-bold text-[var(--amber-sun)] leading-tight">Rp {new Intl.NumberFormat('id-ID', { maximumFractionDigits: 0 }).format(Number(totalSelectedPrice))}</div>
             </div>
             <button onClick={handleCheckout} className={styles.checkoutBtn}>
               Checkout ({selectedItemIds.length})

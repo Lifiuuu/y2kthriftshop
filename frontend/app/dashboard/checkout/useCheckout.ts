@@ -4,6 +4,7 @@ import { useState, useEffect, useMemo } from 'react'
 import { useRouter, useSearchParams } from 'next/navigation'
 import { useCart } from '@/contexts/CartContext'
 import { api, Store } from '@/lib/api'
+import { supabase } from '@/lib/supabase'
 
 function calculateHaversine(lat1: number, lon1: number, lat2: number, lon2: number) {
   const R = 6371
@@ -20,7 +21,7 @@ export function useCheckout() {
   const router = useRouter()
   const searchParams = useSearchParams()
   const selectedParam = searchParams.get('selected')
-  const { items, clearCart } = useCart()
+  const { items, removePurchasedItems } = useCart()
 
   const selectedIds = selectedParam ? selectedParam.split(',') : []
   const checkoutItems = items.filter(i => {
@@ -33,6 +34,8 @@ export function useCheckout() {
   const [userLoc, setUserLoc] = useState<{ lat: number; lng: number } | null>(null)
   const [address, setAddress] = useState('')
   const [paymentMethod, setPaymentMethod] = useState<'va' | 'qris' | 'cod'>('cod')
+  const [deliveryTimeSlots, setDeliveryTimeSlots] = useState<string[]>([])
+  const [selectedDeliveryTime, setSelectedDeliveryTime] = useState<string>('')
   const [isLoading, setIsLoading] = useState(true)
   const [isSubmitting, setIsSubmitting] = useState(false)
   const [error, setError] = useState<string | null>(null)
@@ -67,6 +70,49 @@ export function useCheckout() {
             setUserLoc({ lat: currentLat, lng: currentLng })
             hasLoc = true
           } catch { /* use fallback */ }
+        }
+
+        // Ambil data delivery_time_slots dari tabel stores (Direct Query)
+        const firstItem = checkoutItems[0];
+        const storeId = firstItem?.product?.store_id || uniqueStoreIds[0];
+        
+        console.log('Target Store ID:', storeId);
+        
+        if (!storeId || storeId === 'unknown') {
+          console.warn('Peringatan: Store ID tidak ditemukan di keranjang!');
+        } else {
+          const { data, error: dbError } = await supabase
+            .from('stores')
+            .select('delivery_time_slots')
+            .eq('id', storeId)
+            .single();
+            
+          console.log('Hasil Fetch Jam:', data);
+          
+          if (dbError) {
+            console.error('Error DB Jam Pengiriman:', JSON.stringify(dbError));
+          } else if (data) {
+            let slots = data.delivery_time_slots;
+            
+            if (typeof slots === 'string') {
+              try {
+                if (slots.trim().startsWith('[')) {
+                  slots = JSON.parse(slots);
+                } else {
+                  slots = slots.split(',').map((x: string) => x.trim());
+                }
+              } catch (e) {
+                console.error("Gagal parsing JSON delivery_time_slots:", e);
+                slots = [];
+              }
+            }
+            
+            if (Array.isArray(slots)) {
+              setDeliveryTimeSlots(slots);
+            } else {
+              setDeliveryTimeSlots([]);
+            }
+          }
         }
 
         const storeResults = await Promise.all(uniqueStoreIds.map(id => api.stores.get(id).catch(() => null)))
@@ -109,6 +155,12 @@ export function useCheckout() {
 
   const handleCheckout = async () => {
     if (!address.trim()) { setError('Alamat pengiriman wajib diisi'); return }
+    
+    if (paymentMethod === 'cod' && deliveryTimeSlots.length > 0 && !selectedDeliveryTime) {
+      setError('Silakan pilih waktu pengiriman')
+      return
+    }
+
     setIsSubmitting(true)
     setError(null)
     try {
@@ -117,6 +169,7 @@ export function useCheckout() {
           store_id: storeId,
           payment_method: paymentMethod,
           delivery_address: address,
+          delivery_time: paymentMethod === 'cod' ? selectedDeliveryTime : null,
           consumer_lat: userLoc?.lat,
           consumer_lng: userLoc?.lng,
           items: storeData.items.map(i => ({
@@ -125,14 +178,41 @@ export function useCheckout() {
           })),
         })
       )
-      await Promise.all(orderPromises)
-      clearCart()
-      router.push('/dashboard/pesanan')
+      const results = await Promise.all(orderPromises)
+      
+      const purchasedItemIds = checkoutItems.map(i => i.product.id || (i.product as any).product_id)
+      removePurchasedItems(purchasedItemIds)
+      
+      router.refresh()
+      
+      if (results.length === 1 && results[0].order?.id) {
+        const orderId = results[0].order.id
+        if (paymentMethod === 'cod') {
+          router.push(`/dashboard/pesanan/${orderId}`)
+        } else {
+          router.push(`/dashboard/pesanan/${orderId}/bayar`)
+        }
+      } else {
+        router.push('/dashboard/pesanan')
+      }
     } catch (err: any) {
       setError(err.message || 'Beberapa pesanan gagal diproses. Silakan cek riwayat pesanan Anda.')
       setIsSubmitting(false)
     }
   }
+
+  const updateDeliveryLocation = (lat: number, lng: number, fullAddress: string) => {
+    setUserLoc({ lat, lng })
+    setAddress(fullAddress)
+    const newDistances: Record<string, number> = {}
+    Object.entries(storesCache).forEach(([sId, store]) => {
+      newDistances[sId] = calculateHaversine(store.location_lat || 0, store.location_long || 0, lat, lng)
+    })
+    setStoreDistances(newDistances)
+  }
+
+  console.log("Metode saat ini di useCheckout:", paymentMethod)
+  console.log("Isi Jam Pengiriman di useCheckout:", deliveryTimeSlots)
 
   return {
     checkoutItems,
@@ -140,6 +220,8 @@ export function useCheckout() {
     storeDistances,
     address, setAddress,
     paymentMethod, setPaymentMethod,
+    deliveryTimeSlots,
+    selectedDeliveryTime, setSelectedDeliveryTime,
     isLoading,
     isSubmitting,
     error,
@@ -148,5 +230,6 @@ export function useCheckout() {
     totalDeliveryFee,
     grandTotal,
     handleCheckout,
+    updateDeliveryLocation,
   }
 }

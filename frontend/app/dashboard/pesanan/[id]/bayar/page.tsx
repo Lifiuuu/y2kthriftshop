@@ -16,7 +16,7 @@ export default function PaymentPage() {
   const [isLoading, setIsLoading] = useState(true)
   const [isConfirming, setIsConfirming] = useState(false)
   const [error, setError] = useState<string | null>(null)
-  const [isChangingMethod, setIsChangingMethod] = useState(false)
+  const [isCancelling, setIsCancelling] = useState(false)
   
   const [copied, setCopied] = useState(false)
   const [selectedFile, setSelectedFile] = useState<File | null>(null)
@@ -43,8 +43,8 @@ export default function PaymentPage() {
       
       setOrder(fetchedOrder)
 
-      // If already paid or COD, redirect
-      if (fetchedOrder.payment_method === 'cod' || fetchedOrder.payment_status === 'paid' || fetchedOrder.status !== 'pending') {
+      // If already paid or not pending, redirect
+      if (fetchedOrder.payment_status === 'paid' || fetchedOrder.status !== 'pending') {
         router.push(`/dashboard/pesanan/${id}`)
       }
     } catch (err: any) {
@@ -132,43 +132,23 @@ export default function PaymentPage() {
     setTimeout(() => setCopied(false), 2000)
   }
 
-  const handleChangeMethod = async (e: React.ChangeEvent<HTMLSelectElement>) => {
-    const newMethod = e.target.value as 'va' | 'qris' | 'cod'
-    if (!order || newMethod === order.payment_method) return
+  const handleCancelOrder = async () => {
+    const confirmCancel = window.confirm("Apakah Anda yakin ingin membatalkan pesanan ini?")
+    if (!confirmCancel) return
 
-    setIsChangingMethod(true)
+    setIsCancelling(true)
     setError(null)
     
     try {
-      let payload: any = { payment_method: newMethod }
-      if (newMethod === 'cod') {
-        payload = { payment_method: 'cod', status: 'processing' }
-      }
+      await api.orders.cancel(id as string)
 
-      const { error: updateError } = await supabase
-        .from('orders')
-        .update(payload)
-        .eq('id', id)
-
-      if (updateError) {
-        console.error(updateError)
-        alert("Gagal mengubah metode: " + updateError.message)
-        setIsChangingMethod(false)
-        return
-      }
-
-      if (newMethod === 'cod') {
-        alert("Berhasil! Pesanan dialihkan ke COD dan sedang diproses.")
-        router.refresh()
-        router.push('/dashboard/pesanan')
-      } else {
-        setOrder({ ...order, payment_method: newMethod })
-        alert(`Metode pembayaran diubah ke ${newMethod === 'va' ? 'Virtual Account' : 'QRIS'}`)
-      }
+      alert('Pesanan berhasil dibatalkan.')
+      router.refresh()
+      router.push('/dashboard/pesanan')
     } catch (err: any) {
-      setError(`Gagal mengubah metode pembayaran: ${err.message}`)
-    } finally {
-      setIsChangingMethod(false)
+      console.error(err)
+      alert('Gagal membatalkan: ' + (err.message || 'Terjadi kesalahan tidak diketahui.'))
+      setIsCancelling(false)
     }
   }
 
@@ -197,34 +177,30 @@ export default function PaymentPage() {
       <div className="card overflow-hidden">
         <div className="bg-[var(--green-nature)] text-white p-6 text-center relative">
           <p className="text-sm font-medium opacity-90 mb-1">Total Pembayaran</p>
-          <p className="text-4xl font-bold">Rp{order.total_price.toLocaleString('id-ID')}</p>
+          <p className="text-4xl font-bold">Rp {new Intl.NumberFormat('id-ID', { maximumFractionDigits: 0 }).format(order.total_price)}</p>
           
           <div className="mt-4 flex flex-col items-center justify-center space-y-2">
-            <label className="text-xs font-semibold opacity-80 uppercase tracking-wide">Metode Pembayaran</label>
-            <div className="relative">
-              <select 
-                value={order.payment_method} 
-                onChange={handleChangeMethod}
-                disabled={isChangingMethod}
-                className="appearance-none bg-white/20 text-white font-medium pl-4 pr-10 py-1.5 rounded-full outline-none focus:ring-2 focus:ring-white border border-white/30 backdrop-blur-sm cursor-pointer disabled:opacity-50"
-              >
-                <option value="va" className="text-gray-900">Virtual Account</option>
-                <option value="qris" className="text-gray-900">QRIS</option>
-                <option value="cod" className="text-gray-900">Cash on Delivery (COD)</option>
-              </select>
-              <div className="pointer-events-none absolute inset-y-0 right-0 flex items-center px-3 text-white">
-                {isChangingMethod ? <Loader2 className="w-4 h-4 animate-spin" /> : (
-                  <svg className="fill-current h-4 w-4" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20">
-                    <path d="M9.293 12.95l.707.707L15.657 8l-1.414-1.414L10 10.828 5.757 6.586 4.343 8z" />
-                  </svg>
-                )}
-              </div>
+            <label className="text-xs font-semibold opacity-80 uppercase tracking-wide mb-2">Metode Pembayaran</label>
+            <div className="mt-1">
+              <span className="inline-block bg-white/20 text-white font-bold px-6 py-2 rounded-full border border-white/30 backdrop-blur-sm shadow-sm">
+                 {order.payment_method === 'va' ? 'Virtual Account / Transfer' :
+                 order.payment_method === 'qris' ? 'QRIS' :
+                 String(order.payment_method).toLowerCase() === 'cod' ? 'Cash on Delivery (COD)' : 
+                 String(order.payment_method).toUpperCase()}
+              </span>
             </div>
           </div>
         </div>
 
         <div className="p-6">
-          {order.payment_method === 'va' ? (
+          {order.payment_method === 'cod' ? (
+            <div className="text-center space-y-4">
+              <p className="text-sm font-semibold text-gray-500 uppercase tracking-wider">Cash on Delivery</p>
+              <div className="bg-blue-50 text-blue-800 p-4 rounded-xl border border-blue-200 text-sm">
+                Pembayaran akan dilakukan secara tunai kepada kurir saat pesanan tiba di alamat Anda.
+              </div>
+            </div>
+          ) : order.payment_method === 'va' ? (
             <div className="space-y-6">
               <div className="text-center">
                 <p className="text-sm font-semibold text-gray-500 uppercase tracking-wider mb-2">Transfer ke Rekening Supplier</p>
@@ -291,70 +267,107 @@ export default function PaymentPage() {
         </div>
       </div>
 
-      <div className="card p-6">
-        <h2 className="text-lg font-bold mb-4 flex items-center gap-2">
-          <Upload className="w-5 h-5 text-[var(--green-nature)]" />
-          Upload Bukti Pembayaran
-        </h2>
-        
-        <p className="text-sm text-gray-600 mb-4">
-          Setelah berhasil melakukan pembayaran, silakan unggah struk atau tangkapan layar (screenshot) bukti transfer di bawah ini.
-        </p>
-
-        <div className="space-y-4">
-          <div 
-            className={`border-2 border-dashed rounded-2xl p-6 text-center cursor-pointer transition-colors ${
-              previewUrl ? 'border-[var(--green-nature)] bg-[var(--green-mist)]/30' : 'border-gray-300 hover:border-[var(--green-nature)] hover:bg-gray-50'
-            }`}
-            onClick={() => fileInputRef.current?.click()}
-          >
-            <input 
-              type="file" 
-              ref={fileInputRef} 
-              className="hidden" 
-              accept="image/*" 
-              onChange={handleFileChange}
-            />
-            
-            {previewUrl ? (
-              <div className="space-y-4">
-                <img src={previewUrl} alt="Preview Bukti Pembayaran" className="max-h-64 mx-auto rounded-lg shadow-sm" />
-                <p className="text-sm font-semibold text-[var(--green-nature)]">Ganti Gambar</p>
-              </div>
-            ) : (
-              <div className="flex flex-col items-center space-y-2 py-4">
-                <div className="w-12 h-12 bg-gray-100 rounded-full flex items-center justify-center mb-2">
-                  <FileImage className="w-6 h-6 text-gray-400" />
-                </div>
-                <p className="font-semibold text-gray-700">Klik untuk memilih file gambar</p>
-                <p className="text-xs text-gray-500">Mendukung format JPG, PNG (Maks 5MB)</p>
-              </div>
-            )}
-          </div>
-
-          {error && (
-            <div className="p-3 bg-red-50 text-red-600 rounded-xl text-sm border border-red-200 flex items-center gap-2">
-              <AlertCircle className="w-4 h-4 shrink-0" />
-              <span>{error}</span>
-            </div>
-          )}
-
+      {String(order.payment_method).toLowerCase() === 'cod' ? (
+        <div className="card p-6 text-center space-y-4">
+          <p className="text-gray-600 mb-4">Pesanan ini menggunakan metode Cash on Delivery (COD). Pembayaran dilakukan secara tunai saat barang diterima.</p>
           <button
-            onClick={handleConfirm}
-            disabled={isConfirming}
-            className="btn btn-primary btn-full py-3.5 text-base shadow-lg shadow-green-500/20"
+            onClick={handleCancelOrder}
+            disabled={isCancelling}
+            className="btn btn-outline border-red-500 text-red-600 hover:bg-red-50 btn-full py-3.5 text-base"
           >
-            {isConfirming ? (
+            {isCancelling ? (
               <>
                 <Loader2 className="w-5 h-5 animate-spin mr-2 inline" />
-                Mengunggah...
+                Membatalkan...
               </>
             ) : (
-              'Konfirmasi Pembayaran'
+              'Batalkan Pesanan'
             )}
           </button>
         </div>
-      </div>
+      ) : (
+        <div className="card p-6">
+          <h2 className="text-lg font-bold mb-4 flex items-center gap-2">
+            <Upload className="w-5 h-5 text-[var(--green-nature)]" />
+            Upload Bukti Pembayaran
+          </h2>
+          
+          <p className="text-sm text-gray-600 mb-4">
+            Setelah berhasil melakukan pembayaran, silakan unggah struk atau tangkapan layar (screenshot) bukti transfer di bawah ini.
+          </p>
+
+          <div className="space-y-4">
+            <div 
+              className={`border-2 border-dashed rounded-2xl p-6 text-center cursor-pointer transition-colors ${
+                previewUrl ? 'border-[var(--green-nature)] bg-[var(--green-mist)]/30' : 'border-gray-300 hover:border-[var(--green-nature)] hover:bg-gray-50'
+              }`}
+              onClick={() => fileInputRef.current?.click()}
+            >
+              <input 
+                type="file" 
+                ref={fileInputRef} 
+                className="hidden" 
+                accept="image/*" 
+                onChange={handleFileChange}
+              />
+              
+              {previewUrl ? (
+                <div className="space-y-4">
+                  <img src={previewUrl} alt="Preview Bukti Pembayaran" className="max-h-64 mx-auto rounded-lg shadow-sm" />
+                  <p className="text-sm font-semibold text-[var(--green-nature)]">Ganti Gambar</p>
+                </div>
+              ) : (
+                <div className="flex flex-col items-center space-y-2 py-4">
+                  <div className="w-12 h-12 bg-gray-100 rounded-full flex items-center justify-center mb-2">
+                    <FileImage className="w-6 h-6 text-gray-400" />
+                  </div>
+                  <p className="font-semibold text-gray-700">Klik untuk memilih file gambar</p>
+                  <p className="text-xs text-gray-500">Mendukung format JPG, PNG (Maks 5MB)</p>
+                </div>
+              )}
+            </div>
+
+            {error && (
+              <div className="p-3 bg-red-50 text-red-600 rounded-xl text-sm border border-red-200 flex items-center gap-2">
+                <AlertCircle className="w-4 h-4 shrink-0" />
+                <span>{error}</span>
+              </div>
+            )}
+
+            <div className="flex flex-col gap-3 pt-2">
+              <button
+                onClick={handleConfirm}
+                disabled={isConfirming || isCancelling}
+                className="btn btn-primary btn-full py-3.5 text-base shadow-lg shadow-green-500/20"
+              >
+                {isConfirming ? (
+                  <>
+                    <Loader2 className="w-5 h-5 animate-spin mr-2 inline" />
+                    Mengunggah...
+                  </>
+                ) : (
+                  'Konfirmasi Pembayaran'
+                )}
+              </button>
+              
+              <button
+                onClick={handleCancelOrder}
+                disabled={isCancelling || isConfirming}
+                className="btn btn-outline border-red-500 text-red-600 hover:bg-red-50 btn-full py-3.5 text-base"
+              >
+                {isCancelling ? (
+                  <>
+                    <Loader2 className="w-5 h-5 animate-spin mr-2 inline" />
+                    Membatalkan...
+                  </>
+                ) : (
+                  'Batalkan Pesanan'
+                )}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   )
 }

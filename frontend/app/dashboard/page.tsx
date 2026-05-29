@@ -2,6 +2,8 @@
 
 import { MapPin, Search, Compass, ShoppingCart, Loader2, Image as ImageIcon } from 'lucide-react'
 import { useConsumerCatalog, CATEGORIES, RADII } from './useConsumerCatalog'
+import { useAuth } from '@/contexts/AuthContext'
+import { ChatButton } from '@/components/ChatButton'
 
 // ── Styles ────────────────────────────────────────────────────────────────────
 
@@ -38,6 +40,8 @@ export default function ConsumerCatalogPage() {
     locError, toast,
     handleAddToCart,
   } = useConsumerCatalog()
+  const { session } = useAuth()
+  const userId = session?.user?.id ?? ''
 
   return (
     <div>
@@ -101,18 +105,28 @@ export default function ConsumerCatalogPage() {
                 )}
                 <div className={styles.distanceBadge}>
                   <span className="distance-badge shadow-sm">
-                    <MapPin className="w-3 h-3" /> {product.distance_km?.toFixed(1)} km
+                    <MapPin className="w-3 h-3" /> {product.distance_km ? Number(product.distance_km).toFixed(1) : '?'} km
                   </span>
                 </div>
               </div>
               <div className={styles.productBody}>
-                <span className="text-xs font-semibold text-gray-500 uppercase mb-1">{product.store_name}</span>
+                {/* Store name row with inline Chat button */}
+                <div className="flex items-center justify-between mb-1">
+                  <span className="text-xs font-semibold text-gray-500 uppercase">{product.store_name}</span>
+                  {userId && product.store_id && (
+                    <ChatButton
+                      storeId={product.store_id}
+                      userId={userId}
+                      variant="icon"
+                    />
+                  )}
+                </div>
                 <h3 className="font-bold text-gray-900 text-lg leading-tight mb-1 line-clamp-2">
                   {(product as any).product_name || product.name}
                 </h3>
                 <div className={styles.priceRow}>
                   <p className={styles.price}>
-                    Rp{product.price.toLocaleString('id-ID')}
+                    Rp {new Intl.NumberFormat('id-ID', { maximumFractionDigits: 0 }).format(Number(product.price))}
                     <span className="text-xs text-gray-500 font-normal ml-1">/ {product.unit}</span>
                   </p>
                   <button onClick={() => handleAddToCart(product)} disabled={product.stock === 0} className={styles.addBtn}>

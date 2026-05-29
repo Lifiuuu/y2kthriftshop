@@ -26,6 +26,7 @@ class Order extends Model
         'delivery_distance_km',
         'delivery_fee',
         'delivery_address',
+        'delivery_time',
     ];
 
     protected $casts = [
@@ -36,8 +37,8 @@ class Order extends Model
 
     // Valid state machine transitions
     public const VALID_TRANSITIONS = [
-        'pending'    => ['processing'],
-        'processing' => ['shipped'],
+        'pending'    => ['processing', 'cancelled'],
+        'processing' => ['shipped', 'cancelled'],
         'shipped'    => ['completed'],
         'completed'  => [],
     ];

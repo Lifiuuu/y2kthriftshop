@@ -152,6 +152,9 @@ export const api = {
     confirmPayment: (id: string) =>
       apiFetch(`/orders/${id}/confirm-payment`, { method: 'POST' }),
 
+    cancel: (id: string) =>
+      apiFetch<{ order: Order }>(`/orders/${id}/cancel`, { method: 'PUT' }),
+
     ship: (id: string) =>
       apiFetch(`/supplier/orders/${id}/ship`, { method: 'PUT' }),
 
@@ -266,6 +269,7 @@ export interface Order {
   delivery_distance_km?: number
   delivery_fee: number
   delivery_address?: string
+  delivery_time?: string | null
   items?: OrderItem[]
   store?: Store
   customer?: Profile
@@ -277,6 +281,7 @@ export interface OrderItem {
   quantity: number
   unit: string
   unit_price: number
+  product?: Product
 }
 
 export interface RFQ {
@@ -353,6 +358,7 @@ export interface CreateOrderPayload {
   store_id: string
   payment_method: 'va' | 'qris' | 'cod'
   delivery_address: string
+  delivery_time?: string | null
   consumer_lat?: number
   consumer_lng?: number
   items: { product_id: string; quantity: number }[]

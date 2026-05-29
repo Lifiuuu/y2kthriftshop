@@ -113,7 +113,7 @@ export default function ConsumerBiddingPage() {
                     {evalBids.map(bid => (
                       <tr key={bid.id} className={styles.evalRow}>
                         <td className="py-4 px-4 font-bold text-gray-900">{bid.store_name}</td>
-                        <td className="py-4 px-4"><span className="distance-badge"><Navigation className="w-3 h-3" /> {bid.distance_km?.toFixed(1)} km</span></td>
+                        <td className="py-4 px-4"><span className="distance-badge"><Navigation className="w-3 h-3" /> {bid.distance_km ? Number(bid.distance_km).toFixed(1) : '?'} km</span></td>
                         <td className="py-4 px-4 font-semibold text-[var(--amber-sun)]">Rp{bid.bid_price.toLocaleString('id-ID')}</td>
                         <td className="py-4 px-4 font-bold text-[var(--green-nature)]">Rp{bid.total_cost.toLocaleString('id-ID')}</td>
                         <td className="py-4 px-4 text-sm text-gray-600 max-w-[200px] truncate" title={bid.notes}>{bid.notes || '-'}</td>

@@ -115,7 +115,7 @@ class BiddingController extends Controller
             ->where('r.deadline', '>=', now()->toDateString())
             ->whereBetween('r.location_lat', [$bbox['lat_min'], $bbox['lat_max']])
             ->whereBetween('r.location_long', [$bbox['lon_min'], $bbox['lon_max']])
-            ->having(DB::raw($haversine), '<=', $radius)
+            ->whereRaw("({$haversine}) <= ?", [$radius])
             ->orderBy(DB::raw($haversine))
             ->orderBy('r.deadline')
             ->paginate(20);

@@ -50,7 +50,7 @@ class ProductController extends Controller
             // Add precise Haversine distance as computed column and filter
             $haversine = GeospatialService::haversineSql($lat, $lng, 'stores.location_lat', 'stores.location_long');
             $query->addSelect(DB::raw("{$haversine} AS distance_km"))
-                  ->having(DB::raw($haversine), '<=', $radius)
+                  ->whereRaw("({$haversine}) <= ?", [$radius])
                   ->orderBy(DB::raw($haversine));
         } else {
             $query->addSelect(DB::raw('NULL AS distance_km'))

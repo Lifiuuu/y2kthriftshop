@@ -3,6 +3,10 @@
 import { Store, ChevronRight, Package, Truck, CheckCircle, Clock, XCircle } from 'lucide-react'
 import Link from 'next/link'
 import { useOrderList, TABS } from './useOrderList'
+import { useAuth } from '@/contexts/AuthContext'
+import { ChatButton } from '@/components/ChatButton'
+
+export const dynamic = 'force-dynamic';
 
 // ── Styles ────────────────────────────────────────────────────────────────────
 
@@ -24,6 +28,8 @@ const styles = {
 
 export default function OrderListPage() {
   const { activeTab, setActiveTab, filteredOrders, isLoading, getStatusBadge } = useOrderList()
+  const { session } = useAuth()
+  const userId = session?.user?.id ?? ''
 
   return (
     <div className="max-w-4xl mx-auto pb-12">
@@ -51,10 +57,20 @@ export default function OrderListPage() {
           filteredOrders.map(order => (
             <div key={order.id} className={styles.orderCard}>
               <div className={styles.orderCardHeader}>
-                <div className="flex items-center gap-2 font-semibold text-gray-800">
+              {/* Store name + Chat button */}
+              <div className="flex items-center gap-2">
+                <div className="flex items-center gap-1.5 font-semibold text-gray-800">
                   <Store className="w-4 h-4 text-gray-500" />
                   {order.store?.store_name || 'Toko tidak diketahui'}
                 </div>
+                {userId && order.store_id && (
+                  <ChatButton
+                    storeId={order.store_id}
+                    userId={userId}
+                    variant="compact"
+                  />
+                )}
+              </div>
                 {(() => {
                   const badge = getStatusBadge(order)
                   if (!badge) return null
@@ -70,10 +86,34 @@ export default function OrderListPage() {
                   )
                 })()}
               </div>
+
+              {order.items && order.items.length > 0 && (
+                <div className="flex items-start gap-4 mb-4 pb-4 border-b border-gray-100">
+                  <div className="w-16 h-16 bg-gray-100 rounded-lg border border-gray-200 overflow-hidden shrink-0 flex items-center justify-center">
+                    {order.items[0].product?.image_url ? (
+                      <img src={order.items[0].product.image_url} alt={order.items[0].product_name} className="w-full h-full object-cover" />
+                    ) : (
+                      <span className="text-2xl">📦</span>
+                    )}
+                  </div>
+                  <div className="flex-1 min-w-0">
+                    <h3 className="font-bold text-gray-900 text-sm truncate">{order.items[0].product_name}</h3>
+                    <p className="text-xs text-gray-500 mt-1">
+                      {order.items[0].quantity} x Rp {new Intl.NumberFormat('id-ID', { maximumFractionDigits: 0 }).format(Number(order.items[0].unit_price))}
+                    </p>
+                    {order.items.length > 1 && (
+                      <p className="text-xs text-gray-400 mt-1 italic">
+                        + {order.items.length - 1} produk lainnya
+                      </p>
+                    )}
+                  </div>
+                </div>
+              )}
+
               <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
                 <div className="flex-1">
                   <p className="text-sm text-gray-500 mb-1">Total Belanja</p>
-                  <p className="text-lg font-bold text-[var(--amber-sun)]">Rp{order.total_price.toLocaleString('id-ID')}</p>
+                  <p className="text-lg font-bold text-[var(--amber-sun)]">Rp {new Intl.NumberFormat('id-ID', { maximumFractionDigits: 0 }).format(Number(order.total_price))}</p>
                 </div>
                 <div className="flex items-center gap-3 w-full md:w-auto">
                   <Link href={`/dashboard/pesanan/${order.id}`} className={styles.detailLink}>
