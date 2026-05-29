@@ -24,6 +24,7 @@ const styles = {
 
 // ── Page ──────────────────────────────────────────────────────────────────────
 
+
 export default function CheckoutPage() {
   const {
     groupedItems, storeDistances,
@@ -34,6 +35,7 @@ export default function CheckoutPage() {
     localTotalPrice, totalDeliveryFee, grandTotal,
     handleCheckout,
   } = useCheckout()
+
 
   if (isLoading) {
     return <div className="flex justify-center py-12"><Loader2 className="w-8 h-8 animate-spin text-[var(--green-nature)]" /></div>
@@ -50,7 +52,8 @@ export default function CheckoutPage() {
 
       <div className="flex flex-col lg:flex-row gap-6">
         <div className="flex-1 space-y-6">
-          {/* Delivery Address */}
+
+          {/* ── Delivery Address Card ────────────────────────────────────── */}
           <div className="card p-6">
             <h2 className="text-lg font-bold flex items-center gap-2 mb-4 border-b pb-2">
               <MapPin className="w-5 h-5 text-[var(--green-nature)]" /> Alamat Pengiriman
@@ -60,7 +63,7 @@ export default function CheckoutPage() {
             {error && !address.trim() && <p className="input-error mt-1">Alamat wajib diisi</p>}
           </div>
 
-          {/* Payment Method */}
+          {/* ── Payment Method ─────────────────────────────────────────── */}
           <div className="card p-6">
             <h2 className="text-lg font-bold flex items-center gap-2 mb-4 border-b pb-2">
               <CreditCard className="w-5 h-5 text-[var(--amber-sun)]" /> Metode Pembayaran
@@ -143,6 +146,7 @@ export default function CheckoutPage() {
           </div>
         </div>
       </div>
+
     </div>
   )
 }

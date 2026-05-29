@@ -305,17 +305,14 @@ export default function OrderDetailPage() {
         </div>
       </div>
 
-      {!isPaid && !isCancelled && (
-        <div className="sticky bottom-4 left-0 right-0 max-w-3xl mx-auto">
-          <button 
-            className="w-full btn btn-primary py-4 text-lg shadow-lg"
-            onClick={() => {
-              // Trigger payment flow here
-              alert('Redirecting to payment gateway...')
-            }}
+      {order.status === 'pending' && order.payment_method !== 'cod' && (
+        <div className="sticky bottom-4 left-0 right-0 max-w-3xl mx-auto z-10">
+          <Link 
+            href={`/dashboard/pesanan/${order.id}/bayar`}
+            className="w-full btn btn-primary py-4 text-lg shadow-lg flex items-center justify-center"
           >
             Bayar Sekarang
-          </button>
+          </Link>
         </div>
       )}
 

@@ -210,7 +210,7 @@ export const api = {
   },
 }
 
-// ── TypeScript types ──────────────────────────────────────────────────────
+
 export interface Profile {
   id: string
   email: string

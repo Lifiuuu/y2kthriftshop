@@ -18,6 +18,7 @@ interface CartContextType {
   removeItem: (productId: string) => void
   updateQuantity: (productId: string, quantity: number) => void
   clearCart: () => void
+  removePurchasedItems: (purchasedItemIds: string[]) => void
 }
 
 const CartContext = createContext<CartContextType | null>(null)
@@ -104,13 +105,25 @@ export function CartProvider({ children }: { children: ReactNode }) {
     setStoreName(null)
   }
 
+  const removePurchasedItems = (purchasedItemIds: string[]) => {
+    setItems(prev => {
+      const getProductId = (p: any) => p.product_id || p.id
+      const updated = prev.filter(i => !purchasedItemIds.includes(getProductId(i.product)))
+      if (updated.length === 0) {
+        setStoreId(null)
+        setStoreName(null)
+      }
+      return updated
+    })
+  }
+
   const totalItems = items.reduce((sum, item) => sum + item.quantity, 0)
   const totalPrice = items.reduce((sum, item) => sum + (item.product.price * item.quantity), 0)
 
   return (
     <CartContext.Provider value={{
       items, storeId, storeName, totalItems, totalPrice,
-      addItem, removeItem, updateQuantity, clearCart
+      addItem, removeItem, updateQuantity, clearCart, removePurchasedItems
     }}>
       {children}
     </CartContext.Provider>
