@@ -40,7 +40,7 @@ export default function ChatRoomPage() {
 
   // 2.4 — Render ChatRoomClient with roomId and currentUserId
   return (
-    <div className="max-w-3xl mx-auto">
+    <div className="h-full flex flex-col">
       <ChatRoomClient roomId={roomId} currentUserId={currentUserId} />
     </div>
   )

@@ -7,12 +7,12 @@ import { useConsumerLelang } from './useConsumerLelang'
 // ── Styles ────────────────────────────────────────────────────────────────────
 
 const styles = {
-  requestCard: 'card p-5',
-  requestMeta: 'grid grid-cols-2 md:grid-cols-4 gap-4 py-3 border-y border-gray-100 mb-4',
+  requestCard: 'glass-panel p-6 border-0 shadow-sm rounded-3xl mb-6',
+  requestMeta: 'grid grid-cols-2 md:grid-cols-4 gap-6 py-4 border-y border-gray-100 mb-6 bg-gray-50/50 rounded-2xl px-6 mt-4',
   evalTable: 'w-full text-left border-collapse',
-  evalThead: 'bg-gray-50 text-gray-600 text-sm border-y border-gray-200',
-  evalRow: 'border-b border-gray-100 hover:bg-gray-50',
-  modalBox: 'modal max-h-[90vh] overflow-y-auto max-w-4xl w-full',
+  evalThead: 'bg-emerald-50 text-emerald-800 text-sm border-y border-emerald-100 font-bold',
+  evalRow: 'border-b border-gray-100 hover:bg-gray-50/50 transition-colors',
+  modalBox: 'modal max-h-[90vh] overflow-y-auto max-w-5xl w-full !p-8 !rounded-[2rem]',
 }
 
 // ── Page ──────────────────────────────────────────────────────────────────────
@@ -28,13 +28,20 @@ export default function ConsumerBiddingPage() {
 
   return (
     <div>
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-6">
-        <div>
-          <h1 className="text-2xl font-bold text-gray-900">Kelola Lelang</h1>
-          <p className="text-gray-500 mt-1">Dapatkan harga terbaik dari berbagai pemasok.</p>
+      <div className="flex flex-col md:flex-row md:items-center justify-between gap-6 mb-10 bg-white p-6 md:p-8 rounded-[2rem] shadow-sm border border-emerald-50 relative overflow-hidden">
+        {/* Background Decorative Pattern */}
+        <div className="absolute top-0 right-0 w-64 h-64 bg-gradient-to-br from-emerald-100/40 to-transparent rounded-full -translate-y-1/2 translate-x-1/4 pointer-events-none"></div>
+        <div className="absolute bottom-0 left-10 w-40 h-40 bg-gradient-to-tr from-amber-100/30 to-transparent rounded-full translate-y-1/2 pointer-events-none"></div>
+        
+        <div className="relative z-10">
+          <div className="inline-flex items-center gap-2 px-3 py-1 bg-emerald-50 text-emerald-700 text-xs font-bold rounded-full mb-3 border border-emerald-100">
+            <Navigation className="w-3 h-3" /> Area Pemasok Jarak Jauh
+          </div>
+          <h1 className="text-3xl font-black text-slate-900 tracking-tight">Kelola Lelang</h1>
+          <p className="text-slate-500 mt-2 font-medium">Buat lelang baru atau bandingkan harga terbaik dari berbagai pemasok.</p>
         </div>
-        <Link href="/dashboard/lelang/buat" className="btn btn-primary">
-          <Plus className="w-5 h-5" /> Buat Lelang Baru
+        <Link href="/dashboard/lelang/buat" className="btn bg-emerald-600 text-white rounded-2xl shadow-lg shadow-emerald-500/30 hover:-translate-y-1 hover:shadow-xl transition-all font-bold px-8 py-4 text-base relative z-10">
+          <Plus className="w-5 h-5 mr-2" /> Buat Lelang Baru
         </Link>
       </div>
 
@@ -51,32 +58,36 @@ export default function ConsumerBiddingPage() {
         <div className="space-y-4">
           {requests.map(req => (
             <div key={req.id} className={styles.requestCard}>
-              <div className="flex justify-between items-start mb-3">
+              <div className="flex flex-col md:flex-row justify-between items-start md:items-center mb-2 gap-4">
                 <div>
-                  <span className={`badge ${req.status === 'open' ? 'badge-blue' : 'badge-gray'} mb-2 inline-flex`}>
+                  <span className={`inline-flex items-center px-3 py-1 rounded-full text-xs font-extrabold tracking-wide uppercase mb-3 ${req.status === 'open' ? 'bg-emerald-100 text-emerald-700' : 'bg-gray-100 text-gray-600'}`}>
                     {req.status === 'open' ? 'Terbuka' : 'Ditutup'}
                   </span>
-                  <h3 className="font-bold text-lg">{req.item_name}</h3>
+                  <h3 className="font-extrabold text-xl text-slate-900">{req.item_name}</h3>
                 </div>
-                <div className="text-right">
-                  <div className="text-[var(--amber-sun)] font-bold text-lg">Rp{req.budget_limit.toLocaleString('id-ID')}</div>
-                  <div className="text-xs text-gray-500">Maks. per unit</div>
+                <div className="text-left md:text-right bg-amber-50 px-5 py-3 rounded-2xl border border-amber-100/50 shadow-sm">
+                  <div className="text-xs text-amber-700/70 font-bold uppercase tracking-wider mb-1">Budget Maksimal</div>
+                  <div className="text-amber-600 font-black text-2xl">Rp{req.budget_limit.toLocaleString('id-ID')}</div>
+                  <div className="text-xs text-amber-700 font-medium">per satuan / unit</div>
                 </div>
               </div>
               <div className={styles.requestMeta}>
-                <div><p className="text-xs text-gray-500">Volume</p><p className="font-semibold">{req.volume} unit</p></div>
-                <div><p className="text-xs text-gray-500">Kategori</p><p className="font-semibold">{req.category}</p></div>
+                <div><p className="text-xs font-bold text-slate-400 uppercase tracking-wider mb-1">Volume</p><p className="font-extrabold text-slate-800">{req.volume} unit</p></div>
+                <div><p className="text-xs font-bold text-slate-400 uppercase tracking-wider mb-1">Kategori</p><p className="font-extrabold text-slate-800 capitalize">{req.category}</p></div>
                 <div>
-                  <p className="text-xs text-gray-500">Tenggat Waktu</p>
-                  <p className="font-semibold flex items-center gap-1">
-                    <Clock className="w-3 h-3" /> {new Date(req.deadline).toLocaleDateString('id-ID')}
+                  <p className="text-xs font-bold text-slate-400 uppercase tracking-wider mb-1">Batas Akhir</p>
+                  <p className="font-extrabold text-slate-800 flex items-center gap-1.5">
+                    <Clock className="w-4 h-4 text-emerald-500" /> {new Date(req.deadline).toLocaleDateString('id-ID')}
                   </p>
                 </div>
-                <div><p className="text-xs text-gray-500">Penawaran Masuk</p><p className="font-semibold">{req.bids_count} pemasok</p></div>
+                <div>
+                  <p className="text-xs font-bold text-slate-400 uppercase tracking-wider mb-1">Penawaran Masuk</p>
+                  <p className="font-extrabold text-emerald-600 bg-emerald-50 px-2 py-0.5 rounded-md inline-block">{req.bids_count} pemasok</p>
+                </div>
               </div>
               <div className="flex justify-end">
-                <button onClick={() => openEval(req.id)} disabled={req.bids_count === 0} className="btn btn-outline btn-sm">
-                  {req.status === 'open' ? 'Bandingkan Penawaran' : 'Lihat Hasil'}
+                <button onClick={() => openEval(req.id)} disabled={req.bids_count === 0} className="btn bg-emerald-600 text-white rounded-xl shadow-md hover:-translate-y-0.5 transition-all font-bold px-6 py-2.5 disabled:opacity-50 disabled:transform-none">
+                  {req.status === 'open' ? 'Bandingkan Penawaran' : 'Lihat Hasil Evaluasi'}
                 </button>
               </div>
             </div>
@@ -112,14 +123,14 @@ export default function ConsumerBiddingPage() {
                   <tbody>
                     {evalBids.map(bid => (
                       <tr key={bid.id} className={styles.evalRow}>
-                        <td className="py-4 px-4 font-bold text-gray-900">{bid.store_name}</td>
-                        <td className="py-4 px-4"><span className="distance-badge"><Navigation className="w-3 h-3" /> {bid.distance_km ? Number(bid.distance_km).toFixed(1) : '?'} km</span></td>
-                        <td className="py-4 px-4 font-semibold text-[var(--amber-sun)]">Rp{bid.bid_price.toLocaleString('id-ID')}</td>
-                        <td className="py-4 px-4 font-bold text-[var(--green-nature)]">Rp{bid.total_cost.toLocaleString('id-ID')}</td>
-                        <td className="py-4 px-4 text-sm text-gray-600 max-w-[200px] truncate" title={bid.notes}>{bid.notes || '-'}</td>
-                        <td className="py-4 px-4 text-right">
-                          <button onClick={() => acceptBid(bid.id)} disabled={isAccepting === bid.id} className="btn btn-primary btn-sm">
-                            {isAccepting === bid.id ? <Loader2 className="w-4 h-4 animate-spin" /> : 'Terima Tawaran'}
+                        <td className="py-5 px-5 font-extrabold text-slate-800">{bid.store_name}</td>
+                        <td className="py-5 px-5"><span className="distance-badge bg-emerald-50 text-emerald-700 border-0 font-bold px-3 py-1 shadow-sm"><Navigation className="w-4 h-4 text-emerald-500" /> {bid.distance_km ? Number(bid.distance_km).toFixed(1) : '?'} km</span></td>
+                        <td className="py-5 px-5 font-black text-amber-500">Rp{bid.bid_price.toLocaleString('id-ID')}</td>
+                        <td className="py-5 px-5 font-black text-emerald-600 text-lg">Rp{bid.total_cost.toLocaleString('id-ID')}</td>
+                        <td className="py-5 px-5 text-sm font-medium text-slate-500 max-w-[200px] truncate" title={bid.notes}>{bid.notes || '-'}</td>
+                        <td className="py-5 px-5 text-right">
+                          <button onClick={() => acceptBid(bid.id)} disabled={isAccepting === bid.id} className="btn bg-emerald-600 text-white shadow-md hover:-translate-y-0.5 transition-all font-bold rounded-xl px-5 py-2 disabled:opacity-50 disabled:transform-none">
+                            {isAccepting === bid.id ? <Loader2 className="w-5 h-5 animate-spin mx-auto" /> : 'Terima Tawaran'}
                           </button>
                         </td>
                       </tr>

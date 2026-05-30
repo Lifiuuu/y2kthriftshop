@@ -2,7 +2,7 @@
 
 import { useState, useEffect } from 'react'
 import dynamic from 'next/dynamic'
-import { MapPin, Truck, CreditCard, Loader2, ArrowLeft, Store as StoreIcon, X, Plus, CheckCircle2, Navigation } from 'lucide-react'
+import { MapPin, Truck, CreditCard, Loader2, ArrowLeft, Store as StoreIcon, X, Plus, CheckCircle2, Navigation, AlertCircle } from 'lucide-react'
 import Link from 'next/link'
 import { useCheckout } from './useCheckout'
 import { supabase } from '@/lib/supabase'
@@ -22,18 +22,18 @@ export interface UserAddress {
 
 const styles = {
   paymentLabel: (active: boolean) =>
-    `flex items-center gap-3 p-4 border rounded-xl cursor-pointer transition-colors ${
+    `flex items-center gap-4 p-5 border-2 rounded-2xl cursor-pointer transition-all duration-300 ${
       active
-        ? 'border-[var(--green-nature)] bg-[var(--green-mist)]'
-        : 'border-gray-200 hover:bg-gray-50'
+        ? 'border-emerald-500 bg-emerald-50/50 shadow-md shadow-emerald-500/10'
+        : 'border-gray-100 bg-white hover:border-emerald-200 hover:bg-gray-50'
     }`,
-  storeBlock: 'border border-gray-100 rounded-lg p-3 bg-gray-50',
-  storeBlockHeader: 'flex items-center gap-2 font-bold text-gray-900 mb-3 border-b border-gray-200 pb-2',
-  deliveryRow: 'mt-3 pt-3 border-t border-dashed border-gray-200 flex justify-between text-xs text-gray-600',
-  totalSection: 'border-t border-gray-200 pt-4 mb-6',
-  grandTotal: 'text-2xl font-bold text-[var(--green-nature)]',
-  errorBox: 'mb-4 p-3 bg-red-50 text-red-600 rounded-lg text-sm border border-red-200',
-  stickyCard: 'card p-6 sticky top-24',
+  storeBlock: 'glass-card border-0 rounded-2xl p-4 mb-4 shadow-sm',
+  storeBlockHeader: 'flex items-center gap-2 font-extrabold text-emerald-900 mb-4 pb-3 border-b border-gray-100',
+  deliveryRow: 'mt-4 pt-4 border-t border-dashed border-gray-200 flex justify-between text-sm font-semibold text-gray-600 bg-gray-50/50 -mx-4 -mb-4 p-4 rounded-b-2xl',
+  totalSection: 'bg-emerald-50/50 p-5 rounded-2xl mb-6',
+  grandTotal: 'text-2xl font-black text-amber-500',
+  errorBox: 'mb-4 p-4 bg-red-50 text-red-600 rounded-xl text-sm font-bold border border-red-100 shadow-sm flex items-center gap-2',
+  stickyCard: 'glass-panel p-6 sticky top-24 rounded-3xl',
 }
 
 // ── Page ──────────────────────────────────────────────────────────────────────
@@ -208,32 +208,49 @@ export default function CheckoutPage() {
         <div className="flex-1 space-y-6">
 
           {/* ── Delivery Address Card ────────────────────────────────────── */}
-          <div className="card p-6">
-            <h2 className="text-lg font-bold flex items-center justify-between mb-4 border-b pb-2">
-              <span className="flex items-center gap-2"><MapPin className="w-5 h-5 text-[var(--green-nature)]" /> Alamat Pengiriman</span>
-              <button onClick={openModal} className="text-sm text-[var(--green-nature)] font-semibold hover:underline">Pilih Alamat Lain</button>
+          <div className="glass-panel p-6 md:p-8 rounded-3xl border-0">
+            <h2 className="text-xl font-extrabold flex items-center justify-between mb-6 pb-4 border-b border-gray-100">
+              <span className="flex items-center gap-3 text-slate-900">
+                <div className="w-10 h-10 rounded-full bg-emerald-100 flex items-center justify-center">
+                  <MapPin className="w-5 h-5 text-emerald-600" />
+                </div>
+                Lokasi Pengiriman
+              </span>
+              <button onClick={openModal} className="text-sm bg-gray-50 px-4 py-2 rounded-lg text-emerald-700 font-bold hover:bg-emerald-50 transition-colors shadow-sm">
+                Pilih Alamat Lain
+              </button>
             </h2>
             {selectedAddress ? (
-              <div className="bg-[var(--green-mist)] border border-[var(--green-nature)] rounded-xl p-4">
-                <span className="inline-block px-2 py-0.5 bg-[var(--green-nature)] text-white text-xs font-bold rounded-full mb-2">{selectedAddress.label}</span>
-                <p className="text-sm text-gray-800 leading-relaxed font-medium">{selectedAddress.full_address}</p>
+              <div className="flex gap-4 items-start bg-gradient-to-r from-emerald-50/50 to-transparent border border-emerald-100 rounded-2xl p-5 shadow-sm">
+                <div className="w-12 h-12 rounded-full bg-emerald-500 flex items-center justify-center shrink-0 shadow-lg shadow-emerald-500/20 text-white mt-1">
+                  <MapPin className="w-6 h-6" />
+                </div>
+                <div>
+                  <span className="inline-block px-3 py-1 bg-emerald-600 text-white text-xs font-bold rounded-lg mb-2 tracking-wide uppercase shadow-sm">{selectedAddress.label}</span>
+                  <p className="text-sm text-slate-800 leading-relaxed font-semibold">{selectedAddress.full_address}</p>
+                </div>
               </div>
             ) : (
-              <div className="text-center py-6 bg-gray-50 rounded-xl border border-dashed border-gray-300">
-                <MapPin className="w-8 h-8 text-gray-400 mx-auto mb-2" />
-                <p className="text-gray-600 text-sm mb-3">Belum ada alamat yang dipilih</p>
-                <button onClick={openModal} className="btn btn-primary text-sm py-2 px-4">Pilih Alamat</button>
+              <div className="text-center py-10 bg-gray-50/50 rounded-2xl border-2 border-dashed border-gray-200">
+                <MapPin className="w-10 h-10 text-gray-300 mx-auto mb-3" />
+                <p className="text-gray-500 text-sm mb-4 font-medium">Anda belum memilih alamat tujuan pengiriman</p>
+                <button onClick={openModal} className="btn bg-emerald-600 text-white text-sm py-2.5 px-6 rounded-xl shadow-lg hover:bg-emerald-700 font-bold">
+                  Pilih Alamat Sekarang
+                </button>
               </div>
             )}
-            {error && !address.trim() && <p className="input-error mt-2">Pilih alamat pengiriman terlebih dahulu</p>}
+            {error && !address.trim() && <p className="text-red-500 text-sm font-bold mt-3 ml-2">Pilih alamat pengiriman terlebih dahulu</p>}
           </div>
 
           {/* ── Payment Method ─────────────────────────────────────────── */}
-          <div className="card p-6">
-            <h2 className="text-lg font-bold flex items-center gap-2 mb-4 border-b pb-2">
-              <CreditCard className="w-5 h-5 text-[var(--amber-sun)]" /> Metode Pembayaran
+          <div className="glass-panel p-6 md:p-8 rounded-3xl border-0">
+            <h2 className="text-xl font-extrabold flex items-center gap-3 mb-6 pb-4 border-b border-gray-100 text-slate-900">
+              <div className="w-10 h-10 rounded-full bg-amber-100 flex items-center justify-center">
+                <CreditCard className="w-5 h-5 text-amber-600" />
+              </div>
+              Metode Pembayaran
             </h2>
-            <div className="space-y-3">
+            <div className="space-y-4">
               {(['cod', 'va', 'qris'] as const).map((method) => {
                 const labels: Record<string, { title: string; sub: string }> = {
                   cod: { title: 'Bayar di Tempat (COD)', sub: 'Bayar tunai kepada penjual saat pesanan tiba.' },
@@ -243,18 +260,20 @@ export default function CheckoutPage() {
                 return (
                   <div key={method}>
                     <label className={styles.paymentLabel(paymentMethod === method)}>
-                      <input type="radio" name="payment" value={method} checked={paymentMethod === method}
-                        onChange={() => setPaymentMethod(method)} className="w-4 h-4 text-[var(--green-nature)]" />
+                      <div className="relative flex items-center justify-center w-6 h-6 shrink-0">
+                        <input type="radio" name="payment" value={method} checked={paymentMethod === method}
+                          onChange={() => setPaymentMethod(method)} className="w-5 h-5 text-emerald-600 focus:ring-emerald-500 border-gray-300 cursor-pointer" />
+                      </div>
                       <div>
-                        <span className="font-bold block text-gray-900">{labels[method].title}</span>
-                        <span className="text-sm text-gray-500">{labels[method].sub}</span>
+                        <span className="font-extrabold block text-slate-800 text-base">{labels[method].title}</span>
+                        <span className="text-sm text-slate-500 font-medium">{labels[method].sub}</span>
                       </div>
                     </label>
                     {method === 'cod' && paymentMethod === 'cod' && (
-                      <div className="mt-3 ml-2 lg:ml-8 p-4 border border-gray-200 rounded-xl bg-gray-50/50">
-                        <label className="block text-sm font-bold text-gray-700 mb-2">Pilih Jam Pengiriman <span className="text-red-500">*</span></label>
+                      <div className="mt-4 ml-4 lg:ml-10 p-5 border border-emerald-100 rounded-2xl bg-emerald-50/30 shadow-inner">
+                        <label className="block text-sm font-extrabold text-emerald-900 mb-3">Pilih Jam Pengiriman <span className="text-red-500">*</span></label>
                         <select 
-                          className="input w-full bg-white p-2 border rounded-md"
+                          className="w-full bg-white px-4 py-3 border border-gray-200 rounded-xl focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 shadow-sm outline-none font-semibold text-slate-700"
                           value={selectedDeliveryTime}
                           onChange={(e) => setSelectedDeliveryTime(e.target.value)}
                         >
@@ -277,57 +296,57 @@ export default function CheckoutPage() {
         </div>
 
         {/* Order Summary Sidebar */}
-        <div className="w-full lg:w-[380px] shrink-0">
+        <div className="w-full lg:w-[400px] shrink-0">
           <div className={styles.stickyCard}>
-            <h3 className="text-lg font-bold mb-4 pb-2 border-b">Ringkasan Pesanan</h3>
-            <div className="space-y-6 mb-6">
+            <h3 className="text-xl font-extrabold mb-6 pb-4 border-b border-gray-100 text-slate-900">Ringkasan Pesanan</h3>
+            <div className="space-y-4 mb-6 max-h-[40vh] overflow-y-auto pr-2 custom-scrollbar">
               {Object.entries(groupedItems).map(([storeId, storeData]) => {
                 const storeDeliveryFee = getDeliveryFee(storeId)
                 return (
                   <div key={storeId} className={styles.storeBlock}>
                     <div className={styles.storeBlockHeader}>
-                      <StoreIcon className="w-4 h-4 text-[var(--green-nature)]" /> {storeData.storeName}
+                      <StoreIcon className="w-5 h-5 text-emerald-600 bg-emerald-100 rounded-full p-1" /> {storeData.storeName}
                     </div>
                     <div className="space-y-3">
                       {storeData.items.map((item, index) => (
                         <div key={item.product.id || index} className="flex justify-between text-sm">
                           <div className="flex gap-2">
-                            <span className="font-semibold text-gray-600">{item.quantity}x</span>
-                            <span className="text-gray-900 truncate max-w-[140px]">{item.product.name}</span>
+                            <span className="font-extrabold text-emerald-700 bg-emerald-50 px-1.5 py-0.5 rounded">{item.quantity}x</span>
+                            <span className="text-slate-800 font-medium truncate max-w-[140px] mt-0.5">{item.product.name}</span>
                           </div>
-                          <span className="font-semibold text-gray-700">Rp{(item.product.price * item.quantity).toLocaleString('id-ID')}</span>
+                          <span className="font-bold text-slate-700 mt-0.5">Rp{(item.product.price * item.quantity).toLocaleString('id-ID')}</span>
                         </div>
                       ))}
                     </div>
                     <div className={styles.deliveryRow}>
-                      <span className="flex items-center gap-1"><Truck className="w-3 h-3" /> Ongkir ({storeDistances[storeId]?.toFixed(1) || '?'} km)</span>
-                      <span>Rp{storeDeliveryFee.toLocaleString('id-ID')}</span>
+                      <span className="flex items-center gap-1.5"><Truck className="w-4 h-4 text-amber-500" /> Ongkir ({storeDistances[storeId]?.toFixed(1) || '?'} km)</span>
+                      <span className="font-bold">Rp{storeDeliveryFee.toLocaleString('id-ID')}</span>
                     </div>
                   </div>
                 )
               })}
             </div>
 
-            <div className="border-t border-gray-200 pt-4 space-y-3 mb-6">
-              <div className="flex justify-between text-sm text-gray-600">
-                <span>Total Barang</span><span>Rp{localTotalPrice.toLocaleString('id-ID')}</span>
+            <div className="border-t border-gray-100 pt-5 space-y-4 mb-6">
+              <div className="flex justify-between text-sm font-semibold text-slate-600">
+                <span>Total Harga Barang</span><span className="text-slate-800">Rp{localTotalPrice.toLocaleString('id-ID')}</span>
               </div>
-              <div className="flex justify-between text-sm text-gray-600">
-                <span>Total Ongkos Kirim</span><span>Rp{totalDeliveryFee.toLocaleString('id-ID')}</span>
+              <div className="flex justify-between text-sm font-semibold text-slate-600">
+                <span>Total Ongkos Kirim</span><span className="text-slate-800">Rp{totalDeliveryFee.toLocaleString('id-ID')}</span>
               </div>
             </div>
 
             <div className={styles.totalSection}>
               <div className="flex justify-between items-center">
-                <span className="font-bold text-gray-900">Total Tagihan</span>
+                <span className="font-extrabold text-emerald-900">Total Tagihan</span>
                 <span className={styles.grandTotal}>Rp{grandTotal.toLocaleString('id-ID')}</span>
               </div>
             </div>
 
-            {error && <div className={styles.errorBox}>{error}</div>}
+            {error && <div className={styles.errorBox}><AlertCircle className="w-5 h-5 shrink-0" /> {error}</div>}
 
-            <button onClick={handleCheckout} disabled={isSubmitting} className="btn btn-primary btn-full py-3">
-              {isSubmitting ? <Loader2 className="w-5 h-5 animate-spin" /> : 'Buat Pesanan Sekarang'}
+            <button onClick={handleCheckout} disabled={isSubmitting} className="btn w-full py-4 bg-emerald-600 text-white rounded-xl shadow-lg shadow-emerald-500/30 hover:-translate-y-1 hover:shadow-xl transition-all font-bold text-base flex items-center justify-center gap-2">
+              {isSubmitting ? <Loader2 className="w-6 h-6 animate-spin" /> : 'Lanjutkan Pembayaran'}
             </button>
           </div>
         </div>

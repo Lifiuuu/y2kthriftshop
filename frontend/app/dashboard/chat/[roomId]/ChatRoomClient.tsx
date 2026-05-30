@@ -233,24 +233,27 @@ export function ChatRoomClient({ roomId, currentUserId, backHref = '/dashboard/c
       : 'Ruang Chat')
 
   return (
-    <div className="flex flex-col h-[calc(100vh-80px)] max-h-[780px] bg-white rounded-2xl shadow-sm border border-gray-200 overflow-hidden">
+    <div className="flex flex-col h-full bg-white">
 
       {/* ── 6.1 HEADER ──────────────────────────────────────────────────── */}
-      <header className="flex items-center gap-3 px-4 py-3 bg-[var(--green-nature)] text-white shrink-0">
+      <header className="flex items-center gap-3 px-6 py-4 bg-white/95 backdrop-blur-md border-b border-gray-100 shrink-0 sticky top-0 z-10">
         <Link
           href={backHref}
-          className="p-1.5 rounded-full hover:bg-white/20 transition-colors"
+          className="p-2 rounded-full md:hidden hover:bg-emerald-50 text-emerald-700 transition-colors"
           aria-label="Kembali ke daftar chat"
         >
           <ArrowLeft className="w-5 h-5" />
         </Link>
         <div className="flex items-center gap-3">
-          <div className="w-9 h-9 rounded-full bg-white/20 flex items-center justify-center">
-            <MessageCircle className="w-5 h-5" />
+          <div className="w-10 h-10 rounded-full bg-emerald-100 flex items-center justify-center border border-emerald-50">
+            <span className="font-bold text-emerald-700">{storeName.charAt(0).toUpperCase()}</span>
           </div>
           <div>
-            <p className="font-bold text-sm leading-tight">{storeName}</p>
-            <p className="text-xs text-green-100">Aktif</p>
+            <p className="font-bold text-gray-900 leading-tight">{storeName}</p>
+            <div className="flex items-center gap-1.5 mt-0.5">
+              <span className="w-2 h-2 rounded-full bg-green-500 animate-pulse"></span>
+              <p className="text-xs text-green-600 font-medium">Online</p>
+            </div>
           </div>
         </div>
       </header>
@@ -305,10 +308,10 @@ export function ChatRoomClient({ roomId, currentUserId, backHref = '/dashboard/c
                 className={`flex ${isOwn ? 'justify-end' : 'justify-start'}`}
               >
                 <div
-                  className={`max-w-[75%] px-4 py-2.5 rounded-2xl shadow-sm ${
+                  className={`max-w-[75%] px-5 py-3 rounded-2xl shadow-sm ${
                     isOwn
                       ? // 6.3 — Right bubble (own message)
-                        'bg-[var(--green-nature)] text-white rounded-br-sm'
+                        'bg-gradient-to-br from-emerald-600 to-emerald-500 text-white rounded-br-sm'
                       : // 6.4 — Left bubble (other)
                         'bg-white text-gray-800 border border-gray-100 rounded-bl-sm'
                   }`}
@@ -318,8 +321,8 @@ export function ChatRoomClient({ roomId, currentUserId, backHref = '/dashboard/c
                   </p>
                   {/* 6.5 — Timestamp */}
                   <p
-                    className={`text-[10px] mt-1 ${
-                      isOwn ? 'text-green-100 text-right' : 'text-gray-400'
+                    className={`text-[10px] mt-1.5 font-medium ${
+                      isOwn ? 'text-emerald-100 text-right' : 'text-gray-400'
                     }`}
                   >
                     {formatTime(msg.created_at)}

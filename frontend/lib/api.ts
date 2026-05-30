@@ -273,6 +273,7 @@ export interface Order {
   items?: OrderItem[]
   store?: Store
   customer?: Profile
+  created_at?: string
 }
 
 export interface OrderItem {

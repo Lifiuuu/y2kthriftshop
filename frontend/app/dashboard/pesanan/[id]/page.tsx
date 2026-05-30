@@ -193,49 +193,80 @@ export default function OrderDetailPage() {
           </div>
         </div>
       ) : (
-        <div className="bg-white rounded-xl shadow-sm border border-gray-100 p-6 mb-6">
-          <h2 className="font-bold text-gray-900 mb-4">Status Pesanan</h2>
-          <div className="flex items-center justify-between relative">
-            <div className="absolute left-0 top-1/2 -translate-y-1/2 w-full h-1 bg-gray-100 -z-10"></div>
+        <div className="glass-panel rounded-3xl border-0 shadow-sm p-6 md:p-8 mb-6">
+          <h2 className="font-extrabold text-xl text-slate-800 mb-8 border-b border-gray-100 pb-4">Status Pesanan</h2>
+          <div className="relative pl-4 space-y-8">
+            {/* Vertical Line */}
+            <div className="absolute left-[33px] top-4 bottom-4 w-0.5 border-l-2 border-dashed border-gray-200 -z-10"></div>
             
             {/* Created */}
-            <div className="flex flex-col items-center gap-2 bg-white px-2">
-              <div className="w-10 h-10 rounded-full bg-[var(--green-nature)] text-white flex items-center justify-center">
-                <ShoppingBag className="w-5 h-5" />
+            <div className="flex items-start gap-4">
+              <div className="relative">
+                <div className="w-10 h-10 rounded-full bg-emerald-500 text-white flex items-center justify-center shadow-lg shadow-emerald-500/30 z-10">
+                  <ShoppingBag className="w-5 h-5" />
+                </div>
+                {!isPaid && !isCancelled && <div className="absolute inset-0 rounded-full border-2 border-emerald-500 animate-ping opacity-20"></div>}
               </div>
-              <span className="text-xs font-semibold text-gray-900">Dibuat</span>
+              <div className="pt-1">
+                <span className="text-sm font-extrabold text-slate-900 block">Pesanan Dibuat</span>
+                <span className="text-xs font-semibold text-gray-500">Menunggu pembayaran</span>
+              </div>
             </div>
 
             {/* Paid */}
-            <div className="flex flex-col items-center gap-2 bg-white px-2">
-              <div className={`w-10 h-10 rounded-full flex items-center justify-center ${isPaid ? 'bg-[var(--green-nature)] text-white' : 'bg-gray-200 text-gray-400'}`}>
-                <CreditCard className="w-5 h-5" />
+            <div className="flex items-start gap-4">
+              <div className="relative">
+                <div className={`w-10 h-10 rounded-full flex items-center justify-center z-10 transition-all ${isPaid ? 'bg-emerald-500 text-white shadow-lg shadow-emerald-500/30' : 'bg-white border-2 border-gray-200 text-gray-300'}`}>
+                  <CreditCard className="w-5 h-5" />
+                </div>
+                {isPaid && !isProcessing && <div className="absolute inset-0 rounded-full border-2 border-emerald-500 animate-ping opacity-20"></div>}
               </div>
-              <span className={`text-xs font-semibold ${isPaid ? 'text-gray-900' : 'text-gray-400'}`}>Dibayar</span>
+              <div className="pt-1">
+                <span className={`text-sm font-extrabold block ${isPaid ? 'text-slate-900' : 'text-gray-400'}`}>Pembayaran Diterima</span>
+                <span className={`text-xs font-semibold ${isPaid ? 'text-gray-500' : 'text-gray-400'}`}>{isPaid ? 'Pembayaran berhasil diverifikasi' : 'Menunggu verifikasi'}</span>
+              </div>
             </div>
 
             {/* Processing */}
-            <div className="flex flex-col items-center gap-2 bg-white px-2">
-              <div className={`w-10 h-10 rounded-full flex items-center justify-center ${isProcessing ? 'bg-[var(--green-nature)] text-white' : 'bg-gray-200 text-gray-400'}`}>
-                <Package className="w-5 h-5" />
+            <div className="flex items-start gap-4">
+              <div className="relative">
+                <div className={`w-10 h-10 rounded-full flex items-center justify-center z-10 transition-all ${isProcessing ? 'bg-emerald-500 text-white shadow-lg shadow-emerald-500/30' : 'bg-white border-2 border-gray-200 text-gray-300'}`}>
+                  <Package className="w-5 h-5" />
+                </div>
+                {isProcessing && !isShipped && <div className="absolute inset-0 rounded-full border-2 border-emerald-500 animate-ping opacity-20"></div>}
               </div>
-              <span className={`text-xs font-semibold ${isProcessing ? 'text-gray-900' : 'text-gray-400'}`}>Dikemas</span>
+              <div className="pt-1">
+                <span className={`text-sm font-extrabold block ${isProcessing ? 'text-slate-900' : 'text-gray-400'}`}>Pesanan Dikemas</span>
+                <span className={`text-xs font-semibold ${isProcessing ? 'text-gray-500' : 'text-gray-400'}`}>{isProcessing ? 'Supplier sedang menyiapkan pesanan' : 'Menunggu proses supplier'}</span>
+              </div>
             </div>
 
             {/* Shipped */}
-            <div className="flex flex-col items-center gap-2 bg-white px-2">
-              <div className={`w-10 h-10 rounded-full flex items-center justify-center ${isShipped ? 'bg-[var(--green-nature)] text-white' : 'bg-gray-200 text-gray-400'}`}>
-                <Truck className="w-5 h-5" />
+            <div className="flex items-start gap-4">
+              <div className="relative">
+                <div className={`w-10 h-10 rounded-full flex items-center justify-center z-10 transition-all ${isShipped ? 'bg-emerald-500 text-white shadow-lg shadow-emerald-500/30' : 'bg-white border-2 border-gray-200 text-gray-300'}`}>
+                  <Truck className="w-5 h-5" />
+                </div>
+                {isShipped && !isCompleted && <div className="absolute inset-0 rounded-full border-2 border-emerald-500 animate-ping opacity-20"></div>}
               </div>
-              <span className={`text-xs font-semibold ${isShipped ? 'text-gray-900' : 'text-gray-400'}`}>Dikirim</span>
+              <div className="pt-1">
+                <span className={`text-sm font-extrabold block ${isShipped ? 'text-slate-900' : 'text-gray-400'}`}>Dalam Perjalanan</span>
+                <span className={`text-xs font-semibold ${isShipped ? 'text-gray-500' : 'text-gray-400'}`}>{isShipped ? 'Pesanan sedang dikirim ke alamat Anda' : 'Menunggu pengiriman'}</span>
+              </div>
             </div>
 
             {/* Completed */}
-            <div className="flex flex-col items-center gap-2 bg-white px-2">
-              <div className={`w-10 h-10 rounded-full flex items-center justify-center ${isCompleted ? 'bg-[var(--green-nature)] text-white' : 'bg-gray-200 text-gray-400'}`}>
-                <CheckCircle className="w-5 h-5" />
+            <div className="flex items-start gap-4">
+              <div className="relative">
+                <div className={`w-10 h-10 rounded-full flex items-center justify-center z-10 transition-all ${isCompleted ? 'bg-emerald-500 text-white shadow-lg shadow-emerald-500/30' : 'bg-white border-2 border-gray-200 text-gray-300'}`}>
+                  <CheckCircle className="w-5 h-5" />
+                </div>
+                {isCompleted && <div className="absolute inset-0 rounded-full border-2 border-emerald-500 animate-ping opacity-20"></div>}
               </div>
-              <span className={`text-xs font-semibold ${isCompleted ? 'text-gray-900' : 'text-gray-400'}`}>Selesai</span>
+              <div className="pt-1">
+                <span className={`text-sm font-extrabold block ${isCompleted ? 'text-slate-900' : 'text-gray-400'}`}>Pesanan Selesai</span>
+                <span className={`text-xs font-semibold ${isCompleted ? 'text-emerald-600' : 'text-gray-400'}`}>{isCompleted ? 'Pesanan telah diterima dengan baik' : 'Menunggu konfirmasi penerimaan'}</span>
+              </div>
             </div>
           </div>
         </div>

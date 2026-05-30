@@ -9,32 +9,28 @@ import { useAuth } from './useAuth'
 
 const styles = {
   // Layout
-  page: 'min-h-screen flex flex-col md:flex-row bg-gray-50',
-  // Left branding panel
-  brandPanel: 'w-full md:w-5/12 bg-gradient-to-br from-[var(--green-deep)] to-[var(--green-nature)] text-white p-8 md:p-12 flex flex-col justify-between hidden md:flex relative overflow-hidden',
-  brandPattern: 'absolute inset-0 opacity-10',
-  brandHeading: 'text-4xl md:text-5xl font-bold mb-6 text-white',
-  brandSub: 'text-lg opacity-90 leading-relaxed mb-8 max-w-md',
-  statBadge: 'bg-white/10 backdrop-blur px-4 py-3 rounded-lg border border-white/20',
+  page: 'min-h-screen grid lg:grid-cols-2 bg-gray-50',
   // Right form panel
-  formPanel: 'w-full md:w-7/12 flex items-center justify-center p-6 sm:p-12',
-  formCard: 'w-full max-w-[440px] bg-white rounded-2xl shadow-[var(--shadow-lg)] p-8 border border-gray-100',
+  formPanel: 'flex items-center justify-center p-6 sm:p-12',
+  formCard: 'w-full max-w-[480px] bg-white/95 backdrop-blur-md shadow-2xl shadow-emerald-950/5 rounded-2xl p-8 md:p-10 border border-gray-100',
   // Role selector buttons
-  roleBtnActive_customer: 'flex flex-col items-center justify-center gap-2 p-4 border rounded-xl transition-all border-[var(--green-nature)] bg-[var(--green-mist)] text-[var(--green-deep)]',
-  roleBtnInactive: 'flex flex-col items-center justify-center gap-2 p-4 border rounded-xl transition-all border-gray-200 text-gray-500 hover:border-gray-300 hover:bg-gray-50',
-  roleBtnActive_supplier: 'flex flex-col items-center justify-center gap-2 p-4 border rounded-xl transition-all border-[var(--amber-sun)] bg-[var(--amber-light)] text-[#92400e]',
+  roleBtnActive_customer: 'flex flex-col items-center justify-center gap-2 p-4 border-2 rounded-2xl transition-all border-emerald-500 bg-emerald-50 text-emerald-700 shadow-md scale-105',
+  roleBtnInactive: 'flex flex-col items-center justify-center gap-2 p-4 border-2 rounded-2xl transition-all border-gray-100 text-gray-400 hover:border-emerald-200 hover:bg-emerald-50/50 hover:text-emerald-600',
+  roleBtnActive_supplier: 'flex flex-col items-center justify-center gap-2 p-4 border-2 rounded-2xl transition-all border-amber-500 bg-amber-50 text-amber-700 shadow-md scale-105',
   // Divider
   dividerLine: 'absolute inset-0 flex items-center',
   dividerInner: 'w-full border-t border-gray-200',
   dividerText: 'relative flex justify-center text-xs uppercase tracking-[0.25em] text-gray-400',
   dividerSpan: 'bg-white px-3',
   // Google button
-  googleBtn: 'btn btn-full flex items-center justify-center gap-3 border border-gray-200 bg-white text-gray-700 shadow-sm transition-colors hover:bg-gray-50 disabled:cursor-not-allowed disabled:opacity-70',
+  googleBtn: 'btn btn-full flex items-center justify-center gap-3 border border-gray-200 bg-white text-gray-700 shadow-sm transition-all rounded-xl hover:bg-gray-50 hover:scale-[1.02] disabled:cursor-not-allowed disabled:opacity-70',
   // Error banner
-  errorBanner: 'bg-red-50 text-red-600 p-3 rounded-md text-sm mb-6 flex items-start gap-2',
-  // Input icon wrapper
-  inputIcon: 'absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 w-5 h-5',
-  togglePasswordBtn: 'absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600',
+  errorBanner: 'bg-red-50 text-red-600 p-3 rounded-xl text-sm mb-6 flex items-start gap-2',
+  // Input styling
+  inputBase: 'w-full pl-11 pr-4 py-3.5 bg-white border border-gray-200 rounded-xl outline-none focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 transition-all text-slate-900 placeholder:text-gray-400',
+  inputIcon: 'absolute left-4 top-1/2 -translate-y-1/2 text-gray-400 w-5 h-5',
+  togglePasswordBtn: 'absolute right-4 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600',
+  actionBtn: 'btn btn-primary w-full rounded-xl shadow-lg shadow-emerald-600/20 transition-all duration-300 hover:shadow-xl hover:scale-[1.02]',
 }
 
 // ── Google Icon ───────────────────────────────────────────────────────────────
@@ -67,25 +63,56 @@ function AuthContent() {
 
   return (
     <div className={styles.page}>
-      {/* ── Left Branding Panel ────────────────────────────────────────────── */}
-      <div className={styles.brandPanel}>
-        <div className={styles.brandPattern} style={{ backgroundImage: 'radial-gradient(#fff 1px, transparent 1px)', backgroundSize: '24px 24px' }} />
-        <div className="relative z-10">
-          <Link href="/" className="logo text-white text-2xl mb-12 inline-block">
-            Agri<span className="text-[var(--amber-sun)]">Direct</span>
+      {/* ── Premium Modern Left Branding Panel ───────────────────────────────── */}
+      <div className="relative hidden lg:flex flex-col justify-between p-12 bg-[#042b15] overflow-hidden h-full">
+        {/* Modern Mesh Gradient Backgrounds */}
+        <div className="absolute top-[-20%] left-[-10%] w-[500px] h-[500px] bg-emerald-600/20 rounded-full mix-blend-screen filter blur-[80px]"></div>
+        <div className="absolute bottom-[-10%] right-[-20%] w-[600px] h-[600px] bg-amber-500/10 rounded-full mix-blend-screen filter blur-[100px]"></div>
+        
+        {/* Subtle dot pattern */}
+        <div className="absolute inset-0 opacity-[0.03]" style={{ backgroundImage: 'radial-gradient(#ffffff 1px, transparent 1px)', backgroundSize: '24px 24px' }}></div>
+        
+        {/* Top Branding */}
+        <div className="relative z-10 flex items-center justify-between gap-2">
+          <Link href="/" className="text-3xl font-bold tracking-tighter text-white">
+            Agri<span className="text-amber-400">Direct</span>
           </Link>
-          <h1 className={styles.brandHeading}>
-            Pasar Pangan <br />
-            <span className="text-[var(--amber-sun)]">Hibrida</span> Masa Depan
-          </h1>
-          <p className={styles.brandSub}>
-            Hubungkan diri Anda langsung ke sumber pangan terbaik. Beli langsung atau ikut lelang pengadaan tanpa perantara.
+        </div>
+
+        {/* Hero Typography & Value Prop */}
+        <div className="relative z-10 max-w-lg space-y-6 my-auto">
+          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/5 border border-white/10 backdrop-blur-md">
+            <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+            <span className="text-xs font-medium text-emerald-50 tracking-wide uppercase">Platform Rantai Pasok Modern</span>
+          </div>
+          
+          <h2 className="text-5xl font-bold tracking-tight leading-[1.15] !text-white">
+            <span className="!text-white drop-shadow-md">Masa Depan</span> <br/>
+            <span className="text-transparent bg-clip-text bg-gradient-to-r from-emerald-400 to-amber-400 drop-shadow-sm">
+              Sektor Primer
+            </span>
+          </h2>
+          
+          <p className="text-emerald-50/80 text-lg leading-relaxed max-w-md font-light">
+            Hubungkan diri Anda langsung ke jaringan rantai pasok pendek berbasis geolokasi. Lebih cepat, aman, dan tanpa perantara.
           </p>
         </div>
-        <div className="relative z-10">
-          <div className="flex gap-4">
-            <div className={styles.statBadge}><p className="font-bold text-xl">100%</p><p className="text-sm opacity-80">Transparan</p></div>
-            <div className={styles.statBadge}><p className="font-bold text-xl">0</p><p className="text-sm opacity-80">Tengkulak</p></div>
+
+        {/* Premium Glassmorphism Stats Card */}
+        <div className="relative z-10 bg-white/5 backdrop-blur-xl border border-white/10 p-6 rounded-2xl flex items-center justify-between gap-4 mt-auto">
+          <div className="flex flex-col">
+            <span className="text-3xl font-bold text-white">100%</span>
+            <span className="text-xs font-medium text-emerald-100/70 uppercase tracking-wider mt-1">Transparan</span>
+          </div>
+          <div className="w-px h-12 bg-white/10"></div>
+          <div className="flex flex-col">
+            <span className="text-3xl font-bold text-white">0%</span>
+            <span className="text-xs font-medium text-emerald-100/70 uppercase tracking-wider mt-1">Tengkulak</span>
+          </div>
+          <div className="w-px h-12 bg-white/10"></div>
+          <div className="flex flex-col">
+            <span className="text-3xl font-bold text-amber-400">24/7</span>
+            <span className="text-xs font-medium text-emerald-100/70 uppercase tracking-wider mt-1">Akses Pasar</span>
           </div>
         </div>
       </div>
@@ -129,7 +156,14 @@ function AuthContent() {
                 <label className="input-label">Email</label>
                 <div className="relative">
                   <Mail className={styles.inputIcon} />
-                  <input type="email" className={`input pl-10 ${loginErrors.email ? 'error' : ''}`} placeholder="nama@email.com" {...regLogin('email')} />
+                  <input
+                    id="email"
+                    type="email"
+                    className={styles.inputBase}
+                    placeholder="nama@email.com"
+                    {...regLogin('email')}
+                    disabled={isLoading}
+                  />
                 </div>
                 {loginErrors.email && <p className="input-error">{loginErrors.email.message}</p>}
               </div>
@@ -138,8 +172,15 @@ function AuthContent() {
                 <label className="input-label">Password</label>
                 <div className="relative">
                   <Lock className={styles.inputIcon} />
-                  <input type={showLoginPassword ? 'text' : 'password'} className={`input pl-10 ${loginErrors.password ? 'error' : ''}`} placeholder="••••••••" {...regLogin('password')} />
-                  <button type="button" onClick={toggleLoginPassword} className={styles.togglePasswordBtn} aria-label={showLoginPassword ? 'Sembunyikan password' : 'Tampilkan password'}>
+                  <input
+                    id="password"
+                    type={showLoginPassword ? 'text' : 'password'}
+                    className={styles.inputBase}
+                    placeholder="••••••••"
+                    {...regLogin('password')}
+                    disabled={isLoading}
+                  />
+                  <button type="button" onClick={toggleLoginPassword} className={styles.togglePasswordBtn} tabIndex={-1}>
                     {showLoginPassword ? <EyeOff className="w-5 h-5" /> : <Eye className="w-5 h-5" />}
                   </button>
                 </div>
@@ -149,8 +190,9 @@ function AuthContent() {
                 </div>
               </div>
 
-              <button type="submit" className="btn btn-primary btn-full mt-2" disabled={isLoading}>
-                {isLoading ? <Loader2 className="animate-spin w-5 h-5" /> : 'Masuk Sekarang'}
+              <button type="submit" className={styles.actionBtn} disabled={isLoading}>
+                {isLoading ? <Loader2 className="w-5 h-5 animate-spin" /> : null}
+                {isLoading ? 'Memproses...' : 'Masuk'}
               </button>
 
               <div className="relative py-2">
@@ -186,7 +228,14 @@ function AuthContent() {
                 <label className="input-label">Nama Lengkap</label>
                 <div className="relative">
                   <User className={styles.inputIcon} />
-                  <input type="text" className={`input pl-10 ${registerErrors.full_name ? 'error' : ''}`} placeholder="Budi Santoso" {...regRegister('full_name')} />
+                  <input
+                    id="name"
+                    type="text"
+                    className={styles.inputBase}
+                    placeholder="Nama lengkap"
+                    {...regRegister('full_name')}
+                    disabled={isLoading}
+                  />
                 </div>
                 {registerErrors.full_name && <p className="input-error">{registerErrors.full_name.message}</p>}
               </div>
@@ -195,7 +244,14 @@ function AuthContent() {
                 <label className="input-label">Email</label>
                 <div className="relative">
                   <Mail className={styles.inputIcon} />
-                  <input type="email" className={`input pl-10 ${registerErrors.email ? 'error' : ''}`} placeholder="nama@email.com" {...regRegister('email')} />
+                  <input
+                    id="reg-email"
+                    type="email"
+                    className={styles.inputBase}
+                    placeholder="nama@email.com"
+                    {...regRegister('email')}
+                    disabled={isLoading}
+                  />
                 </div>
                 {registerErrors.email && <p className="input-error">{registerErrors.email.message}</p>}
               </div>
@@ -204,7 +260,14 @@ function AuthContent() {
                 <label className="input-label">No. Handphone (Opsional)</label>
                 <div className="relative">
                   <Phone className={styles.inputIcon} />
-                  <input type="tel" className={`input pl-10 ${registerErrors.phone ? 'error' : ''}`} placeholder="081234567890" {...regRegister('phone')} />
+                  <input
+                    id="phone"
+                    type="tel"
+                    className={styles.inputBase}
+                    placeholder="08123456789"
+                    {...regRegister('phone')}
+                    disabled={isLoading}
+                  />
                 </div>
                 {registerErrors.phone && <p className="input-error">{registerErrors.phone.message}</p>}
               </div>
@@ -213,8 +276,15 @@ function AuthContent() {
                 <label className="input-label">Password</label>
                 <div className="relative">
                   <Lock className={styles.inputIcon} />
-                  <input type={showRegisterPassword ? 'text' : 'password'} className={`input pl-10 ${registerErrors.password ? 'error' : ''}`} placeholder="••••••••" {...regRegister('password')} />
-                  <button type="button" onClick={toggleRegisterPassword} className={styles.togglePasswordBtn} aria-label={showRegisterPassword ? 'Sembunyikan password' : 'Tampilkan password'}>
+                  <input
+                    id="reg-password"
+                    type={showRegisterPassword ? 'text' : 'password'}
+                    className={styles.inputBase}
+                    placeholder="••••••••"
+                    {...regRegister('password')}
+                    disabled={isLoading}
+                  />
+                  <button type="button" onClick={toggleRegisterPassword} className={styles.togglePasswordBtn} tabIndex={-1}>
                     {showRegisterPassword ? <EyeOff className="w-5 h-5" /> : <Eye className="w-5 h-5" />}
                   </button>
                 </div>
@@ -225,16 +295,24 @@ function AuthContent() {
                 <label className="input-label">Konfirmasi Password</label>
                 <div className="relative">
                   <Lock className={styles.inputIcon} />
-                  <input type={showConfirmPassword ? 'text' : 'password'} className={`input pl-10 ${registerErrors.confirm_password ? 'error' : ''}`} placeholder="••••••••" {...regRegister('confirm_password')} />
-                  <button type="button" onClick={toggleConfirmPassword} className={styles.togglePasswordBtn} aria-label={showConfirmPassword ? 'Sembunyikan konfirmasi password' : 'Tampilkan konfirmasi password'}>
+                  <input
+                    id="confirm_password"
+                    type={showConfirmPassword ? 'text' : 'password'}
+                    className={styles.inputBase}
+                    placeholder="••••••••"
+                    {...regRegister('confirm_password')}
+                    disabled={isLoading}
+                  />
+                  <button type="button" onClick={toggleConfirmPassword} className={styles.togglePasswordBtn} tabIndex={-1}>
                     {showConfirmPassword ? <EyeOff className="w-5 h-5" /> : <Eye className="w-5 h-5" />}
                   </button>
                 </div>
                 {registerErrors.confirm_password && <p className="input-error">{registerErrors.confirm_password.message}</p>}
               </div>
 
-              <button type="submit" className="btn btn-primary btn-full mt-4" disabled={isLoading}>
-                {isLoading ? <Loader2 className="animate-spin w-5 h-5" /> : 'Daftar Sekarang'}
+              <button type="submit" className={styles.actionBtn} disabled={isLoading}>
+                {isLoading ? <Loader2 className="w-5 h-5 animate-spin" /> : null}
+                {isLoading ? 'Mendaftarkan...' : 'Daftar Sekarang'}
               </button>
             </form>
           )}
