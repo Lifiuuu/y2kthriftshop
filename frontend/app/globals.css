@@ -2,15 +2,16 @@
 
 /* ── AgriDirect Design Tokens ─────────────────────────────────────────── */
 :root {
-  --green-deep:   #1a3a17;
-  --green-nature: #2D5A27;
-  --green-mid:    #3d7a35;
-  --green-light:  #4CAF50;
-  --green-pale:   #f0f7ee;
-  --green-mist:   #e8f5e1;
-  --amber-sun:    #F2994A;
-  --amber-warm:   #f0b429;
+  --green-deep:   #042b15;
+  --green-nature: #0A4D26;
+  --green-mid:    #11733a;
+  --green-light:  #22c55e;
+  --green-pale:   #f0fdf4;
+  --green-mist:   #dcfce7;
+  --amber-sun:    #E67E22;
+  --amber-warm:   #f59e0b;
   --amber-light:  #fff8ec;
+  --emerald-soft: #E6F4EA;
   --white:        #ffffff;
   --off-white:    #fafdf8;
   --gray-50:      #f8fafc;
@@ -25,13 +26,13 @@
   --gray-900:     #0f172a;
   --red-500:      #ef4444;
   --blue-500:     #3b82f6;
-  --shadow-sm:    0 1px 3px rgba(45,90,39,0.08), 0 1px 2px rgba(45,90,39,0.04);
-  --shadow-md:    0 4px 16px rgba(45,90,39,0.12), 0 2px 6px rgba(45,90,39,0.06);
-  --shadow-lg:    0 10px 40px rgba(45,90,39,0.15), 0 4px 12px rgba(45,90,39,0.08);
-  --radius-sm:    0.5rem;
-  --radius-md:    0.75rem;
-  --radius-lg:    1rem;
-  --radius-xl:    1.5rem;
+  --shadow-sm:    0 2px 8px rgba(45,90,39,0.04), 0 1px 2px rgba(45,90,39,0.02);
+  --shadow-md:    0 8px 24px rgba(45,90,39,0.08), 0 2px 8px rgba(45,90,39,0.04);
+  --shadow-lg:    0 20px 48px rgba(45,90,39,0.12), 0 8px 16px rgba(45,90,39,0.06);
+  --radius-sm:    0.75rem;
+  --radius-md:    1rem;
+  --radius-lg:    1.5rem;
+  --radius-xl:    2rem;
   --radius-full:  9999px;
 }
 
@@ -70,8 +71,8 @@ h1, h2, h3, h4, h5, h6 {
   gap: 0.5rem;
   min-height: 44px;
   min-width: 44px;
-  padding: 0.625rem 1.25rem;
-  border-radius: var(--radius-md);
+  padding: 0.75rem 1.75rem;
+  border-radius: var(--radius-full);
   font-family: inherit;
   font-size: 0.9375rem;
   font-weight: 600;
@@ -138,9 +139,9 @@ h1, h2, h3, h4, h5, h6 {
 
 .btn-lg {
   min-height: 52px;
-  padding: 0.875rem 2rem;
+  padding: 1rem 2.5rem;
   font-size: 1.0625rem;
-  border-radius: var(--radius-lg);
+  border-radius: var(--radius-full);
 }
 
 .btn-full { width: 100%; }
@@ -607,4 +608,45 @@ select.input {
 
 @media (min-width: 768px) {
   .hide-desktop { display: none !important; }
+}
+
+@keyframes blob {
+  0% { transform: translate(0px, 0px) scale(1); }
+  33% { transform: translate(30px, -50px) scale(1.1); }
+  66% { transform: translate(-20px, 20px) scale(0.9); }
+  100% { transform: translate(0px, 0px) scale(1); }
+}
+.animate-blob {
+  animation: blob 7s infinite;
+}
+.animation-delay-2000 {
+  animation-delay: 2s;
+}
+.animation-delay-4000 {
+  animation-delay: 4s;
+}
+
+@keyframes radar-scan {
+  0% { transform: scale(0.8); opacity: 1; }
+  100% { transform: scale(2); opacity: 0; }
+}
+.animate-radar-scan {
+  animation: radar-scan 2s cubic-bezier(0, 0, 0.2, 1) infinite;
+}
+
+@keyframes radar-sweep {
+  0% { transform: rotate(0deg); }
+  100% { transform: rotate(360deg); }
+}
+.animate-radar-sweep {
+  animation: radar-sweep 2s linear infinite;
+}
+
+/* ── Dashboard Specific Utilities ────────────────────────────────────────── */
+.glass-panel {
+  @apply bg-white/95 backdrop-blur-md border border-gray-100 shadow-2xl shadow-emerald-950/5;
+}
+
+.glass-card {
+  @apply bg-white/80 backdrop-blur-sm border border-gray-50 shadow-sm transition-all duration-300 hover:shadow-md hover:bg-white/95 hover:-translate-y-0.5;
 }

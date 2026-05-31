@@ -21,6 +21,42 @@ export default function PaymentPage() {
   const [copied, setCopied] = useState(false)
   const [selectedFile, setSelectedFile] = useState<File | null>(null)
   const [previewUrl, setPreviewUrl] = useState<string | null>(null)
+  const [timeLeft, setTimeLeft] = useState<string>('')
+
+  // Accordion state
+  const [isAccordionOpen, setIsAccordionOpen] = useState(true)
+
+  // Countdown timer logic
+  useEffect(() => {
+    if (!order?.created_at) return
+    const createdAtStr = order.created_at
+
+    const calculateTimeLeft = () => {
+      // Setup 24 hours from created_at
+      const created = new Date(createdAtStr).getTime()
+      const deadline = created + 24 * 60 * 60 * 1000
+      const now = new Date().getTime()
+      const difference = deadline - now
+
+      if (difference <= 0) {
+        setTimeLeft('Waktu Habis')
+        return
+      }
+
+      const hours = Math.floor((difference % (1000 * 60 * 60 * 24)) / (1000 * 60 * 60))
+      const minutes = Math.floor((difference % (1000 * 60 * 60)) / (1000 * 60))
+      const seconds = Math.floor((difference % (1000 * 60)) / 1000)
+
+      setTimeLeft(
+        `${hours.toString().padStart(2, '0')} : ${minutes.toString().padStart(2, '0')} : ${seconds.toString().padStart(2, '0')}`
+      )
+    }
+
+    calculateTimeLeft()
+    const timer = setInterval(calculateTimeLeft, 1000)
+
+    return () => clearInterval(timer)
+  }, [order?.created_at])
 
   useEffect(() => {
     loadOrder()
@@ -174,106 +210,130 @@ export default function PaymentPage() {
         <p className="text-gray-500 mt-2">Pesanan ID: <span className="font-mono">{order.id.split('-')[0]}</span></p>
       </div>
 
-      <div className="card overflow-hidden">
-        <div className="bg-[var(--green-nature)] text-white p-6 text-center relative">
-          <p className="text-sm font-medium opacity-90 mb-1">Total Pembayaran</p>
-          <p className="text-4xl font-bold">Rp {new Intl.NumberFormat('id-ID', { maximumFractionDigits: 0 }).format(order.total_price)}</p>
+      <div className="glass-card overflow-hidden border-0 rounded-3xl shadow-lg">
+        <div className="bg-gradient-to-br from-emerald-600 to-emerald-500 text-white p-8 text-center relative overflow-hidden">
+          <div className="absolute top-0 left-0 w-full h-full bg-[url('/noise.png')] opacity-10 mix-blend-overlay pointer-events-none"></div>
           
-          <div className="mt-4 flex flex-col items-center justify-center space-y-2">
-            <label className="text-xs font-semibold opacity-80 uppercase tracking-wide mb-2">Metode Pembayaran</label>
-            <div className="mt-1">
-              <span className="inline-block bg-white/20 text-white font-bold px-6 py-2 rounded-full border border-white/30 backdrop-blur-sm shadow-sm">
-                 {order.payment_method === 'va' ? 'Virtual Account / Transfer' :
-                 order.payment_method === 'qris' ? 'QRIS' :
-                 String(order.payment_method).toLowerCase() === 'cod' ? 'Cash on Delivery (COD)' : 
-                 String(order.payment_method).toUpperCase()}
-              </span>
+          <p className="text-sm font-bold opacity-90 mb-2 uppercase tracking-widest text-emerald-100">Total Pembayaran</p>
+          <p className="text-5xl font-black mb-6 drop-shadow-md tracking-tight">Rp {new Intl.NumberFormat('id-ID', { maximumFractionDigits: 0 }).format(order.total_price)}</p>
+          
+          {/* Countdown Clock */}
+          {timeLeft && timeLeft !== 'Waktu Habis' && (
+            <div className="inline-flex flex-col items-center bg-white/10 backdrop-blur-md rounded-2xl p-3 border border-white/20 shadow-inner mb-2">
+              <span className="text-xs uppercase font-extrabold tracking-widest text-emerald-100 mb-1">Selesaikan Sebelum</span>
+              <span className="text-2xl font-mono font-bold tracking-widest text-white">{timeLeft}</span>
             </div>
+          )}
+          {timeLeft === 'Waktu Habis' && (
+            <div className="inline-flex items-center bg-red-500/20 backdrop-blur-md rounded-xl px-4 py-2 border border-red-500/30 text-red-100 font-bold mb-2">
+              Waktu Pembayaran Habis
+            </div>
+          )}
+          
+          <div className="mt-4">
+            <span className="inline-block bg-white text-emerald-700 font-extrabold px-6 py-2.5 rounded-xl shadow-lg transform -translate-y-2 uppercase tracking-wide text-sm">
+               {order.payment_method === 'va' ? 'Virtual Account / Transfer' :
+               order.payment_method === 'qris' ? 'QRIS' :
+               String(order.payment_method).toLowerCase() === 'cod' ? 'Cash on Delivery (COD)' : 
+               String(order.payment_method).toUpperCase()}
+            </span>
           </div>
         </div>
 
-        <div className="p-6">
-          {order.payment_method === 'cod' ? (
-            <div className="text-center space-y-4">
-              <p className="text-sm font-semibold text-gray-500 uppercase tracking-wider">Cash on Delivery</p>
-              <div className="bg-blue-50 text-blue-800 p-4 rounded-xl border border-blue-200 text-sm">
-                Pembayaran akan dilakukan secara tunai kepada kurir saat pesanan tiba di alamat Anda.
-              </div>
-            </div>
-          ) : order.payment_method === 'va' ? (
-            <div className="space-y-6">
-              <div className="text-center">
-                <p className="text-sm font-semibold text-gray-500 uppercase tracking-wider mb-2">Transfer ke Rekening Supplier</p>
-                
-                {store?.bank_name && store?.account_number ? (
-                  <div className="bg-gray-50 rounded-2xl p-5 border border-gray-200">
-                    <div className="flex items-center justify-center gap-2 mb-2 text-[var(--green-nature)]">
-                      <Building2 className="w-5 h-5" />
-                      <span className="font-bold text-lg">{store.bank_name.toUpperCase()}</span>
-                    </div>
+        <div className="p-6 md:p-8 bg-white">
+          {/* Accordion Toggle */}
+          <button 
+            onClick={() => setIsAccordionOpen(!isAccordionOpen)}
+            className="w-full flex items-center justify-between text-left font-extrabold text-slate-800 text-lg mb-4 pb-2 border-b border-gray-100 hover:text-emerald-600 transition-colors"
+          >
+            Instruksi Pembayaran
+            <span className={`transform transition-transform ${isAccordionOpen ? 'rotate-180' : ''}`}>▼</span>
+          </button>
+          
+          {isAccordionOpen && (
+            <div className="animate-in slide-in-from-top-2 fade-in duration-200">
+              {order.payment_method === 'cod' ? (
+                <div className="text-center space-y-4">
+                  <div className="bg-blue-50/50 text-blue-800 p-5 rounded-2xl border border-blue-100 text-sm font-semibold shadow-inner">
+                    Pembayaran akan dilakukan secara tunai kepada kurir saat pesanan tiba di alamat Anda. Siapkan uang pas untuk mempermudah transaksi.
+                  </div>
+                </div>
+              ) : order.payment_method === 'va' ? (
+                <div className="space-y-6">
+                  <div className="text-center">
                     
-                    <div className="flex items-center justify-center gap-3 my-4">
-                      <span className="text-2xl font-mono font-bold tracking-wider text-gray-900">
-                        {store.account_number}
-                      </span>
-                      <button 
-                        onClick={() => handleCopy(store.account_number!)} 
-                        className="p-2 text-[var(--green-nature)] hover:bg-[var(--green-mist)] rounded-lg transition-colors"
-                        title="Salin Nomor Rekening"
-                      >
-                        {copied ? <CheckCircle2 className="w-5 h-5" /> : <Copy className="w-5 h-5" />}
-                      </button>
-                    </div>
-                    
-                    {store.account_owner && (
-                      <div className="text-sm text-gray-600">
-                        a/n <span className="font-semibold text-gray-900">{store.account_owner}</span>
+                    {store?.bank_name && store?.account_number ? (
+                      <div className="bg-gray-50/80 rounded-3xl p-6 border border-gray-200 shadow-sm relative overflow-hidden">
+                        <div className="absolute top-0 right-0 w-24 h-24 bg-emerald-100 rounded-bl-full -mr-10 -mt-10 opacity-50 pointer-events-none"></div>
+                        <div className="flex items-center justify-center gap-3 mb-3 text-emerald-700">
+                          <Building2 className="w-6 h-6" />
+                          <span className="font-black text-xl">{store.bank_name.toUpperCase()}</span>
+                        </div>
+                        
+                        <div className="flex items-center justify-center gap-4 my-5">
+                          <span className="text-3xl font-mono font-black tracking-widest text-slate-800 bg-white px-4 py-2 rounded-xl shadow-inner border border-gray-100">
+                            {store.account_number}
+                          </span>
+                          <button 
+                            onClick={() => handleCopy(store.account_number!)} 
+                            className="p-3 bg-emerald-50 text-emerald-600 hover:bg-emerald-600 hover:text-white rounded-xl transition-all shadow-sm active:scale-95"
+                            title="Salin Nomor Rekening"
+                          >
+                            {copied ? <CheckCircle2 className="w-6 h-6" /> : <Copy className="w-6 h-6" />}
+                          </button>
+                        </div>
+                        
+                        {store.account_owner && (
+                          <div className="text-sm text-gray-500 font-medium">
+                            Atas Nama: <span className="font-extrabold text-slate-800 text-base block mt-1">{store.account_owner}</span>
+                          </div>
+                        )}
+                      </div>
+                    ) : (
+                      <div className="bg-amber-50 text-amber-800 p-4 rounded-xl border border-amber-200 text-sm font-bold shadow-sm">
+                        Supplier belum mengonfigurasi informasi rekening bank. Silakan hubungi supplier.
                       </div>
                     )}
                   </div>
-                ) : (
-                  <div className="bg-amber-50 text-amber-800 p-4 rounded-xl border border-amber-200 text-sm">
-                    Supplier belum mengonfigurasi informasi rekening bank. Silakan hubungi supplier.
+                  <div className="bg-emerald-50/50 p-4 rounded-xl text-emerald-800 text-sm font-medium border border-emerald-100 shadow-inner">
+                    Lakukan transfer dari ATM, Mobile Banking, atau Internet Banking sejumlah tagihan ke nomor rekening di atas. Pastikan nominal sesuai hingga 3 digit terakhir.
                   </div>
-                )}
-              </div>
-              <p className="text-sm text-gray-500 text-center px-4">
-                Lakukan transfer dari ATM, Mobile Banking, atau Internet Banking sejumlah tagihan ke nomor rekening di atas.
-              </p>
-            </div>
-          ) : (
-            <div className="text-center space-y-4">
-              <p className="text-sm font-semibold text-gray-500 uppercase tracking-wider">Scan QRIS Supplier</p>
-              
-              {store?.qris_image ? (
-                <div className="bg-white p-4 border-2 border-gray-100 shadow-sm rounded-2xl inline-block">
-                  <img 
-                    src={store.qris_image} 
-                    alt="QRIS Supplier" 
-                    className="w-64 h-64 object-contain rounded-xl"
-                  />
                 </div>
               ) : (
-                <div className="bg-amber-50 text-amber-800 p-4 rounded-xl border border-amber-200 text-sm">
-                  Supplier belum mengunggah kode QRIS. Silakan hubungi supplier.
+                <div className="text-center space-y-5">
+                  
+                  {store?.qris_image ? (
+                    <div className="bg-white p-4 border-2 border-gray-100 shadow-md rounded-3xl inline-block relative">
+                      <div className="absolute inset-0 bg-gradient-to-tr from-emerald-100/20 to-transparent pointer-events-none rounded-3xl"></div>
+                      <img 
+                        src={store.qris_image} 
+                        alt="QRIS Supplier" 
+                        className="w-64 h-64 object-contain rounded-2xl relative z-10"
+                      />
+                    </div>
+                  ) : (
+                    <div className="bg-amber-50 text-amber-800 p-4 rounded-xl border border-amber-200 text-sm font-bold shadow-sm">
+                      Supplier belum mengunggah kode QRIS. Silakan hubungi supplier.
+                    </div>
+                  )}
+                  
+                  <div className="bg-emerald-50/50 p-4 rounded-xl text-emerald-800 text-sm font-medium border border-emerald-100 shadow-inner max-w-sm mx-auto">
+                    Buka aplikasi e-wallet atau m-Banking Anda, pilih menu Scan QRIS, lalu scan kode QR di atas.
+                  </div>
                 </div>
               )}
-              
-              <p className="text-sm text-gray-500">
-                Buka aplikasi GoPay, OVO, Dana, ShopeePay, atau m-Banking Anda, pilih menu Scan, lalu scan QR code ini.
-              </p>
             </div>
           )}
         </div>
       </div>
 
       {String(order.payment_method).toLowerCase() === 'cod' ? (
-        <div className="card p-6 text-center space-y-4">
-          <p className="text-gray-600 mb-4">Pesanan ini menggunakan metode Cash on Delivery (COD). Pembayaran dilakukan secara tunai saat barang diterima.</p>
+        <div className="glass-panel p-6 md:p-8 text-center space-y-4 rounded-3xl border-0 shadow-sm">
+          <p className="text-slate-600 mb-4 font-medium">Pesanan ini menggunakan metode Cash on Delivery (COD). Pembayaran dilakukan secara tunai saat barang diterima.</p>
           <button
             onClick={handleCancelOrder}
             disabled={isCancelling}
-            className="btn btn-outline border-red-500 text-red-600 hover:bg-red-50 btn-full py-3.5 text-base"
+            className="btn w-full bg-white border-2 border-red-100 text-red-600 hover:bg-red-50 hover:border-red-200 shadow-sm py-4 text-base font-bold rounded-xl active:scale-95 transition-all"
           >
             {isCancelling ? (
               <>
@@ -286,20 +346,22 @@ export default function PaymentPage() {
           </button>
         </div>
       ) : (
-        <div className="card p-6">
-          <h2 className="text-lg font-bold mb-4 flex items-center gap-2">
-            <Upload className="w-5 h-5 text-[var(--green-nature)]" />
+        <div className="glass-panel p-6 md:p-8 rounded-3xl border-0 shadow-sm">
+          <h2 className="text-xl font-extrabold mb-4 flex items-center gap-3 text-slate-800 border-b border-gray-100 pb-4">
+            <div className="w-10 h-10 rounded-full bg-emerald-100 flex items-center justify-center">
+              <Upload className="w-5 h-5 text-emerald-600" />
+            </div>
             Upload Bukti Pembayaran
           </h2>
           
-          <p className="text-sm text-gray-600 mb-4">
+          <p className="text-sm font-medium text-slate-500 mb-6 bg-gray-50 p-4 rounded-xl">
             Setelah berhasil melakukan pembayaran, silakan unggah struk atau tangkapan layar (screenshot) bukti transfer di bawah ini.
           </p>
 
-          <div className="space-y-4">
+          <div className="space-y-6">
             <div 
-              className={`border-2 border-dashed rounded-2xl p-6 text-center cursor-pointer transition-colors ${
-                previewUrl ? 'border-[var(--green-nature)] bg-[var(--green-mist)]/30' : 'border-gray-300 hover:border-[var(--green-nature)] hover:bg-gray-50'
+              className={`border-2 border-dashed rounded-3xl p-8 text-center cursor-pointer transition-all ${
+                previewUrl ? 'border-emerald-500 bg-emerald-50/50 shadow-inner' : 'border-gray-300 hover:border-emerald-400 hover:bg-emerald-50/30'
               }`}
               onClick={() => fileInputRef.current?.click()}
             >
@@ -313,51 +375,51 @@ export default function PaymentPage() {
               
               {previewUrl ? (
                 <div className="space-y-4">
-                  <img src={previewUrl} alt="Preview Bukti Pembayaran" className="max-h-64 mx-auto rounded-lg shadow-sm" />
-                  <p className="text-sm font-semibold text-[var(--green-nature)]">Ganti Gambar</p>
+                  <img src={previewUrl} alt="Preview Bukti Pembayaran" className="max-h-64 mx-auto rounded-xl shadow-md border-4 border-white" />
+                  <p className="text-sm font-bold text-emerald-600 bg-white px-4 py-2 rounded-lg inline-block shadow-sm">Ganti Gambar</p>
                 </div>
               ) : (
-                <div className="flex flex-col items-center space-y-2 py-4">
-                  <div className="w-12 h-12 bg-gray-100 rounded-full flex items-center justify-center mb-2">
-                    <FileImage className="w-6 h-6 text-gray-400" />
+                <div className="flex flex-col items-center space-y-3 py-6">
+                  <div className="w-16 h-16 bg-white shadow-sm rounded-full flex items-center justify-center mb-2">
+                    <FileImage className="w-8 h-8 text-emerald-500" />
                   </div>
-                  <p className="font-semibold text-gray-700">Klik untuk memilih file gambar</p>
-                  <p className="text-xs text-gray-500">Mendukung format JPG, PNG (Maks 5MB)</p>
+                  <p className="font-extrabold text-slate-700 text-lg">Pilih file gambar bukti transfer</p>
+                  <p className="text-sm font-semibold text-gray-400">Mendukung format JPG, PNG (Maks 5MB)</p>
                 </div>
               )}
             </div>
 
             {error && (
-              <div className="p-3 bg-red-50 text-red-600 rounded-xl text-sm border border-red-200 flex items-center gap-2">
-                <AlertCircle className="w-4 h-4 shrink-0" />
+              <div className="p-4 bg-red-50 text-red-600 rounded-xl text-sm font-bold border border-red-100 shadow-sm flex items-center gap-2">
+                <AlertCircle className="w-5 h-5 shrink-0" />
                 <span>{error}</span>
               </div>
             )}
 
-            <div className="flex flex-col gap-3 pt-2">
+            <div className="flex flex-col gap-4 pt-4">
               <button
                 onClick={handleConfirm}
                 disabled={isConfirming || isCancelling}
-                className="btn btn-primary btn-full py-3.5 text-base shadow-lg shadow-green-500/20"
+                className="btn w-full bg-emerald-600 text-white rounded-xl shadow-lg shadow-emerald-500/30 hover:-translate-y-1 hover:shadow-xl transition-all font-bold text-base py-4 flex items-center justify-center"
               >
                 {isConfirming ? (
                   <>
-                    <Loader2 className="w-5 h-5 animate-spin mr-2 inline" />
+                    <Loader2 className="w-6 h-6 animate-spin mr-2 inline" />
                     Mengunggah...
                   </>
                 ) : (
-                  'Konfirmasi Pembayaran'
+                  'Konfirmasi Pembayaran Sekarang'
                 )}
               </button>
               
               <button
                 onClick={handleCancelOrder}
                 disabled={isCancelling || isConfirming}
-                className="btn btn-outline border-red-500 text-red-600 hover:bg-red-50 btn-full py-3.5 text-base"
+                className="btn w-full bg-white border-2 border-red-100 text-red-600 hover:bg-red-50 hover:border-red-200 shadow-sm py-4 text-base font-bold rounded-xl active:scale-95 transition-all flex items-center justify-center"
               >
                 {isCancelling ? (
                   <>
-                    <Loader2 className="w-5 h-5 animate-spin mr-2 inline" />
+                    <Loader2 className="w-6 h-6 animate-spin mr-2 inline" />
                     Membatalkan...
                   </>
                 ) : (

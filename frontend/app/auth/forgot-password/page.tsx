@@ -53,55 +53,72 @@ function ForgotPasswordPage() {
   }
 
   return (
-    <main className="min-h-screen bg-[linear-gradient(180deg,#f8fafc_0%,#eef6f1_48%,#ffffff_100%)] text-slate-900">
-      <div className="mx-auto grid min-h-screen w-full max-w-7xl lg:grid-cols-[1.05fr_0.95fr]">
-        <section className="relative hidden overflow-hidden bg-[radial-gradient(circle_at_top_left,rgba(34,197,94,0.22),transparent_36%),linear-gradient(135deg,#0f172a_0%,#123524_100%)] px-10 py-12 text-white lg:flex lg:flex-col lg:justify-between">
-          <div className="absolute inset-0 opacity-15" style={{ backgroundImage: 'radial-gradient(#ffffff 1px, transparent 1px)', backgroundSize: '26px 26px' }} />
+    <main className="min-h-screen grid lg:grid-cols-2 bg-gray-50 text-slate-900">
+      {/* ── Premium Modern Left Branding Panel ───────────────────────────────── */}
+      <div className="relative hidden lg:flex flex-col justify-between p-12 bg-[#042b15] overflow-hidden h-full">
+        {/* Modern Mesh Gradient Backgrounds */}
+        <div className="absolute top-[-20%] left-[-10%] w-[500px] h-[500px] bg-emerald-600/20 rounded-full mix-blend-screen filter blur-[80px]"></div>
+        <div className="absolute bottom-[-10%] right-[-20%] w-[600px] h-[600px] bg-amber-500/10 rounded-full mix-blend-screen filter blur-[100px]"></div>
+        
+        {/* Subtle dot pattern */}
+        <div className="absolute inset-0 opacity-[0.03]" style={{ backgroundImage: 'radial-gradient(#ffffff 1px, transparent 1px)', backgroundSize: '24px 24px' }}></div>
+        
+        {/* Top Branding */}
+        <div className="relative z-10 flex items-center justify-between gap-2">
+          <Link href="/" className="text-3xl font-bold tracking-tighter text-white">
+            Agri<span className="text-amber-400">Direct</span>
+          </Link>
+          <Link href="/auth" className="inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/5 px-4 py-2 text-sm font-medium text-white/90 backdrop-blur-md transition hover:bg-white/10 hover:scale-105">
+            <ArrowLeft className="h-4 w-4" />
+            Kembali
+          </Link>
+        </div>
 
-          <div className="relative z-10 flex items-center justify-between">
-            <Link href="/" className="text-2xl font-semibold tracking-tight text-white">
-              Agri<span className="text-amber-300">Direct</span>
-            </Link>
-            <Link href="/auth" className="inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/5 px-4 py-2 text-sm font-medium text-white/90 transition hover:bg-white/10">
-              <ArrowLeft className="h-4 w-4" />
-              Kembali
-            </Link>
+        {/* Hero Typography & Value Prop */}
+        <div className="relative z-10 max-w-lg space-y-6 my-auto">
+          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/5 border border-white/10 backdrop-blur-md">
+            <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+            <span className="text-xs font-medium text-emerald-50 tracking-wide uppercase">Platform Rantai Pasok Modern</span>
           </div>
+          
+          <h2 className="text-5xl font-bold tracking-tight leading-[1.15] !text-white">
+            <span className="!text-white drop-shadow-md">Masa Depan</span> <br/>
+            <span className="text-transparent bg-clip-text bg-gradient-to-r from-emerald-400 to-amber-400 drop-shadow-sm">
+              Sektor Primer
+            </span>
+          </h2>
+          
+          <p className="text-emerald-50/80 text-lg leading-relaxed max-w-md font-light">
+            Hubungkan diri Anda langsung ke jaringan rantai pasok pendek berbasis geolokasi. Lebih cepat, aman, dan tanpa perantara.
+          </p>
+        </div>
 
-          <div className="relative z-10 max-w-xl space-y-8">
-            <div className="inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/5 px-4 py-2 text-sm text-white/85 backdrop-blur">
-              <ShieldCheck className="h-4 w-4 text-emerald-300" />
-              Reset password aman lewat Supabase
-            </div>
-
-            <div className="space-y-4">
-              <h1 className="text-5xl font-semibold leading-tight tracking-tight">
-                Pulihkan akses akun tanpa mengorbankan pengalaman.
-              </h1>
-              <p className="max-w-lg text-base leading-7 text-white/75">
-                Masukkan email akun Anda. Kami akan mengirim link untuk membuat password baru dan melanjutkan login dengan aman.
-              </p>
-            </div>
-
-            <div className="grid max-w-md grid-cols-2 gap-4">
-              <div className="rounded-2xl border border-white/10 bg-white/8 p-4 backdrop-blur">
-                <p className="text-2xl font-semibold">1</p>
-                <p className="mt-1 text-sm text-white/70">Email reset</p>
-              </div>
-              <div className="rounded-2xl border border-white/10 bg-white/8 p-4 backdrop-blur">
-                <p className="text-2xl font-semibold">2</p>
-                <p className="mt-1 text-sm text-white/70">Buat password baru</p>
-              </div>
-            </div>
+        {/* Premium Glassmorphism Stats Card */}
+        <div className="relative z-10 bg-white/5 backdrop-blur-xl border border-white/10 p-6 rounded-2xl flex items-center justify-between gap-4 mt-auto">
+          <div className="flex flex-col">
+            <span className="text-3xl font-bold text-white">100%</span>
+            <span className="text-xs font-medium text-emerald-100/70 uppercase tracking-wider mt-1">Transparan</span>
           </div>
-        </section>
+          <div className="w-px h-12 bg-white/10"></div>
+          <div className="flex flex-col">
+            <span className="text-3xl font-bold text-white">0%</span>
+            <span className="text-xs font-medium text-emerald-100/70 uppercase tracking-wider mt-1">Tengkulak</span>
+          </div>
+          <div className="w-px h-12 bg-white/10"></div>
+          <div className="flex flex-col">
+            <span className="text-3xl font-bold text-amber-400">24/7</span>
+            <span className="text-xs font-medium text-emerald-100/70 uppercase tracking-wider mt-1">Akses Pasar</span>
+          </div>
+        </div>
+      </div>
 
-        <section className="flex items-center justify-center px-5 py-10 sm:px-8 lg:px-12">
-          <div className="w-full max-w-135 rounded-4xl border border-slate-200/80 bg-white/95 p-7 shadow-[0_30px_80px_rgba(15,23,42,0.12)] backdrop-blur sm:p-10">
-            <div className="mb-8 lg:hidden">
-              <Link href="/" className="text-2xl font-semibold tracking-tight text-slate-900">
-                Agri<span className="text-emerald-600">Direct</span>
-              </Link>
+      {/* ── Right Form Panel ───────────────────────────────────────────────── */}
+      <section className="flex items-center justify-center p-6 sm:p-12">
+        <div className="w-full max-w-[480px] bg-white/95 backdrop-blur-md shadow-2xl shadow-emerald-950/5 rounded-2xl p-8 md:p-10 border border-gray-100">
+          <div className="mb-8 lg:hidden">
+            <Link href="/" className="text-2xl font-semibold tracking-tight text-slate-900">
+              Agri<span className="text-emerald-600">Direct</span>
+            </Link>
             </div>
 
             <div className="space-y-3">
@@ -128,8 +145,8 @@ function ForgotPasswordPage() {
                     id="email"
                     type="email"
                     autoComplete="email"
-                    className={`h-12 w-full rounded-2xl border bg-white pl-12 pr-4 text-sm text-slate-900 outline-none transition placeholder:text-slate-400 focus:ring-4 focus:ring-emerald-100 ${
-                      errors.email ? 'border-rose-300 focus:border-rose-400' : 'border-slate-200 focus:border-emerald-400'
+                    className={`w-full pl-11 pr-4 py-3.5 bg-white border rounded-xl outline-none transition-all text-slate-900 placeholder:text-gray-400 ${
+                      errors.email ? 'border-rose-300 focus:ring-2 focus:ring-rose-500 focus:border-rose-500' : 'border-gray-200 focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500'
                     }`}
                     placeholder="nama@email.com"
                     {...register('email')}
@@ -155,7 +172,7 @@ function ForgotPasswordPage() {
 
               <button
                 type="submit"
-                className="inline-flex h-12 w-full items-center justify-center gap-3 rounded-2xl bg-emerald-600 px-5 text-sm font-semibold text-white transition-colors hover:bg-emerald-700 focus:outline-none focus:ring-4 focus:ring-emerald-200 disabled:cursor-not-allowed disabled:opacity-70"
+                className="btn btn-primary w-full rounded-xl shadow-lg shadow-emerald-600/20 transition-all duration-300 hover:shadow-xl hover:scale-[1.02] flex items-center justify-center gap-2"
                 disabled={isLoading}
               >
                 {isLoading ? <Loader2 className="h-5 w-5 animate-spin" /> : null}
@@ -173,7 +190,6 @@ function ForgotPasswordPage() {
             </form>
           </div>
         </section>
-      </div>
     </main>
   )
 }

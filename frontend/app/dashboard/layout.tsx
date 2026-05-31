@@ -106,9 +106,9 @@ function DashboardLayoutInner({ children }: { children: React.ReactNode }) {
       )}
 
       {/* ── Sidebar (Desktop) ──────────────────────────────────────────────── */}
-      <aside className={`${collapsed ? 'w-20' : 'w-64'} bg-white border-r border-gray-200 hidden md:flex flex-col fixed inset-y-0 z-10 transition-all duration-150` }>
-        <div className={`p-6 border-b border-gray-100 flex items-center ${collapsed ? 'justify-center' : 'justify-between'}`}>
-          <Link href="/dashboard" className="logo">
+      <aside className={`${collapsed ? 'w-20' : 'w-64'} bg-gradient-to-b from-white to-emerald-50/20 border-r border-gray-100 hidden md:flex flex-col fixed inset-y-0 z-10 transition-all duration-300 shadow-[4px_0_24px_rgba(0,0,0,0.02)]` }>
+        <div className={`p-6 border-b border-gray-50 flex flex-col ${collapsed ? 'items-center justify-center' : 'items-start justify-center'}`}>
+          <Link href="/dashboard" className="logo transition-transform hover:scale-105">
             {!collapsed ? (
               <>
                 Agri<span>Direct</span>
@@ -119,10 +119,14 @@ function DashboardLayoutInner({ children }: { children: React.ReactNode }) {
               </div>
             )}
           </Link>
-          <span className={`${collapsed ? 'hidden' : 'badge badge-green mt-2 text-[10px]'}`}>Portal Konsumen</span>
+          {!collapsed && (
+            <span className="text-emerald-600/80 text-[10px] font-extrabold uppercase tracking-[0.2em] mt-1">
+              Portal Konsumen
+            </span>
+          )}
         </div>
 
-        <nav className="flex-1 p-4 space-y-1 overflow-y-auto">
+        <nav className="flex-1 p-5 space-y-2 overflow-y-auto">
           {navLinks.map((link) => {
             const Icon = link.icon
             const isActive = link.exact ? pathname === link.href : pathname.startsWith(link.href)
@@ -130,38 +134,38 @@ function DashboardLayoutInner({ children }: { children: React.ReactNode }) {
               <Link 
                 key={link.href} 
                 href={link.href}
-                className={`flex items-center ${collapsed ? 'justify-center' : 'gap-3'} px-3 py-3 rounded-lg font-medium transition-colors ${
+                className={`group flex items-center ${collapsed ? 'justify-center' : 'gap-3'} px-4 py-3 rounded-2xl font-bold transition-all duration-300 ${
                   isActive 
-                    ? 'bg-[var(--green-mist)] text-[var(--green-deep)]' 
-                    : 'text-gray-600 hover:bg-gray-50 hover:text-gray-900'
+                    ? 'bg-gradient-to-r from-emerald-500 to-emerald-600 text-white shadow-md shadow-emerald-500/20' 
+                    : 'text-slate-600 hover:bg-emerald-50 hover:text-emerald-700'
                 }`}
               >
-                <Icon className={`w-5 h-5 ${isActive ? 'text-[var(--green-nature)]' : 'text-gray-400'}`} />
+                <Icon className={`w-5 h-5 transition-transform group-hover:scale-110 ${isActive ? 'text-white' : 'text-slate-400 group-hover:text-emerald-500'}`} />
                 <span className={`${collapsed ? 'hidden' : ''}`}>{link.label}</span>
               </Link>
             )
           })}
         </nav>
 
-        <div className="p-4 border-t border-gray-100">
-          <div className={`flex items-center ${collapsed ? 'justify-center' : 'gap-3 mb-4 px-2'}`}>
-            <div className={`w-10 h-10 rounded-full bg-[var(--green-nature)] flex items-center justify-center text-white font-bold ${collapsed ? '' : ''}`}>
+        <div className="p-5 border-t border-gray-50 bg-white/50 backdrop-blur-sm">
+          <div className={`flex items-center ${collapsed ? 'justify-center' : 'gap-3 mb-5 p-3 rounded-2xl bg-white shadow-sm border border-gray-100'}`}>
+            <div className={`w-10 h-10 rounded-full bg-gradient-to-br from-emerald-400 to-emerald-600 flex items-center justify-center text-white font-extrabold shadow-inner ${collapsed ? '' : ''}`}>
               {profile?.full_name?.charAt(0).toUpperCase()}
             </div>
             {!collapsed && (
               <div className="overflow-hidden">
-                <p className="text-sm font-bold text-gray-900 truncate">{profile?.full_name}</p>
-                <p className="text-xs text-gray-500 truncate">{profile?.email}</p>
+                <p className="text-sm font-extrabold text-slate-900 truncate">{profile?.full_name}</p>
+                <p className="text-xs font-medium text-slate-500 truncate">{profile?.email}</p>
               </div>
             )}
           </div>
           <div className={`${collapsed ? 'flex justify-center' : ''}`}>
             <button 
               onClick={handleSignOut}
-              className={`${collapsed ? 'p-2 rounded-full text-red-600 hover:bg-red-50' : 'flex items-center gap-2 w-full px-3 py-2 text-sm font-medium text-red-600 hover:bg-red-50 rounded-lg'} transition-colors`}
+              className={`${collapsed ? 'p-3 rounded-full text-red-500 hover:bg-red-50 hover:text-red-600' : 'flex items-center justify-center gap-2 w-full px-4 py-3 text-sm font-bold text-red-500 hover:text-red-600 bg-red-50 hover:bg-red-100 rounded-2xl'} transition-all duration-300`}
             >
               <LogOut className="w-4 h-4" />
-              {!collapsed && 'Keluar'}
+              {!collapsed && 'Keluar Akun'}
             </button>
           </div>
         </div>
@@ -171,22 +175,22 @@ function DashboardLayoutInner({ children }: { children: React.ReactNode }) {
       <main className={`flex-1 ${collapsed ? 'md:ml-20' : 'md:ml-64'} flex flex-col min-h-screen` }>
         
         {/* Top Header */}
-        <header className="bg-white border-b border-gray-200 p-4 flex items-center justify-between sticky top-0 z-30">
+        <header className="bg-white/80 backdrop-blur-md border-b border-gray-100 p-4 flex items-center justify-between sticky top-0 z-[100] shadow-sm">
           <div className="flex items-center gap-3">
             <div className="md:hidden">
-              <button onClick={() => setSidebarOpen(true)} aria-label="Open sidebar" className="p-2 rounded-md hover:bg-gray-100">
-                <Menu className="w-6 h-6" />
+              <button onClick={() => setSidebarOpen(true)} aria-label="Open sidebar" className="p-2 rounded-xl hover:bg-gray-100 transition-colors">
+                <Menu className="w-6 h-6 text-slate-700" />
               </button>
             </div>
             <div className="hidden md:flex items-center gap-2">
               <button
                 onClick={() => setCollapsed((s) => !s)}
                 aria-label={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
-                className="hidden md:inline-flex p-2 rounded-md hover:bg-gray-100"
+                className="hidden md:inline-flex p-2 rounded-xl text-slate-500 hover:bg-emerald-50 hover:text-emerald-600 transition-colors"
               >
                 <Menu className="w-5 h-5" />
               </button>
-              <Link href="/dashboard" className={`logo text-lg ${collapsed ? 'hidden' : 'inline-flex'}`}>
+              <Link href="/dashboard" className={`logo text-lg transition-all ${collapsed ? 'hidden' : 'inline-flex opacity-0 w-0 overflow-hidden'}`}>
                 Agri<span>Direct</span>
               </Link>
             </div>
@@ -200,13 +204,13 @@ function DashboardLayoutInner({ children }: { children: React.ReactNode }) {
             {/* Breadcrumbs or page title could go here */}
           </div>
 
-          <div className="flex items-center gap-4 ml-auto">
+          <div className="flex items-center gap-5 ml-auto pr-2">
             <NotificationDropdown />
             
-            <Link href="/dashboard/keranjang" className="text-gray-500 relative hover:text-[var(--green-nature)] transition-colors">
+            <Link href="/dashboard/keranjang" className="relative p-2 text-slate-400 hover:bg-emerald-50 hover:text-emerald-600 rounded-xl transition-all">
               <ShoppingBag className="w-6 h-6" />
               {totalItems > 0 && (
-                <span className="absolute -top-1 -right-1 w-4 h-4 bg-[var(--amber-sun)] text-white text-[10px] font-bold flex items-center justify-center rounded-full">
+                <span className="absolute top-0 right-0 w-5 h-5 bg-amber-500 text-white text-[10px] font-extrabold flex items-center justify-center rounded-full shadow-md border-2 border-white">
                   {totalItems > 9 ? '9+' : totalItems}
                 </span>
               )}

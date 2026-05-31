@@ -73,99 +73,122 @@ export default function SupplierOrderDetailPage() {
 
   return (
     <div>
-      <div className="flex items-center gap-3 mb-6">
-        <Link href="/supplier/pesanan" className="p-2 -ml-2 rounded-full hover:bg-gray-100 text-gray-500">
+      <div className="flex items-center gap-4 mb-8">
+        <Link href="/supplier/pesanan" className="w-10 h-10 flex items-center justify-center rounded-2xl bg-white border border-slate-100 hover:bg-slate-50 text-slate-500 hover:text-slate-700 transition-colors shadow-sm">
           <ArrowLeft className="w-5 h-5" />
         </Link>
         <div>
-          <h1 className="text-2xl font-bold text-gray-900">Detail Pesanan</h1>
-          <p className="text-sm text-gray-500 font-mono">#{order.id}</p>
+          <h1 className="text-2xl font-black text-slate-800 tracking-tight">Invoice Pesanan</h1>
+          <p className="text-sm text-slate-500 font-mono mt-0.5">#{order.id}</p>
         </div>
       </div>
 
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        <div className="lg:col-span-2 space-y-6">
-          <div className="card p-6">
-            <div className="flex justify-between items-center mb-4 pb-4 border-b">
-              <h2 className="text-lg font-bold">Status Pesanan</h2>
-              <span className={`px-3 py-1 rounded-full text-sm font-semibold ${statusInfo.color}`}>
-                {statusInfo.text}
-              </span>
-            </div>
-
-            <div className="space-y-4">
-              <h3 className="font-semibold text-gray-700">Daftar Produk</h3>
-              {order.items?.map((item, idx) => (
-                <div key={idx} className="flex justify-between items-center py-2 border-b border-gray-100 last:border-0">
-                  <div>
-                    <p className="font-medium text-gray-900">{item.product_name}</p>
-                    <p className="text-sm text-gray-500">{item.quantity} {item.unit} x Rp{item.unit_price.toLocaleString('id-ID')}</p>
-                  </div>
-                  <div className="font-bold text-gray-900">
-                    Rp{(item.quantity * item.unit_price).toLocaleString('id-ID')}
-                  </div>
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
+        <div className="lg:col-span-8 space-y-6">
+          {/* Invoice Receipt Style */}
+          <div className="bg-white rounded-[2rem] p-8 md:p-10 border border-slate-100 shadow-[0_10px_40px_rgb(0,0,0,0.03)] relative overflow-hidden">
+            <div className="absolute top-0 left-0 w-full h-2 bg-gradient-to-r from-[var(--green-nature)] to-emerald-300"></div>
+            
+            <div className="flex flex-col md:flex-row justify-between md:items-center gap-4 pb-8 border-b border-dashed border-slate-200">
+              <div>
+                <p className="text-xs font-bold text-slate-400 uppercase tracking-widest mb-2">Status Pesanan</p>
+                <div className="inline-flex items-center gap-2">
+                  <span className={`px-4 py-1.5 rounded-xl text-sm font-bold ${statusInfo.color} shadow-sm`}>
+                    {statusInfo.text}
+                  </span>
                 </div>
-              ))}
-              
-              <div className="flex justify-between items-center pt-4 mt-4 border-t font-bold text-lg">
-                <span>Total Pesanan</span>
-                <span className="text-[var(--green-nature)]">Rp{order.total_price.toLocaleString('id-ID')}</span>
+              </div>
+              <div className="text-left md:text-right">
+                <p className="text-xs font-bold text-slate-400 uppercase tracking-widest mb-1">Tanggal Pesanan</p>
+                <p className="font-semibold text-slate-700">{new Date(order.created_at || Date.now()).toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' })}</p>
               </div>
             </div>
-          </div>
 
-          <div className="card p-6">
-            <h2 className="text-lg font-bold flex items-center gap-2 mb-4">
-              <MapPin className="w-5 h-5 text-gray-400" /> Informasi Pelanggan
-            </h2>
-            <div className="bg-gray-50 p-4 rounded-lg">
-              <p className="font-semibold text-gray-900 mb-1">{order.customer?.full_name}</p>
-              <p className="text-sm text-gray-600 whitespace-pre-wrap">{order.delivery_address || 'Pelanggan akan mengambil di tempat (Ambil Sendiri)'}</p>
+            <div className="py-8">
+              <h3 className="text-sm font-bold text-slate-800 mb-6 uppercase tracking-wider">Rincian Pembelian</h3>
+              <div className="space-y-4">
+                {order.items?.map((item, idx) => (
+                  <div key={idx} className="flex justify-between items-center py-4 border-b border-slate-50 last:border-0 group">
+                    <div className="flex-1">
+                      <p className="font-bold text-slate-800 text-lg group-hover:text-[var(--green-nature)] transition-colors">{item.product_name}</p>
+                      <p className="text-sm font-medium text-slate-500 mt-1">{item.quantity} {item.unit} × Rp{item.unit_price.toLocaleString('id-ID')}</p>
+                    </div>
+                    <div className="font-black text-slate-800 text-lg">
+                      Rp{(item.quantity * item.unit_price).toLocaleString('id-ID')}
+                    </div>
+                  </div>
+                ))}
+              </div>
+              
+              <div className="flex justify-between items-end pt-8 mt-4 border-t-2 border-slate-100">
+                <span className="text-sm font-bold text-slate-500 uppercase tracking-wider">Total Tagihan</span>
+                <span className="text-3xl font-black text-[var(--green-nature)]">Rp{order.total_price.toLocaleString('id-ID')}</span>
+              </div>
             </div>
           </div>
         </div>
 
-        <div className="space-y-6">
+        <div className="lg:col-span-4 space-y-6">
+          {/* Customer Info */}
+          <div className="bg-white rounded-3xl p-6 md:p-8 border border-slate-100 shadow-[0_8px_30px_rgb(0,0,0,0.04)]">
+            <h2 className="text-sm font-bold text-slate-800 uppercase tracking-wider flex items-center gap-2 mb-6">
+              <MapPin className="w-4 h-4 text-emerald-500" /> Pengiriman
+            </h2>
+            <div className="bg-slate-50 p-5 rounded-2xl border border-slate-100">
+              <p className="font-bold text-slate-800 mb-2">{order.customer?.full_name}</p>
+              <p className="text-sm font-medium text-slate-600 leading-relaxed whitespace-pre-wrap">{order.delivery_address || 'Pelanggan akan mengambil di tempat (Ambil Sendiri)'}</p>
+            </div>
+          </div>
+
           {/* Action Card based on Status */}
-          <div className="card p-6">
-            <h3 className="text-lg font-bold mb-4">Tindakan</h3>
+          <div className="bg-white rounded-3xl p-6 md:p-8 border border-slate-100 shadow-[0_8px_30px_rgb(0,0,0,0.04)]">
+            <h3 className="text-sm font-bold text-slate-800 uppercase tracking-wider mb-6">Tindakan</h3>
             
             {order.status === 'pending' || order.status === 'processing' ? (
               <div className="text-center">
-                <p className="text-sm text-gray-600 mb-4">
+                <p className="text-sm font-medium text-slate-600 mb-6 leading-relaxed">
                   Pastikan semua produk telah dikemas dengan baik sebelum menandai pesanan sebagai siap dikirim.
                 </p>
                 <button 
                   onClick={handleShipOrder}
                   disabled={isProcessing}
-                  className="btn btn-primary btn-full flex items-center justify-center gap-2"
+                  className="w-full py-4 bg-[var(--green-nature)] hover:bg-[#11733a] text-white font-bold rounded-2xl shadow-lg shadow-green-900/20 transition-all active:scale-95 flex items-center justify-center gap-3 text-lg"
                 >
-                  {isProcessing ? <Loader2 className="w-5 h-5 animate-spin" /> : <PackageCheck className="w-5 h-5" />}
-                  Tandai Siap Dikirim
+                  {isProcessing ? <Loader2 className="w-5 h-5 animate-spin" /> : <PackageCheck className="w-6 h-6" />}
+                  Tandai Siap
                 </button>
               </div>
             ) : order.status === 'shipped' ? (
               <div className="text-center">
-                <div className="bg-green-50 text-green-800 p-3 rounded-lg mb-4 text-sm font-semibold flex items-center justify-center gap-2">
-                  <PackageCheck className="w-5 h-5" /> Pesanan Siap
+                <div className="bg-emerald-50 text-emerald-700 p-4 rounded-2xl mb-6 text-sm font-bold flex items-center justify-center gap-2 shadow-inner">
+                  <PackageCheck className="w-5 h-5" /> Pesanan Siap Diambil
                 </div>
-                <p className="text-sm text-gray-600 mb-4">
+                <p className="text-sm font-medium text-slate-600 mb-6 leading-relaxed">
                   Tunjukkan QR Code ini kepada pelanggan atau kurir saat mereka mengambil pesanan.
                 </p>
-                <div className="p-4 bg-white border border-gray-200 rounded-xl inline-block mx-auto mb-2">
+                <div className="p-4 bg-white border-2 border-slate-100 rounded-3xl shadow-sm inline-block mx-auto mb-4 hover:border-emerald-200 transition-colors">
                   <img 
-                    src={`https://api.qrserver.com/v1/create-qr-code/?size=150x150&data=${order.delivery_barcode || order.id}`} 
+                    src={`https://api.qrserver.com/v1/create-qr-code/?size=180x180&data=${order.delivery_barcode || order.id}`} 
                     alt="Delivery QR Code"
-                    className="w-32 h-32"
+                    className="w-40 h-40"
                   />
                 </div>
-                <p className="text-xs text-gray-400 font-mono">{order.delivery_barcode}</p>
+                <p className="text-sm font-mono font-bold text-slate-500 bg-slate-50 px-3 py-1.5 rounded-lg inline-block">{order.delivery_barcode}</p>
               </div>
             ) : (
-              <div className="text-center text-gray-500">
-                Pesanan ini telah selesai. Tidak ada tindakan lebih lanjut.
+              <div className="text-center">
+                <div className="bg-slate-50 text-slate-500 p-6 rounded-2xl font-semibold border border-slate-100">
+                  Pesanan ini telah selesai.
+                </div>
               </div>
             )}
+            
+            {/* Print Button Utility */}
+            <div className="mt-6 pt-6 border-t border-slate-100">
+              <button onClick={() => window.print()} className="w-full py-3.5 bg-slate-50 hover:bg-slate-100 text-slate-700 font-bold rounded-2xl transition-all border border-slate-200 flex items-center justify-center gap-2 hover:shadow-sm">
+                Cetak Invoice
+              </button>
+            </div>
           </div>
         </div>
       </div>

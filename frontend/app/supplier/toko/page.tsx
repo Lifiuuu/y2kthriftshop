@@ -1,6 +1,6 @@
 'use client'
 
-import { Store as StoreIcon, MapPin, Loader2, Info, UploadCloud, Trash2, Plus, Search } from 'lucide-react'
+import { Store as StoreIcon, MapPin, Loader2, Info, UploadCloud, Trash2, Plus, Search, ShieldCheck } from 'lucide-react'
 import dynamic from 'next/dynamic'
 import { useSupplierToko } from './useSupplierToko'
 import { useEffect, useState } from 'react'
@@ -15,14 +15,17 @@ const MapPicker = dynamic(() => import('@/components/MapPicker'), {
 // ── Styles ────────────────────────────────────────────────────────────────────
 
 const styles = {
-  verifiedBanner: 'mb-6 p-4 rounded-xl border bg-green-50 border-green-200 text-green-800 flex items-start gap-3',
-  pendingBanner: 'mb-6 p-4 rounded-xl border bg-amber-50 border-amber-200 text-amber-800 flex items-start gap-3',
-  uploadDropZone: 'relative border-2 border-dashed border-blue-300 rounded-xl p-8 text-center hover:bg-white transition-colors bg-blue-50/50',
-  paymentSection: 'card p-6 md:p-8',
-  timeSlotRow: 'flex gap-2 items-center',
-  stickyBar: 'sticky bottom-0 bg-white p-4 border-t shadow-[0_-4px_10px_rgba(0,0,0,0.05)] flex justify-end gap-4 rounded-xl z-20',
-  fileInput: 'file:mr-4 file:py-2 file:px-4 file:rounded-full file:border-0 file:text-sm file:font-semibold file:bg-[var(--green-nature)] file:text-white hover:file:bg-emerald-600 cursor-pointer',
-  removeSlotBtn: 'p-3 text-red-500 hover:bg-red-50 rounded-lg transition-colors border border-transparent hover:border-red-100',
+  verifiedBanner: 'mb-6 p-5 rounded-3xl border bg-gradient-to-br from-emerald-50 to-teal-50 border-emerald-100 text-emerald-900 flex items-start gap-4 shadow-sm',
+  pendingBanner: 'mb-6 p-5 rounded-3xl border bg-gradient-to-br from-amber-50 to-orange-50 border-amber-100 text-amber-900 flex items-start gap-4 shadow-sm',
+  uploadDropZone: 'relative border-2 border-dashed border-emerald-200 rounded-3xl p-10 text-center hover:bg-emerald-50/50 hover:border-emerald-400 transition-all duration-300 bg-slate-50/50 group overflow-hidden',
+  paymentSection: 'bg-white rounded-3xl p-6 md:p-8 shadow-[0_8px_30px_rgb(0,0,0,0.04)] border border-slate-100',
+  cardSection: 'bg-white rounded-3xl p-6 md:p-8 shadow-[0_8px_30px_rgb(0,0,0,0.04)] border border-slate-100',
+  timeSlotRow: 'flex gap-3 items-center',
+  stickyBar: 'sticky bottom-0 bg-white/80 backdrop-blur-md p-5 border-t border-slate-100 shadow-[0_-10px_30px_rgba(0,0,0,0.05)] flex justify-end gap-4 rounded-t-3xl z-20',
+  fileInput: 'file:mr-4 file:py-2.5 file:px-5 file:rounded-2xl file:border-0 file:text-sm file:font-semibold file:bg-[var(--green-nature)] file:text-white hover:file:bg-[#11733a] cursor-pointer transition-colors',
+  removeSlotBtn: 'p-3 text-red-400 hover:text-red-600 hover:bg-red-50 rounded-xl transition-all duration-300 ring-1 ring-transparent hover:ring-red-100',
+  inputCapsule: 'w-full min-h-[48px] px-4 py-3 rounded-2xl bg-slate-50 border border-slate-200 text-slate-800 placeholder:text-slate-400 focus:bg-white focus:border-emerald-500 focus:ring-4 focus:ring-emerald-500/10 transition-all outline-none',
+  inputLabel: 'block mb-2 text-sm font-semibold text-slate-700',
 }
 
 // ── Page ──────────────────────────────────────────────────────────────────────
@@ -204,56 +207,58 @@ export default function SupplierStorePage() {
       <form onSubmit={handleSubmit(handleSaveStore, handleInvalidSubmit)} className="space-y-6">
 
         {/* 1. Basic Info */}
-        <div className="card p-6 md:p-8">
-          <h2 className="text-lg font-bold mb-4 border-b pb-2 text-gray-800">1. Informasi Dasar</h2>
+        <div className={styles.cardSection}>
+          <h2 className="text-lg font-bold mb-6 text-slate-800">1. Informasi Dasar</h2>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-            <div className="md:col-span-2">
-              <label className="input-label">Nama Toko / Usaha</label>
-              <input type="text" className={`input ${errors.store_name ? 'error' : ''}`} placeholder="Misal: Sayur Segar Pak Budi" {...register('store_name')} />
+            <div className="md:col-span-1">
+              <label className={styles.inputLabel}>Nama Toko / Usaha</label>
+              <input type="text" className={`${styles.inputCapsule} ${errors.store_name ? 'border-red-500 ring-red-500/10' : ''}`} placeholder="Misal: Sayur Segar Pak Budi" {...register('store_name')} />
               {errors.store_name && <p className="input-error">{errors.store_name.message}</p>}
             </div>
-            <div className="md:col-span-2">
-              <label className="input-label">Deskripsi Usaha</label>
-              <textarea className="input min-h-[100px]" placeholder="Ceritakan tentang hasil tani/ternak Anda..." {...register('description')} />
+            <div className="md:col-span-1">
+              <label className={styles.inputLabel}>Deskripsi Usaha</label>
+              <textarea className={`${styles.inputCapsule} min-h-[120px]`} placeholder="Ceritakan tentang hasil tani/ternak Anda..." {...register('description')} />
             </div>
           </div>
         </div>
 
         {/* 2. Business Verification */}
-        <div className="card p-6 md:p-8 bg-blue-50/30 border border-blue-100">
-          <h2 className="text-lg font-bold mb-4 border-b pb-2 text-blue-900">2. Verifikasi Lahan / Usaha</h2>
+        <div className="bg-gradient-to-br from-emerald-50/50 to-teal-50/50 rounded-3xl p-6 md:p-8 border border-emerald-100 shadow-[0_8px_30px_rgba(16,185,129,0.03)]">
+          <h2 className="text-lg font-bold mb-6 text-emerald-900 flex items-center gap-2"><ShieldCheck className="w-5 h-5"/> 2. Verifikasi Lahan / Usaha</h2>
           <div>
-            <label className="input-label">Foto Bukti Lahan / Usaha</label>
-            <p className="text-sm text-gray-500 mb-3">Unggah foto lahan tani atau area usaha Anda untuk mempercepat proses verifikasi.</p>
+            <label className={styles.inputLabel}>Foto Bukti Lahan / Usaha</label>
+            <p className="text-sm text-slate-500 mb-4">Unggah foto lahan tani atau area usaha Anda untuk mempercepat proses verifikasi.</p>
             <div className={styles.uploadDropZone}>
-              <input type="file" accept="image/*" onChange={(e) => setProofOfLandImage(e.target.files?.[0] || null)} className="absolute inset-0 w-full h-full opacity-0 cursor-pointer" />
-              <div className="flex flex-col items-center justify-center space-y-2 pointer-events-none">
-                <UploadCloud className="w-10 h-10 text-blue-400" />
-                <span className="text-sm font-semibold text-blue-800">{proofOfLandImage ? proofOfLandImage.name : 'Klik atau seret gambar ke sini'}</span>
-                <span className="text-xs text-blue-600">Maks. 5MB (JPG, PNG)</span>
+              <input type="file" accept="image/*" onChange={(e) => setProofOfLandImage(e.target.files?.[0] || null)} className="absolute inset-0 w-full h-full opacity-0 cursor-pointer z-10" />
+              <div className="flex flex-col items-center justify-center space-y-3 pointer-events-none relative z-0">
+                <div className="p-4 bg-emerald-100 text-emerald-600 rounded-full group-hover:scale-110 transition-transform duration-300">
+                  <UploadCloud className="w-8 h-8" />
+                </div>
+                <span className="text-sm font-semibold text-emerald-800">{proofOfLandImage ? proofOfLandImage.name : 'Klik atau seret gambar ke sini'}</span>
+                <span className="text-xs text-emerald-600/70">Maks. 5MB (JPG, PNG)</span>
               </div>
             </div>
           </div>
         </div>
 
         {/* 3. Smart Location */}
-        <div className="card p-6 md:p-8">
-          <h2 className="text-lg font-bold mb-4 border-b pb-2 text-gray-800">3. Lokasi Cerdas</h2>
+        <div className={styles.cardSection}>
+          <h2 className="text-lg font-bold mb-6 text-slate-800">3. Lokasi Cerdas</h2>
           <div className="space-y-6">
             <div>
-              <label className="input-label">Cari Lokasi di Peta</label>
+              <label className={styles.inputLabel}>Cari Lokasi di Peta</label>
               <div className="flex gap-2">
-                <input type="text" className="input flex-1" placeholder="Ketik nama jalan atau daerah..."
+                <input type="text" className={styles.inputCapsule} placeholder="Ketik nama jalan atau daerah..."
                   value={searchQuery} onChange={(e) => setSearchQuery(e.target.value)}
                   onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); handleSearchLocation() } }} />
-                <button type="button" onClick={handleSearchLocation} className="btn btn-primary" disabled={isSearching}>
+                <button type="button" onClick={handleSearchLocation} className="btn btn-primary rounded-2xl" disabled={isSearching}>
                   {isSearching ? <Loader2 className="w-5 h-5 animate-spin" /> : <Search className="w-5 h-5" />}
                 </button>
               </div>
               {searchResults.length > 0 && (
-                <div className="mt-2 border rounded-lg max-h-60 overflow-y-auto bg-white shadow-lg relative z-10">
+                <div className="mt-2 border border-slate-100 rounded-2xl max-h-60 overflow-y-auto bg-white shadow-xl relative z-10">
                   {searchResults.map((res, idx) => (
-                    <div key={idx} className="p-3 hover:bg-gray-50 border-b last:border-b-0 cursor-pointer text-sm text-gray-700"
+                    <div key={idx} className="p-4 hover:bg-slate-50 border-b border-slate-50 last:border-b-0 cursor-pointer text-sm text-slate-700 transition-colors"
                       onClick={() => handleSelectSearchResult(res)}>{res.display_name}</div>
                   ))}
                 </div>
@@ -261,26 +266,28 @@ export default function SupplierStorePage() {
             </div>
 
             <div>
-              <div className="flex items-center justify-between mb-3">
-                <label className="input-label flex items-center gap-2 mb-0">
-                  <MapPin className="w-4 h-4 text-gray-500" /> Titik Koordinat Peta
+              <div className="flex flex-col md:flex-row md:items-center justify-between gap-3 mb-4">
+                <label className="text-sm font-semibold text-slate-700 flex items-center gap-2 mb-0">
+                  <MapPin className="w-4 h-4 text-emerald-500" /> Titik Koordinat Peta
                 </label>
-                <button type="button" onClick={handleGetCurrentLocation} className="btn btn-outline text-sm py-1.5 px-3 flex items-center gap-2">
+                <button type="button" onClick={handleGetCurrentLocation} className="px-4 py-2 bg-emerald-50 text-emerald-700 hover:bg-emerald-100 rounded-xl text-sm font-medium transition-colors flex items-center gap-2 border border-emerald-200">
                   <MapPin className="w-4 h-4" /> Gunakan Lokasi Saat Ini
                 </button>
               </div>
-              <p className="text-sm text-gray-500 mb-3">Pilih lokasi di peta atau gunakan fitur pencarian di atas untuk mendapatkan titik akurat.</p>
-              <MapPicker lat={lat} lng={lng} onChange={(newLat, newLng) => {
-                setValue('location_lat', newLat, { shouldDirty: true })
-                setValue('location_long', newLng, { shouldDirty: true })
-              }} />
+              <p className="text-sm text-slate-500 mb-4">Pilih lokasi di peta atau gunakan fitur pencarian di atas untuk mendapatkan titik akurat.</p>
+              <div className="rounded-2xl overflow-hidden shadow-sm border border-slate-200">
+                <MapPicker lat={lat} lng={lng} onChange={(newLat, newLng) => {
+                  setValue('location_lat', newLat, { shouldDirty: true })
+                  setValue('location_long', newLng, { shouldDirty: true })
+                }} />
+              </div>
               {(errors.location_lat || errors.location_long) && <p className="input-error mt-2">Anda wajib memindahkan pin peta ke lokasi toko Anda.</p>}
             </div>
 
             <div>
-              <label className="input-label">Alamat Lengkap</label>
-              <textarea className={`input min-h-[80px] ${errors.address ? 'error' : ''}`} placeholder="Jl. Raya Desa No. 123, Kecamatan, Kabupaten..." {...register('address')} />
-              <p className="text-xs text-gray-500 mt-1">Alamat ini akan terisi otomatis saat Anda menggunakan Pencarian Peta atau Lokasi Saat Ini.</p>
+              <label className={styles.inputLabel}>Alamat Lengkap</label>
+              <textarea className={`${styles.inputCapsule} min-h-[100px] ${errors.address ? 'border-red-500 ring-red-500/10' : ''}`} placeholder="Jl. Raya Desa No. 123, Kecamatan, Kabupaten..." {...register('address')} />
+              <p className="text-xs text-slate-500 mt-2">Alamat ini akan terisi otomatis saat Anda menggunakan Pencarian Peta atau Lokasi Saat Ini.</p>
               {errors.address && <p className="input-error">{errors.address.message}</p>}
             </div>
           </div>
@@ -288,58 +295,65 @@ export default function SupplierStorePage() {
 
         {/* 4. Payment */}
         <div className={styles.paymentSection}>
-          <h2 className="text-lg font-bold mb-4 border-b pb-2 text-gray-800">4. Pengaturan Pembayaran</h2>
+          <h2 className="text-lg font-bold mb-6 text-slate-800">4. Pengaturan Pembayaran</h2>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
             <div>
-              <label className="input-label">Nama Bank</label>
-              <input type="text" className="input" placeholder="BCA / Mandiri / BRI" value={bankName} onChange={(e) => setBankName(e.target.value)} />
+              <label className={styles.inputLabel}>Nama Bank</label>
+              <input type="text" className={styles.inputCapsule} placeholder="BCA / Mandiri / BRI" value={bankName} onChange={(e) => setBankName(e.target.value)} />
             </div>
             <div>
-              <label className="input-label">Nomor Rekening</label>
-              <input type="text" className="input" placeholder="1234567890" value={accountNumber} onChange={(e) => setAccountNumber(e.target.value)} />
+              <label className={styles.inputLabel}>Nomor Rekening</label>
+              <input type="text" className={styles.inputCapsule} placeholder="1234567890" value={accountNumber} onChange={(e) => setAccountNumber(e.target.value)} />
             </div>
             <div className="md:col-span-2">
-              <label className="input-label">Nama Pemilik Rekening</label>
-              <input type="text" className="input" placeholder="Sesuai buku tabungan" value={accountOwner} onChange={(e) => setAccountOwner(e.target.value)} />
+              <label className={styles.inputLabel}>Nama Pemilik Rekening</label>
+              <input type="text" className={styles.inputCapsule} placeholder="Sesuai buku tabungan" value={accountOwner} onChange={(e) => setAccountOwner(e.target.value)} />
             </div>
-            <div className="md:col-span-2 mt-2 border-t pt-4">
-              <label className="input-label">Upload Barcode QRIS (Opsional)</label>
-              <p className="text-sm text-gray-500 mb-3">Jika Anda memiliki toko fisik, pelanggan dapat membayar via QRIS.</p>
-              <div className="flex items-center gap-4">
-                <input type="file" accept="image/*" onChange={(e) => setQrisImage(e.target.files?.[0] || null)} className={styles.fileInput} />
-                {qrisImage && <span className="text-sm font-semibold text-gray-800">{qrisImage.name}</span>}
+            
+            <div className="md:col-span-2 mt-4 border-t border-slate-100 pt-6">
+              <label className={styles.inputLabel}>Upload Barcode QRIS (Opsional)</label>
+              <p className="text-sm text-slate-500 mb-4">Jika Anda memiliki toko fisik, pelanggan dapat membayar via QRIS.</p>
+              <div className={styles.uploadDropZone}>
+                <input type="file" accept="image/*" onChange={(e) => setQrisImage(e.target.files?.[0] || null)} className="absolute inset-0 w-full h-full opacity-0 cursor-pointer z-10" />
+                <div className="flex flex-col items-center justify-center space-y-3 pointer-events-none relative z-0">
+                  <div className="p-4 bg-emerald-100 text-emerald-600 rounded-full group-hover:scale-110 transition-transform duration-300">
+                    <UploadCloud className="w-8 h-8" />
+                  </div>
+                  <span className="text-sm font-semibold text-emerald-800">{qrisImage ? qrisImage.name : 'Klik atau seret gambar QRIS ke sini'}</span>
+                  <span className="text-xs text-emerald-600/70">Maks. 5MB (JPG, PNG)</span>
+                </div>
               </div>
             </div>
           </div>
         </div>
 
         {/* 5. Logistics */}
-        <div className="card p-6 md:p-8">
-          <h2 className="text-lg font-bold mb-4 border-b pb-2 text-gray-800">5. Logistik & Pengiriman</h2>
+        <div className={styles.cardSection}>
+          <h2 className="text-lg font-bold mb-6 text-slate-800">5. Logistik & Pengiriman</h2>
           <div className="space-y-6">
             <div>
-              <label className="input-label">Biaya Ongkir per Kilometer (Rp)</label>
-              <input type="number" className="input max-w-xs font-mono text-lg" placeholder="5000"
+              <label className={styles.inputLabel}>Biaya Ongkir per Kilometer (Rp)</label>
+              <input type="number" className={`${styles.inputCapsule} max-w-xs font-mono text-lg`} placeholder="5000"
                 value={deliveryFeePerKm} onChange={(e) => setDeliveryFeePerKm(e.target.value)} min="0" />
-              <p className="text-xs text-gray-500 mt-1">Masukkan angka 0 jika Anda memberikan gratis ongkir.</p>
+              <p className="text-xs text-slate-500 mt-2">Masukkan angka 0 jika Anda memberikan gratis ongkir.</p>
             </div>
             <div>
-              <div className="flex items-center justify-between mb-2 border-b pb-2">
-                <label className="input-label mb-0">Jam Pengiriman Tersedia</label>
-                <button type="button" onClick={handleAddSlot} className="btn btn-outline text-sm py-1.5 px-3 flex items-center gap-2">
+              <div className="flex items-center justify-between mb-4 border-b border-slate-100 pb-4">
+                <label className={`${styles.inputLabel} mb-0`}>Jam Pengiriman Tersedia</label>
+                <button type="button" onClick={handleAddSlot} className="px-4 py-2 bg-slate-100 text-slate-700 hover:bg-slate-200 rounded-xl text-sm font-medium transition-colors flex items-center gap-2">
                   <Plus className="w-4 h-4" /> Tambah Jam
                 </button>
               </div>
-              <p className="text-sm text-gray-500 mb-4">Tambahkan rentang waktu kapan Anda siap memproses dan mengirimkan pesanan.</p>
-              <div className="space-y-3">
+              <p className="text-sm text-slate-500 mb-4">Tambahkan rentang waktu kapan Anda siap memproses dan mengirimkan pesanan.</p>
+              <div className="space-y-4">
                 {(Array.isArray(deliveryTimeSlots) ? deliveryTimeSlots : ['']).map((slot, idx) => {
                   const [start = '', end = ''] = slot.includes(' - ') ? slot.split(' - ') : ['', '']
                   return (
                     <div key={idx} className={styles.timeSlotRow}>
-                      <input type="time" className="input w-32 font-medium text-center" value={start}
+                      <input type="time" className={`${styles.inputCapsule} w-32 font-medium text-center`} value={start}
                         onChange={(e) => handleSlotChange(idx, `${e.target.value} - ${end}`)} />
-                      <span className="text-gray-500 font-bold">s/d</span>
-                      <input type="time" className="input w-32 font-medium text-center" value={end}
+                      <span className="text-slate-400 font-bold">s/d</span>
+                      <input type="time" className={`${styles.inputCapsule} w-32 font-medium text-center`} value={end}
                         onChange={(e) => handleSlotChange(idx, `${start} - ${e.target.value}`)} />
                       <button type="button" onClick={() => handleRemoveSlot(idx)} className={styles.removeSlotBtn}>
                         <Trash2 className="w-5 h-5" />

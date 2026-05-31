@@ -6,16 +6,16 @@ import { useSupplierProduk } from './useSupplierProduk'
 // ── Styles ────────────────────────────────────────────────────────────────────
 
 const styles = {
-  unverifiedBanner: 'empty-state bg-white rounded-xl border border-amber-200',
-  productCard: 'product-card flex flex-col',
-  imageWrapper: 'relative pb-[75%] bg-gray-100 overflow-hidden',
-  productImg: 'absolute inset-0 w-full h-full object-cover',
-  imageFallback: 'absolute inset-0 flex items-center justify-center text-gray-400',
-  uploadZone: 'mt-2 flex justify-center rounded-xl border border-dashed border-gray-300 px-6 py-8',
-  uploadLabel: 'relative cursor-pointer rounded-md bg-white font-semibold text-[var(--green-nature)] focus-within:outline-none focus-within:ring-2 focus-within:ring-[var(--green-nature)] hover:text-[var(--green-mid)]',
-  deleteIconWrap: 'w-12 h-12 rounded-full bg-red-100 text-red-600 flex items-center justify-center mx-auto mb-4',
-  modalBox: 'modal max-h-[90vh] overflow-y-auto w-full max-w-lg',
-  modalFooter: 'pt-4 border-t mt-6 flex justify-end gap-3',
+  unverifiedBanner: 'empty-state bg-white rounded-3xl border border-amber-200 shadow-sm',
+  productCard: 'group flex flex-col bg-white/70 backdrop-blur-md rounded-3xl overflow-hidden border border-white/40 shadow-[0_4px_20px_rgb(0,0,0,0.03)] hover:shadow-[0_8px_30px_rgb(10,77,38,0.08)] transition-all duration-300 hover:-translate-y-1',
+  imageWrapper: 'relative pb-[75%] bg-slate-100 overflow-hidden',
+  productImg: 'absolute inset-0 w-full h-full object-cover group-hover:scale-105 transition-transform duration-500',
+  imageFallback: 'absolute inset-0 flex items-center justify-center bg-slate-100 skeleton',
+  uploadZone: 'mt-2 flex justify-center rounded-2xl border-2 border-dashed border-emerald-200 px-6 py-8 hover:bg-emerald-50/50 transition-colors bg-slate-50/50',
+  uploadLabel: 'relative cursor-pointer rounded-md bg-transparent font-semibold text-emerald-600 focus-within:outline-none hover:text-emerald-700',
+  deleteIconWrap: 'w-16 h-16 rounded-3xl bg-red-50 text-red-500 flex items-center justify-center mx-auto mb-4',
+  modalBox: 'modal max-h-[90vh] overflow-y-auto w-full max-w-lg bg-white/95 backdrop-blur-xl border border-white/50',
+  modalFooter: 'pt-6 mt-6 flex justify-end gap-3',
 }
 
 // ── Page ──────────────────────────────────────────────────────────────────────
@@ -57,8 +57,8 @@ export default function SupplierProductsPage() {
 
       <div className="card p-4 mb-6">
         <div className="relative max-w-md">
-          <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 w-5 h-5" />
-          <input type="text" placeholder="Cari produk..." className="input pl-10"
+          <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 text-gray-400 w-5 h-5 pointer-events-none" />
+          <input type="text" placeholder="Cari produk..." className="input !pl-11"
             value={search} onChange={(e) => setSearch(e.target.value)} />
         </div>
       </div>
@@ -77,30 +77,34 @@ export default function SupplierProductsPage() {
               <div className={styles.imageWrapper}>
                 {product.image_url
                   ? <img src={product.image_url} alt={product.name} className={styles.productImg} />
-                  : <div className={styles.imageFallback}><ImageIcon className="w-8 h-8 opacity-50" /></div>}
-                <div className="absolute top-2 right-2">
-                  <span className={`badge ${product.is_active ? 'badge-green' : 'badge-gray'}`}>
-                    {product.is_active ? 'Aktif' : 'Habis'}
+                  : <div className={styles.imageFallback}><ImageIcon className="w-8 h-8 opacity-20 text-slate-400 mix-blend-multiply" /></div>}
+                <div className="absolute top-3 right-3">
+                  <span className={`px-3 py-1 rounded-full text-xs font-bold shadow-sm backdrop-blur-md border ${product.is_active ? 'bg-emerald-500/90 text-white border-emerald-400' : 'bg-slate-500/90 text-white border-slate-400'}`}>
+                    {product.is_active ? '● AKTIF' : '● HABIS'}
                   </span>
                 </div>
               </div>
-              <div className="p-4 flex-1 flex flex-col">
-                <span className="text-xs font-semibold text-gray-500 uppercase mb-1">{product.category}</span>
-                <h3 className="font-bold text-gray-900 text-lg leading-tight mb-2 line-clamp-2">{product.name}</h3>
+              <div className="p-5 flex-1 flex flex-col bg-gradient-to-b from-transparent to-white/50">
+                <span className="text-[10px] font-bold text-emerald-600 uppercase tracking-wider mb-1">{product.category}</span>
+                <h3 className="font-bold text-slate-800 text-lg leading-tight mb-2 line-clamp-2">{product.name}</h3>
                 <div className="mt-auto">
-                  <div className="flex justify-between items-end mb-4">
+                  <div className="flex justify-between items-end mb-5">
                     <div>
-                      <p className="text-[var(--amber-sun)] font-bold text-lg">Rp{product.price.toLocaleString('id-ID')}</p>
-                      <p className="text-xs text-gray-500">per {product.unit}</p>
+                      <p className="text-slate-800 font-black text-xl">Rp{product.price.toLocaleString('id-ID')}</p>
+                      <p className="text-xs text-slate-500 font-medium">per {product.unit}</p>
                     </div>
-                    <div className="text-right"><p className="text-sm font-semibold text-gray-700">Sisa: {product.stock}</p></div>
+                    <div className="text-right">
+                      <p className="text-xs text-slate-500 mb-0.5">Sisa Stok</p>
+                      <p className="text-sm font-bold text-slate-700 bg-slate-100 px-2 py-0.5 rounded-lg inline-block">{product.stock}</p>
+                    </div>
                   </div>
-                  <div className="flex gap-2 pt-3 border-t border-gray-100">
-                    <button onClick={() => openModal(product)} className="flex-1 btn btn-ghost btn-sm text-gray-600">
-                      <Edit2 className="w-4 h-4 mr-1" /> Edit
+                  {/* Bottom Button Split Utility Tray */}
+                  <div className="flex gap-2">
+                    <button onClick={() => openModal(product)} className="flex-1 py-2.5 rounded-xl bg-slate-100 hover:bg-emerald-50 text-slate-600 hover:text-emerald-700 font-semibold text-sm transition-colors flex items-center justify-center gap-2">
+                      <Edit2 className="w-4 h-4" /> Edit
                     </button>
-                    <button onClick={() => setDeleteConfirmId(product.id)} className="flex-1 btn btn-ghost btn-sm text-red-500 hover:text-red-600 hover:bg-red-50 border-transparent hover:border-red-200">
-                      <Trash2 className="w-4 h-4 mr-1" /> Hapus
+                    <button onClick={() => setDeleteConfirmId(product.id)} className="flex-1 py-2.5 rounded-xl bg-slate-100 hover:bg-red-50 text-slate-600 hover:text-red-600 font-semibold text-sm transition-colors flex items-center justify-center gap-2">
+                      <Trash2 className="w-4 h-4" /> Hapus
                     </button>
                   </div>
                 </div>

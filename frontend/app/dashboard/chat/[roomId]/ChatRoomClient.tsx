@@ -233,24 +233,29 @@ export function ChatRoomClient({ roomId, currentUserId, backHref = '/dashboard/c
       : 'Ruang Chat')
 
   return (
-    <div className="flex flex-col h-[calc(100vh-80px)] max-h-[780px] bg-white rounded-2xl shadow-sm border border-gray-200 overflow-hidden">
+    <div className="flex flex-col h-full bg-white">
 
       {/* ── 6.1 HEADER ──────────────────────────────────────────────────── */}
-      <header className="flex items-center gap-3 px-4 py-3 bg-[var(--green-nature)] text-white shrink-0">
-        <Link
-          href={backHref}
-          className="p-1.5 rounded-full hover:bg-white/20 transition-colors"
-          aria-label="Kembali ke daftar chat"
-        >
-          <ArrowLeft className="w-5 h-5" />
-        </Link>
-        <div className="flex items-center gap-3">
-          <div className="w-9 h-9 rounded-full bg-white/20 flex items-center justify-center">
-            <MessageCircle className="w-5 h-5" />
-          </div>
-          <div>
-            <p className="font-bold text-sm leading-tight">{storeName}</p>
-            <p className="text-xs text-green-100">Aktif</p>
+      <header className="flex items-center justify-between gap-4 px-6 py-5 bg-white/80 backdrop-blur-2xl border-b border-slate-100 shrink-0 sticky top-0 z-20 shadow-sm">
+        <div className="flex items-center gap-4">
+          <Link
+            href={backHref}
+            className="w-10 h-10 flex items-center justify-center rounded-2xl bg-slate-50 border border-slate-100 hover:bg-emerald-50 text-slate-500 hover:text-emerald-700 transition-colors"
+            aria-label="Kembali ke daftar chat"
+          >
+            <ArrowLeft className="w-5 h-5" />
+          </Link>
+          <div className="flex items-center gap-4">
+            <div className="relative">
+              <div className="w-12 h-12 rounded-2xl bg-gradient-to-br from-emerald-100 to-teal-50 flex items-center justify-center shadow-inner">
+                <span className="font-black text-xl text-emerald-800">{storeName.charAt(0).toUpperCase()}</span>
+              </div>
+              <span className="absolute -top-1 -right-1 w-3.5 h-3.5 rounded-full bg-emerald-500 border-2 border-white"></span>
+            </div>
+            <div>
+              <p className="font-black text-lg text-slate-800 leading-tight tracking-tight">{storeName}</p>
+              <p className="text-xs font-bold text-emerald-600 uppercase tracking-widest mt-0.5">Online</p>
+            </div>
           </div>
         </div>
       </header>
@@ -305,10 +310,10 @@ export function ChatRoomClient({ roomId, currentUserId, backHref = '/dashboard/c
                 className={`flex ${isOwn ? 'justify-end' : 'justify-start'}`}
               >
                 <div
-                  className={`max-w-[75%] px-4 py-2.5 rounded-2xl shadow-sm ${
+                  className={`max-w-[75%] px-5 py-3 rounded-2xl shadow-sm ${
                     isOwn
                       ? // 6.3 — Right bubble (own message)
-                        'bg-[var(--green-nature)] text-white rounded-br-sm'
+                        'bg-gradient-to-br from-emerald-600 to-emerald-500 text-white rounded-br-sm'
                       : // 6.4 — Left bubble (other)
                         'bg-white text-gray-800 border border-gray-100 rounded-bl-sm'
                   }`}
@@ -318,8 +323,8 @@ export function ChatRoomClient({ roomId, currentUserId, backHref = '/dashboard/c
                   </p>
                   {/* 6.5 — Timestamp */}
                   <p
-                    className={`text-[10px] mt-1 ${
-                      isOwn ? 'text-green-100 text-right' : 'text-gray-400'
+                    className={`text-[10px] mt-1.5 font-medium ${
+                      isOwn ? 'text-emerald-100 text-right' : 'text-gray-400'
                     }`}
                   >
                     {formatTime(msg.created_at)}
@@ -334,17 +339,17 @@ export function ChatRoomClient({ roomId, currentUserId, backHref = '/dashboard/c
       </div>
 
       {/* ── 6.1 FOOTER ──────────────────────────────────────────────────── */}
-      <footer className="shrink-0 border-t border-gray-200 bg-white px-4 py-3">
+      <footer className="shrink-0 bg-transparent px-4 py-4 md:px-6 md:py-6">
         {/* 5.5 — Send error */}
         {sendError && (
-          <div className="flex items-center gap-2 text-red-600 text-xs mb-2">
-            <AlertCircle className="w-3.5 h-3.5 shrink-0" />
-            <span>{sendError}</span>
+          <div className="flex items-center gap-2 text-red-600 text-xs mb-3 bg-red-50 p-2 rounded-xl">
+            <AlertCircle className="w-4 h-4 shrink-0" />
+            <span className="font-semibold">{sendError}</span>
           </div>
         )}
 
-        <div className="flex items-end gap-3">
-          {/* 6.2 — Text input */}
+        <div className="flex items-end gap-3 relative max-w-4xl mx-auto">
+          {/* Text input Capsule */}
           <textarea
             ref={inputRef}
             id="chat-input"
@@ -352,29 +357,28 @@ export function ChatRoomClient({ roomId, currentUserId, backHref = '/dashboard/c
             value={inputText}
             onChange={(e) => {
               setInputText(e.target.value)
-              // Auto-resize textarea
               e.target.style.height = 'auto'
-              e.target.style.height = `${Math.min(e.target.scrollHeight, 120)}px`
+              e.target.style.height = `${Math.min(e.target.scrollHeight, 150)}px`
             }}
             onKeyDown={handleKeyDown}
             placeholder="Ketik pesan..."
             disabled={isSending}
-            className="flex-1 resize-none rounded-xl border border-gray-200 bg-gray-50 px-4 py-2.5 text-sm text-gray-800 placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-[var(--green-nature)] focus:border-transparent transition-all disabled:opacity-60 overflow-hidden"
-            style={{ minHeight: '42px', maxHeight: '120px' }}
+            className="flex-1 resize-none rounded-3xl border border-slate-200 bg-white shadow-[0_8px_30px_rgb(0,0,0,0.06)] px-6 py-4 pr-16 text-slate-800 placeholder-slate-400 focus:outline-none focus:ring-4 focus:ring-emerald-500/10 focus:border-emerald-400 transition-all disabled:opacity-60 overflow-hidden font-medium"
+            style={{ minHeight: '56px', maxHeight: '150px' }}
           />
 
-          {/* Send button */}
+          {/* Floating Send button inside capsule */}
           <button
             id="chat-send-btn"
             onClick={sendMessage}
             disabled={isSending || !inputText.trim()}
             aria-label="Kirim pesan"
-            className="flex items-center justify-center w-11 h-11 rounded-xl bg-[var(--green-nature)] text-white hover:opacity-90 active:scale-95 transition-all disabled:opacity-40 disabled:cursor-not-allowed shrink-0"
+            className="absolute right-2 bottom-2 flex items-center justify-center w-10 h-10 rounded-2xl bg-[var(--green-nature)] text-white hover:bg-[#11733a] active:scale-90 transition-all disabled:opacity-0 disabled:scale-75 shadow-lg shadow-green-900/20"
           >
             {isSending ? (
               <Loader2 className="w-5 h-5 animate-spin" />
             ) : (
-              <Send className="w-5 h-5" />
+              <Send className="w-4 h-4 ml-0.5" />
             )}
           </button>
         </div>
