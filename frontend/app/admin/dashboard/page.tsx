@@ -1,17 +1,17 @@
 'use client'
 
-import { Users, Store, CheckCircle, Clock, ShoppingCart, ListOrdered, Loader2 } from 'lucide-react'
+import { Users, Store, CheckCircle, Clock, ShoppingCart, ListOrdered, Loader2, ArrowRight } from 'lucide-react'
 import { useAdminDashboard } from './useAdminDashboard'
 
 // ── Styles ────────────────────────────────────────────────────────────────────
 
 const styles = {
-  statCard: (color: string) => `stat-card bg-white border-l-4 border-${color}-500`,
-  statLabel: 'text-sm font-bold text-gray-500 uppercase',
-  statValue: 'text-3xl font-black text-gray-900',
-  statSub: 'text-xs text-gray-500 mt-2',
-  statusRow: (highlight?: boolean) =>
-    `flex items-center justify-between p-3 ${highlight ? 'bg-green-50 rounded-lg text-green-800' : 'bg-gray-50 rounded-lg'}`,
+  statCard: 'relative bg-white/90 backdrop-blur-xl border border-slate-100 rounded-3xl p-6 overflow-hidden group hover:shadow-[0_8px_30px_rgb(0,0,0,0.06)] hover:-translate-y-1 transition-all duration-300',
+  statLabel: 'text-xs font-bold text-slate-400 uppercase tracking-widest',
+  statValue: 'text-5xl font-black text-slate-800 tracking-tighter mt-4 mb-2',
+  statSub: 'text-sm font-medium text-slate-500',
+  iconWrap: (glowColor: string, bgColor: string, textColor: string) => 
+    `p-3 rounded-2xl transition-all duration-300 group-hover:scale-110 shadow-lg ${bgColor} ${textColor} ${glowColor}`,
 }
 
 // ── Page ──────────────────────────────────────────────────────────────────────
@@ -19,70 +19,105 @@ const styles = {
 export default function AdminDashboardPage() {
   const { data, isLoading } = useAdminDashboard()
 
-  if (isLoading) return <div className="flex justify-center py-12"><Loader2 className="w-8 h-8 animate-spin text-blue-600" /></div>
-  if (!data) return <p className="text-center text-red-500 py-12">Gagal memuat data dashboard.</p>
+  if (isLoading) return <div className="flex justify-center py-20"><Loader2 className="w-10 h-10 animate-spin text-[var(--green-nature)]" /></div>
+  if (!data) return <p className="text-center text-red-500 py-12 font-medium">Gagal memuat data dashboard.</p>
+
+  const totalOrders = Object.values(data.orders_by_status).reduce((acc, curr) => acc + curr, 0) || 1
 
   return (
     <div>
-      <div className="mb-8">
-        <h1 className="text-2xl font-bold text-gray-900">Dashboard Admin</h1>
-        <p className="text-gray-500 mt-1">Ringkasan statistik platform AgriDirect.</p>
+      <div className="mb-10">
+        <h1 className="text-3xl font-black text-slate-900 tracking-tight">Dashboard Admin</h1>
+        <p className="text-slate-500 mt-2 text-lg">Pusat kendali dan analitik platform AgriDirect.</p>
       </div>
 
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
-        <div className={styles.statCard('blue')}>
-          <div className="flex justify-between items-start mb-2">
+      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-12">
+        <div className={styles.statCard}>
+          <div className="flex justify-between items-start">
             <p className={styles.statLabel}>Total Pengguna</p>
-            <Users className="w-5 h-5 text-blue-500" />
+            <div className={styles.iconWrap('shadow-blue-500/20', 'bg-blue-50 group-hover:bg-blue-500', 'text-blue-500 group-hover:text-white')}>
+              <Users className="w-6 h-6" />
+            </div>
           </div>
           <h2 className={styles.statValue}>{data.total_customers + data.total_suppliers}</h2>
-          <p className={styles.statSub}>{data.total_customers} Konsumen • {data.total_suppliers} Pemasok</p>
+          <div className="flex gap-2">
+            <span className="text-xs font-bold text-blue-600 bg-blue-50 px-2 py-1 rounded-md">{data.total_customers} Pembeli</span>
+            <span className="text-xs font-bold text-emerald-600 bg-emerald-50 px-2 py-1 rounded-md">{data.total_suppliers} Pemasok</span>
+          </div>
         </div>
 
-        <div className={styles.statCard('green')}>
-          <div className="flex justify-between items-start mb-2">
+        <div className={styles.statCard}>
+          <div className="flex justify-between items-start">
             <p className={styles.statLabel}>Toko Terverifikasi</p>
-            <CheckCircle className="w-5 h-5 text-green-500" />
+            <div className={styles.iconWrap('shadow-emerald-500/20', 'bg-emerald-50 group-hover:bg-emerald-500', 'text-emerald-500 group-hover:text-white')}>
+              <CheckCircle className="w-6 h-6" />
+            </div>
           </div>
           <h2 className={styles.statValue}>{data.verified_suppliers}</h2>
-          <p className={styles.statSub}>Dari total {data.total_suppliers} toko</p>
+          <p className={styles.statSub}>Toko beroperasi penuh</p>
         </div>
 
-        <div className={styles.statCard('amber')}>
-          <div className="flex justify-between items-start mb-2">
+        <div className={styles.statCard}>
+          <div className="flex justify-between items-start">
             <p className={styles.statLabel}>Antrean Verifikasi</p>
-            <Clock className="w-5 h-5 text-amber-500" />
+            <div className={styles.iconWrap('shadow-amber-500/20', 'bg-amber-50 group-hover:bg-amber-500', 'text-amber-500 group-hover:text-white')}>
+              <Clock className="w-6 h-6" />
+            </div>
           </div>
           <h2 className={styles.statValue}>{data.pending_verification}</h2>
-          <p className="text-xs text-amber-600 mt-2">Butuh tindakan admin</p>
+          <p className="text-sm font-bold text-amber-600 mt-2 flex items-center gap-1">
+            Butuh tindakan admin <ArrowRight className="w-4 h-4" />
+          </p>
         </div>
 
-        <div className={styles.statCard('purple')}>
-          <div className="flex justify-between items-start mb-2">
+        <div className={styles.statCard}>
+          <div className="flex justify-between items-start">
             <p className={styles.statLabel}>Lelang Aktif</p>
-            <ListOrdered className="w-5 h-5 text-purple-500" />
+            <div className={styles.iconWrap('shadow-purple-500/20', 'bg-purple-50 group-hover:bg-purple-500', 'text-purple-500 group-hover:text-white')}>
+              <ListOrdered className="w-6 h-6" />
+            </div>
           </div>
           <h2 className={styles.statValue}>{data.rfqs_open}</h2>
           <p className={styles.statSub}>{data.rfqs_closed} lelang telah selesai</p>
         </div>
       </div>
 
-      <div className="card p-6 bg-white max-w-2xl">
-        <h3 className="text-lg font-bold mb-4 flex items-center gap-2">
-          <ShoppingCart className="w-5 h-5 text-blue-500" /> Status Pesanan (Spot Market)
-        </h3>
-        <div className="space-y-4">
+      <div className="bg-white rounded-3xl p-8 shadow-[0_4px_20px_rgb(0,0,0,0.03)] border border-slate-100 max-w-4xl">
+        <div className="flex items-center gap-3 mb-8">
+          <div className="p-3 bg-[#0A4D26]/10 text-[#0A4D26] rounded-2xl">
+            <ShoppingCart className="w-6 h-6" />
+          </div>
+          <div>
+            <h3 className="text-xl font-bold text-slate-800 tracking-tight">Status Pesanan (Spot Market)</h3>
+            <p className="text-sm font-medium text-slate-500">Pemantauan alur distribusi secara langsung</p>
+          </div>
+        </div>
+        
+        <div className="space-y-6">
           {[
-            { label: 'Menunggu (Pending)', key: 'pending' },
-            { label: 'Diproses Pemasok', key: 'processing' },
-            { label: 'Dalam Pengiriman', key: 'shipped' },
-            { label: 'Selesai (Completed)', key: 'completed', highlight: true },
-          ].map(({ label, key, highlight }) => (
-            <div key={key} className={styles.statusRow(highlight)}>
-              <span className="font-semibold">{label}</span>
-              <span className="font-bold text-lg">{data.orders_by_status[key] || 0}</span>
-            </div>
-          ))}
+            { label: 'Menunggu', key: 'pending', color: 'bg-amber-500', bgWrap: 'bg-amber-50' },
+            { label: 'Diproses Pemasok', key: 'processing', color: 'bg-blue-500', bgWrap: 'bg-blue-50' },
+            { label: 'Dalam Pengiriman', key: 'shipped', color: 'bg-indigo-500', bgWrap: 'bg-indigo-50' },
+            { label: 'Selesai', key: 'completed', color: 'bg-emerald-500', bgWrap: 'bg-emerald-50' },
+          ].map(({ label, key, color, bgWrap }) => {
+            const count = data.orders_by_status[key] || 0
+            const percentage = Math.round((count / totalOrders) * 100)
+            
+            return (
+              <div key={key} className="group cursor-pointer">
+                <div className="flex justify-between items-center mb-2">
+                  <span className="text-sm font-bold text-slate-700">{label}</span>
+                  <span className="text-sm font-black text-slate-900">{count} <span className="text-slate-400 font-medium ml-1">({percentage}%)</span></span>
+                </div>
+                <div className={`w-full h-3 rounded-full overflow-hidden ${bgWrap}`}>
+                  <div 
+                    className={`h-full rounded-full ${color} transition-all duration-1000 ease-out group-hover:brightness-110`}
+                    style={{ width: `${percentage}%` }}
+                  ></div>
+                </div>
+              </div>
+            )
+          })}
         </div>
       </div>
     </div>
