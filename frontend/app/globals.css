@@ -11,6 +11,7 @@
   --amber-sun:    #E67E22;
   --amber-warm:   #f59e0b;
   --amber-light:  #fff8ec;
+  --emerald-soft: #E6F4EA;
   --white:        #ffffff;
   --off-white:    #fafdf8;
   --gray-50:      #f8fafc;
@@ -623,6 +624,22 @@ select.input {
 }
 .animation-delay-4000 {
   animation-delay: 4s;
+}
+
+@keyframes radar-scan {
+  0% { transform: scale(0.8); opacity: 1; }
+  100% { transform: scale(2); opacity: 0; }
+}
+.animate-radar-scan {
+  animation: radar-scan 2s cubic-bezier(0, 0, 0.2, 1) infinite;
+}
+
+@keyframes radar-sweep {
+  0% { transform: rotate(0deg); }
+  100% { transform: rotate(360deg); }
+}
+.animate-radar-sweep {
+  animation: radar-sweep 2s linear infinite;
 }
 
 /* ── Dashboard Specific Utilities ────────────────────────────────────────── */

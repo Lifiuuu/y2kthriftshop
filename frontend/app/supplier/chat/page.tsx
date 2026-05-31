@@ -216,31 +216,37 @@ export default function SupplierChatListPage() {
                 key={room.id}
                 id={`supplier-chat-room-${room.id}`}
                 href={`/supplier/chat/${room.id}`}
-                className="flex items-center gap-4 p-4 bg-white rounded-xl border border-gray-100 shadow-sm hover:shadow-md hover:border-[var(--green-nature)] transition-all group relative"
+                className="flex items-center gap-4 p-4 bg-white rounded-3xl border border-slate-100 shadow-[0_4px_20px_rgb(0,0,0,0.02)] hover:shadow-[0_8px_30px_rgb(10,77,38,0.08)] hover:border-emerald-200 transition-all group relative overflow-hidden"
               >
-                {/* Avatar */}
-                <div className="w-12 h-12 rounded-full bg-[var(--green-mist)] flex items-center justify-center shrink-0 text-[var(--green-deep)] font-bold text-sm">
-                  {initials || <Store className="w-5 h-5" />}
+                {/* Avatar with Presence Dot */}
+                <div className="relative shrink-0">
+                  <div className="w-14 h-14 rounded-2xl bg-gradient-to-br from-emerald-100 to-teal-50 flex items-center justify-center text-emerald-800 font-black text-lg shadow-inner">
+                    {initials || <Store className="w-6 h-6" />}
+                  </div>
+                  <div className={`absolute -top-1 -right-1 w-4 h-4 rounded-full border-2 border-white ${(room.unreadCount ?? 0) > 0 ? 'bg-amber-500 animate-pulse' : 'bg-emerald-500'}`}></div>
                 </div>
 
                 {/* Center: Info */}
-                <div className="flex-1 min-w-0">
-                  <p className="font-bold text-gray-900 truncate">{displayName}</p>
-                  <p className="text-sm text-gray-500 truncate mt-0.5">
+                <div className="flex-1 min-w-0 pr-2">
+                  <div className="flex justify-between items-baseline mb-1">
+                    <p className="font-bold text-slate-800 text-lg truncate">{displayName}</p>
+                    {timeString && (
+                      <span className="text-xs font-bold text-slate-400 shrink-0 ml-2">{timeString}</span>
+                    )}
+                  </div>
+                  <p className="text-sm text-slate-500 truncate font-medium">
                     {room.latestMessage || 'Klik untuk membuka percakapan'}
                   </p>
                 </div>
 
-                {/* Right: Time & Unread */}
+                {/* Right: Unread */}
                 <div className="flex flex-col items-end gap-1 shrink-0">
-                  {timeString && (
-                    <span className="text-xs text-gray-400 font-medium">{timeString}</span>
-                  )}
                   {(room.unreadCount ?? 0) > 0 && (
-                    <span className="bg-green-500 text-white text-xs font-bold rounded-full h-5 min-w-[20px] px-1.5 flex items-center justify-center">
+                    <span className="bg-amber-500 text-white text-xs font-black rounded-full h-6 min-w-[24px] px-2 flex items-center justify-center shadow-md shadow-amber-500/20 mb-1">
                       {room.unreadCount}
                     </span>
                   )}
+                  <ChevronRight className="w-5 h-5 text-slate-300 group-hover:text-emerald-500 transition-colors group-hover:translate-x-1" />
                 </div>
               </Link>
             )

@@ -41,10 +41,10 @@ function SupplierLayoutInner({ children }: { children: React.ReactNode }) {
   ]
 
   return (
-    <div className="min-h-screen bg-gray-50 flex flex-col md:flex-row">
+    <div className="min-h-screen bg-gradient-to-br from-slate-50 via-[var(--emerald-soft)] to-slate-100 flex flex-col md:flex-row relative">
       
       {/* ── Sidebar (Desktop) ──────────────────────────────────────────────── */}
-      <aside className="w-64 bg-white border-r border-gray-200 hidden md:flex flex-col fixed inset-y-0 z-20">
+      <aside className="w-64 bg-white/70 backdrop-blur-2xl border-r border-emerald-900/5 hidden md:flex flex-col fixed inset-y-0 z-20 shadow-[4px_0_24px_rgba(10,77,38,0.02)]">
         <div className="p-6 border-b border-gray-100">
           <Link href="/supplier/dashboard" className="logo">
             Agri<span>Direct</span>
@@ -60,13 +60,16 @@ function SupplierLayoutInner({ children }: { children: React.ReactNode }) {
               <Link 
                 key={link.href} 
                 href={link.href}
-                className={`flex items-center gap-3 px-3 py-2.5 rounded-lg font-medium transition-colors ${
+                className={`group flex items-center gap-3 px-4 py-3 mx-2 rounded-2xl font-medium transition-all duration-300 relative overflow-hidden ${
                   isActive 
-                    ? 'bg-[var(--green-mist)] text-[var(--green-deep)]' 
-                    : 'text-gray-600 hover:bg-gray-50 hover:text-gray-900'
+                    ? 'bg-white/90 backdrop-blur-md text-[var(--green-nature)] shadow-sm border border-white/50' 
+                    : 'text-slate-600 hover:bg-white/40 hover:text-slate-900'
                 }`}
               >
-                <Icon className={`w-5 h-5 ${isActive ? 'text-[var(--green-nature)]' : 'text-gray-400'}`} />
+                {isActive && (
+                  <div className="absolute left-0 top-1/4 bottom-1/4 w-1.5 bg-[var(--green-nature)] rounded-r-full shadow-[0_0_8px_rgba(10,77,38,0.4)]" />
+                )}
+                <Icon className={`w-5 h-5 transition-transform duration-300 group-hover:scale-110 ${isActive ? 'text-[var(--green-nature)]' : 'text-slate-400'}`} />
                 {link.label}
               </Link>
             )
@@ -74,21 +77,24 @@ function SupplierLayoutInner({ children }: { children: React.ReactNode }) {
         </nav>
 
         <div className="p-4 border-t border-gray-100">
-          <div className="flex items-center gap-3 mb-4 px-2">
-            <div className="w-10 h-10 rounded-full bg-[var(--green-pale)] flex items-center justify-center text-[var(--green-nature)] font-bold">
-              {profile?.full_name?.charAt(0).toUpperCase()}
+          <div className="flex items-center justify-between p-3 bg-white/60 backdrop-blur-md rounded-2xl border border-white/50 shadow-sm mx-2">
+            <div className="flex items-center gap-3 overflow-hidden">
+              <div className="w-10 h-10 shrink-0 rounded-full bg-gradient-to-br from-[var(--green-nature)] to-[var(--amber-sun)] shadow-inner flex items-center justify-center text-white font-bold">
+                {profile?.full_name?.charAt(0).toUpperCase()}
+              </div>
+              <div className="overflow-hidden">
+                <p className="text-sm font-bold text-slate-800 truncate">{profile?.full_name}</p>
+                <p className="text-xs text-slate-500 truncate">{profile?.email}</p>
+              </div>
             </div>
-            <div className="overflow-hidden">
-              <p className="text-sm font-bold text-gray-900 truncate">{profile?.full_name}</p>
-              <p className="text-xs text-gray-500 truncate">{profile?.email}</p>
-            </div>
+            <button 
+              onClick={signOut}
+              className="p-2 text-slate-400 hover:text-red-500 hover:bg-red-50 rounded-xl transition-all duration-300 ring-1 ring-transparent hover:ring-red-100 flex-shrink-0"
+              title="Keluar"
+            >
+              <LogOut className="w-4 h-4" />
+            </button>
           </div>
-          <button 
-            onClick={signOut}
-            className="flex items-center gap-2 w-full px-3 py-2 text-sm font-medium text-red-600 hover:bg-red-50 rounded-lg transition-colors"
-          >
-            <LogOut className="w-4 h-4" /> Keluar
-          </button>
         </div>
       </aside>
 
