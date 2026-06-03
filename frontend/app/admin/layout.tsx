@@ -25,6 +25,10 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
   const navLinks = [
     { href: '/admin/dashboard', label: 'Dashboard', icon: LayoutDashboard },
     { href: '/admin/verifikasi', label: 'Verifikasi Toko', icon: Store },
+    { href: '/admin/users', label: 'Manajemen Pengguna', icon: Users },
+    { href: '/admin/b2b-registrasi', label: 'Registrasi B2B', icon: Store },
+    { href: '/admin/master-data', label: 'Master Data', icon: Store },
+    { href: '/admin/ledger', label: 'Laporan Transaksi', icon: Store },
   ]
 
   return (

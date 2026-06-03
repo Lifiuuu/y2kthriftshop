@@ -1,20 +1,26 @@
 'use client'
 
 import { useState, useEffect } from 'react'
-import { api, Store } from '@/lib/api'
+import { api, Store, SalesSummaryResponse } from '@/lib/api'
 import { useAuth } from '@/contexts/AuthContext'
 
 export function useSupplierDashboard() {
   const { profile } = useAuth()
   const [store, setStore] = useState<Store | null>(null)
+  const [salesData, setSalesData] = useState<SalesSummaryResponse | null>(null)
   const [isLoading, setIsLoading] = useState(true)
 
   useEffect(() => {
-    api.stores.my()
-      .then(res => setStore(res.store))
-      .catch(() => {})
-      .finally(() => setIsLoading(false))
+    Promise.all([
+      api.stores.my().catch(() => ({ store: null })),
+      api.supplier.salesSummary(6).catch(() => null)
+    ])
+    .then(([storeRes, salesRes]) => {
+      setStore(storeRes.store)
+      setSalesData(salesRes)
+    })
+    .finally(() => setIsLoading(false))
   }, [])
 
-  return { profile, store, isLoading }
+  return { profile, store, salesData, isLoading }
 }

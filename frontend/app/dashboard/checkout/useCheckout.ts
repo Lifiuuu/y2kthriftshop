@@ -5,6 +5,21 @@ import { useRouter, useSearchParams } from 'next/navigation'
 import { useCart } from '@/contexts/CartContext'
 import { api, Store } from '@/lib/api'
 import { supabase } from '@/lib/supabase'
+import { useAuth } from '@/contexts/AuthContext'
+
+// ── Types ─────────────────────────────────────────────────────────────────────
+
+export interface UserAddress {
+  id: string
+  user_id: string
+  label: string
+  full_address: string
+  latitude: number
+  longitude: number
+  is_default: boolean
+}
+
+// ── Utilities ─────────────────────────────────────────────────────────────────
 
 function calculateHaversine(lat1: number, lon1: number, lat2: number, lon2: number) {
   const R = 6371
@@ -17,11 +32,27 @@ function calculateHaversine(lat1: number, lon1: number, lat2: number, lon2: numb
   return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a))
 }
 
+async function reverseGeocode(lat: number, lng: number): Promise<string> {
+  try {
+    const res = await fetch(
+      `https://nominatim.openstreetmap.org/reverse?lat=${lat}&lon=${lng}&format=json`,
+      { headers: { 'Accept-Language': 'id' } }
+    )
+    const data = await res.json()
+    return data.display_name || ''
+  } catch {
+    return ''
+  }
+}
+
+// ── Hook ──────────────────────────────────────────────────────────────────────
+
 export function useCheckout() {
   const router = useRouter()
   const searchParams = useSearchParams()
   const selectedParam = searchParams.get('selected')
   const { items, removePurchasedItems } = useCart()
+  const { session } = useAuth()
 
   const selectedIds = selectedParam ? selectedParam.split(',') : []
   const checkoutItems = items.filter(i => {
@@ -29,6 +60,7 @@ export function useCheckout() {
     return selectedIds.includes(pId)
   })
 
+  // ── Checkout core state ───────────────────────────────────────────────────
   const [storeDistances, setStoreDistances] = useState<Record<string, number>>({})
   const [storesCache, setStoresCache] = useState<Record<string, Store>>({})
   const [userLoc, setUserLoc] = useState<{ lat: number; lng: number } | null>(null)
@@ -40,6 +72,20 @@ export function useCheckout() {
   const [isSubmitting, setIsSubmitting] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
+  // ── Address modal state ───────────────────────────────────────────────────
+  const [isAddressModalOpen, setIsAddressModalOpen] = useState(false)
+  const [addressModalTab, setAddressModalTab] = useState<'list' | 'add'>('list')
+  const [allAddresses, setAllAddresses] = useState<UserAddress[]>([])
+  const [selectedAddress, setSelectedAddress] = useState<UserAddress | null>(null)
+  const [newLabel, setNewLabel] = useState('')
+  const [newFullAddress, setNewFullAddress] = useState('')
+  const [newLat, setNewLat] = useState(0)
+  const [newLng, setNewLng] = useState(0)
+  const [isGeoLoading, setIsGeoLoading] = useState(false)
+  const [isSavingAddress, setIsSavingAddress] = useState(false)
+  const [newAddressError, setNewAddressError] = useState<string | null>(null)
+
+  // ── Grouped checkout items ────────────────────────────────────────────────
   const groupedItems = useMemo(() => {
     return checkoutItems.reduce((acc, item) => {
       const sId = item.product.store_id || 'unknown'
@@ -49,6 +95,7 @@ export function useCheckout() {
     }, {} as Record<string, { storeName: string; items: typeof checkoutItems }>)
   }, [checkoutItems])
 
+  // ── Init effect (store distances + delivery slots) ────────────────────────
   useEffect(() => {
     if (checkoutItems.length === 0) {
       router.push('/dashboard/keranjang')
@@ -72,45 +119,36 @@ export function useCheckout() {
           } catch { /* use fallback */ }
         }
 
-        // Ambil data delivery_time_slots dari tabel stores (Direct Query)
-        const firstItem = checkoutItems[0];
-        const storeId = firstItem?.product?.store_id || uniqueStoreIds[0];
-        
-        console.log('Target Store ID:', storeId);
-        
-        if (!storeId || storeId === 'unknown') {
-          console.warn('Peringatan: Store ID tidak ditemukan di keranjang!');
-        } else {
+        // Ambil data delivery_time_slots dari tabel stores
+        const firstItem = checkoutItems[0]
+        const storeId = firstItem?.product?.store_id || uniqueStoreIds[0]
+
+        if (storeId && storeId !== 'unknown') {
           const { data, error: dbError } = await supabase
             .from('stores')
             .select('delivery_time_slots')
             .eq('id', storeId)
-            .single();
-            
-          console.log('Hasil Fetch Jam:', data);
-          
-          if (dbError) {
-            console.error('Error DB Jam Pengiriman:', JSON.stringify(dbError));
-          } else if (data) {
-            let slots = data.delivery_time_slots;
-            
+            .single()
+
+          if (!dbError && data) {
+            let slots = data.delivery_time_slots
+
             if (typeof slots === 'string') {
               try {
                 if (slots.trim().startsWith('[')) {
-                  slots = JSON.parse(slots);
+                  slots = JSON.parse(slots)
                 } else {
-                  slots = slots.split(',').map((x: string) => x.trim());
+                  slots = slots.split(',').map((x: string) => x.trim())
                 }
-              } catch (e) {
-                console.error("Gagal parsing JSON delivery_time_slots:", e);
-                slots = [];
+              } catch {
+                slots = []
               }
             }
-            
+
             if (Array.isArray(slots)) {
-              setDeliveryTimeSlots(slots);
+              setDeliveryTimeSlots(slots)
             } else {
-              setDeliveryTimeSlots([]);
+              setDeliveryTimeSlots([])
             }
           }
         }
@@ -143,6 +181,31 @@ export function useCheckout() {
     init()
   }, [])
 
+  // ── Fetch user addresses on session ready ─────────────────────────────────
+  useEffect(() => {
+    const fetchAddresses = async () => {
+      if (!session?.user?.id) return
+
+      const { data, error: fetchError } = await supabase
+        .from('user_addresses')
+        .select('*')
+        .eq('user_id', session.user.id)
+
+      if (!fetchError && data && data.length > 0) {
+        const addresses = data as UserAddress[]
+        setAllAddresses(addresses)
+        const def = addresses.find(a => a.is_default) || addresses[0]
+        if (def) {
+          setSelectedAddress(def)
+          updateDeliveryLocation(def.latitude, def.longitude, def.full_address)
+        }
+      }
+    }
+
+    fetchAddresses()
+  }, [session?.user?.id])
+
+  // ── Checkout core handlers ────────────────────────────────────────────────
   const getDeliveryFee = (sId: string) => {
     const dist = storeDistances[sId]
     if (dist === undefined) return 0
@@ -155,7 +218,7 @@ export function useCheckout() {
 
   const handleCheckout = async () => {
     if (!address.trim()) { setError('Alamat pengiriman wajib diisi'); return }
-    
+
     if (paymentMethod === 'cod' && deliveryTimeSlots.length > 0 && !selectedDeliveryTime) {
       setError('Silakan pilih waktu pengiriman')
       return
@@ -179,12 +242,12 @@ export function useCheckout() {
         })
       )
       const results = await Promise.all(orderPromises)
-      
+
       const purchasedItemIds = checkoutItems.map(i => i.product.id || (i.product as any).product_id)
       removePurchasedItems(purchasedItemIds)
-      
+
       router.refresh()
-      
+
       if (results.length === 1 && results[0].order?.id) {
         const orderId = results[0].order.id
         if (paymentMethod === 'cod') {
@@ -211,10 +274,91 @@ export function useCheckout() {
     setStoreDistances(newDistances)
   }
 
-  console.log("Metode saat ini di useCheckout:", paymentMethod)
-  console.log("Isi Jam Pengiriman di useCheckout:", deliveryTimeSlots)
+  // ── Address modal handlers ────────────────────────────────────────────────
+  const openModal = () => {
+    setAddressModalTab('list')
+    setIsAddressModalOpen(true)
+  }
+
+  const handleSelectAddress = (addr: UserAddress) => {
+    setSelectedAddress(addr)
+    updateDeliveryLocation(addr.latitude, addr.longitude, addr.full_address)
+    setIsAddressModalOpen(false)
+  }
+
+  const handleMapChange = async (lat: number, lng: number) => {
+    setNewLat(lat)
+    setNewLng(lng)
+    const addr = await reverseGeocode(lat, lng)
+    if (addr) setNewFullAddress(addr)
+  }
+
+  const handleGetCurrentLocation = () => {
+    if (!navigator.geolocation) return
+    setIsGeoLoading(true)
+    navigator.geolocation.getCurrentPosition(
+      async (pos) => {
+        const lat = pos.coords.latitude
+        const lng = pos.coords.longitude
+        setNewLat(lat)
+        setNewLng(lng)
+        const addr = await reverseGeocode(lat, lng)
+        if (addr) setNewFullAddress(addr)
+        setIsGeoLoading(false)
+      },
+      () => setIsGeoLoading(false)
+    )
+  }
+
+  const handleSaveNewAddress = async () => {
+    setNewAddressError(null)
+    if (!newLabel.trim()) {
+      setNewAddressError('Label alamat wajib diisi')
+      return
+    }
+    if (!newFullAddress.trim()) {
+      setNewAddressError('Pilih lokasi pada peta atau gunakan lokasi saat ini')
+      return
+    }
+    if (!session?.user?.id) return
+
+    setIsSavingAddress(true)
+    try {
+      const { data, error: insertError } = await supabase
+        .from('user_addresses')
+        .insert({
+          user_id: session.user.id,
+          label: newLabel.trim(),
+          full_address: newFullAddress.trim(),
+          latitude: newLat,
+          longitude: newLng,
+          is_default: false,
+        })
+        .select()
+        .single()
+
+      if (insertError) throw insertError
+
+      const newAddr = data as UserAddress
+      setAllAddresses(prev => [...prev, newAddr])
+      setSelectedAddress(newAddr)
+      updateDeliveryLocation(newAddr.latitude, newAddr.longitude, newAddr.full_address)
+      setIsAddressModalOpen(false)
+
+      // Reset form
+      setNewLabel('')
+      setNewFullAddress('')
+      setNewLat(0)
+      setNewLng(0)
+    } catch (err: any) {
+      setNewAddressError(err.message || 'Gagal menyimpan alamat. Coba lagi.')
+    } finally {
+      setIsSavingAddress(false)
+    }
+  }
 
   return {
+    // Checkout core
     checkoutItems,
     groupedItems,
     storeDistances,
@@ -231,5 +375,22 @@ export function useCheckout() {
     grandTotal,
     handleCheckout,
     updateDeliveryLocation,
+    // Address modal
+    isAddressModalOpen, setIsAddressModalOpen,
+    addressModalTab, setAddressModalTab,
+    allAddresses,
+    selectedAddress,
+    newLabel, setNewLabel,
+    newFullAddress, setNewFullAddress,
+    newLat,
+    newLng,
+    isGeoLoading,
+    isSavingAddress,
+    newAddressError,
+    openModal,
+    handleSelectAddress,
+    handleMapChange,
+    handleGetCurrentLocation,
+    handleSaveNewAddress,
   }
 }

@@ -15,9 +15,8 @@ export function useConsumerCatalog() {
 
   const [products, setProducts] = useState<Product[]>([])
   const [isLoading, setIsLoading] = useState(true)
-  const [search, setSearch] = useState('')
   const [category, setCategory] = useState('Semua')
-  const [radius, setRadius] = useState(10)
+  const [radius] = useState(100) // Fixed to 100km for dashboard
   const [userLoc, setUserLoc] = useState<{ lat: number; lng: number } | null>(null)
   const [locError, setLocError] = useState(false)
   const [toast, setToast] = useState<{ msg: string; type: 'success' | 'error' } | null>(null)
@@ -71,22 +70,16 @@ export function useConsumerCatalog() {
     setTimeout(() => setToast(null), 3000)
   }
 
-  const filteredProducts = search.trim() === ''
-    ? products
-    : products.filter(p =>
-        ((p as any).product_name || p.name || '').toLowerCase().includes(search.toLowerCase())
-      )
+  // Only show max 12 products on dashboard
+  const slicedProducts = products.slice(0, 12)
+  const hasMore = products.length > 12
 
   return {
-    products,
-    filteredProducts,
+    filteredProducts: slicedProducts,
+    hasMore,
     isLoading,
-    search,
-    setSearch,
     category,
-    setCategory,
     radius,
-    setRadius,
     locError,
     toast,
     handleAddToCart,

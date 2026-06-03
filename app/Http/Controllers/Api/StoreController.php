@@ -165,4 +165,21 @@ class StoreController extends Controller
         $store = Store::where('id', $id)->where('verified', true)->firstOrFail();
         return response()->json(['store' => $store->load('owner')]);
     }
+
+    /**
+     * GET /api/stores/{id}/products
+     * Public listing of a store's active products (etalase).
+     */
+    public function storeProducts(string $id): JsonResponse
+    {
+        $store = Store::where('id', $id)->where('verified', true)->firstOrFail();
+
+        $products = \App\Models\Product::where('store_id', $store->id)
+            ->where('is_active', true)
+            ->where('stock', '>', 0)
+            ->orderBy('created_at', 'desc')
+            ->get();
+
+        return response()->json(['store' => $store, 'products' => $products]);
+    }
 }

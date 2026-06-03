@@ -1,22 +1,13 @@
 'use client'
 
-import { useState, useEffect } from 'react'
 import dynamic from 'next/dynamic'
 import { MapPin, Truck, CreditCard, Loader2, ArrowLeft, Store as StoreIcon, X, Plus, CheckCircle2, Navigation, AlertCircle } from 'lucide-react'
 import Link from 'next/link'
 import { useCheckout } from './useCheckout'
-import { supabase } from '@/lib/supabase'
-import { useAuth } from '@/contexts/AuthContext'
 
-export interface UserAddress {
-  id: string
-  user_id: string
-  label: string
-  full_address: string
-  latitude: number
-  longitude: number
-  is_default: boolean
-}
+// ── Dynamic imports ───────────────────────────────────────────────────────────
+
+const MapPicker = dynamic(() => import('@/components/MapPicker'), { ssr: false })
 
 // ── Styles ────────────────────────────────────────────────────────────────────
 
@@ -38,162 +29,36 @@ const styles = {
 
 // ── Page ──────────────────────────────────────────────────────────────────────
 
-// Dynamic import for MapPicker to avoid SSR issues with leaflet
-const MapPicker = dynamic(() => import('@/components/MapPicker'), { ssr: false })
-
-// ── Nominatim reverse geocode ──────────────────────────────────────────────
-async function reverseGeocode(lat: number, lng: number): Promise<string> {
-  try {
-    const res = await fetch(
-      `https://nominatim.openstreetmap.org/reverse?lat=${lat}&lon=${lng}&format=json`,
-      { headers: { 'Accept-Language': 'id' } }
-    )
-    const data = await res.json()
-    return data.display_name || ''
-  } catch {
-    return ''
-  }
-}
-
 export default function CheckoutPage() {
-  const { session } = useAuth()
   const {
     groupedItems, storeDistances,
-    address, setAddress,
-    paymentMethod, setPaymentMethod,
+    address, setPaymentMethod, paymentMethod,
     deliveryTimeSlots, selectedDeliveryTime, setSelectedDeliveryTime,
     isLoading, isSubmitting, error,
     getDeliveryFee,
     localTotalPrice, totalDeliveryFee, grandTotal,
-    handleCheckout, updateDeliveryLocation
+    handleCheckout,
+    // Address modal
+    isAddressModalOpen, setIsAddressModalOpen,
+    addressModalTab, setAddressModalTab,
+    allAddresses,
+    selectedAddress,
+    newLabel, setNewLabel,
+    newFullAddress, setNewFullAddress,
+    newLat, newLng,
+    isGeoLoading,
+    isSavingAddress,
+    newAddressError,
+    openModal,
+    handleSelectAddress,
+    handleMapChange,
+    handleGetCurrentLocation,
+    handleSaveNewAddress,
   } = useCheckout()
-
-  // ── Modal State ──────────────────────────────────────────────────────────
-  const [isAddressModalOpen, setIsAddressModalOpen] = useState(false)
-  const [addressModalTab, setAddressModalTab] = useState<'list' | 'add'>('list')
-  const [allAddresses, setAllAddresses] = useState<UserAddress[]>([])
-  const [selectedAddress, setSelectedAddress] = useState<UserAddress | null>(null)
-
-  const [newLabel, setNewLabel] = useState('')
-  const [newFullAddress, setNewFullAddress] = useState('')
-  const [newLat, setNewLat] = useState(0)
-  const [newLng, setNewLng] = useState(0)
-  const [isGeoLoading, setIsGeoLoading] = useState(false)
-  const [isSavingAddress, setIsSavingAddress] = useState(false)
-  const [newAddressError, setNewAddressError] = useState<string | null>(null)
-
-  useEffect(() => {
-    const fetchAddresses = async () => {
-      if (!session?.user?.id) return
-
-      const { data, error } = await supabase
-        .from('user_addresses')
-        .select('*')
-        .eq('user_id', session.user.id)
-
-      if (!error && data && data.length > 0) {
-        const addresses = data as UserAddress[]
-        setAllAddresses(addresses)
-        const def = addresses.find(a => a.is_default) || addresses[0]
-        if (def) {
-          setSelectedAddress(def)
-          updateDeliveryLocation(def.latitude, def.longitude, def.full_address)
-        }
-      }
-    }
-
-    fetchAddresses()
-  }, [session?.user?.id])
-
-  // ── Address Modal Handlers ───────────────────────────────────────────────
-  const handleSelectAddress = (addr: UserAddress) => {
-    setSelectedAddress(addr)
-    updateDeliveryLocation(addr.latitude, addr.longitude, addr.full_address)
-    setIsAddressModalOpen(false)
-  }
-
-  const handleMapChange = async (lat: number, lng: number) => {
-    setNewLat(lat)
-    setNewLng(lng)
-    const addr = await reverseGeocode(lat, lng)
-    if (addr) setNewFullAddress(addr)
-  }
-
-  const handleGetCurrentLocation = () => {
-    if (!navigator.geolocation) return
-    setIsGeoLoading(true)
-    navigator.geolocation.getCurrentPosition(
-      async (pos) => {
-        const lat = pos.coords.latitude
-        const lng = pos.coords.longitude
-        setNewLat(lat)
-        setNewLng(lng)
-        const addr = await reverseGeocode(lat, lng)
-        if (addr) setNewFullAddress(addr)
-        setIsGeoLoading(false)
-      },
-      () => setIsGeoLoading(false)
-    )
-  }
-
-  const handleSaveNewAddress = async () => {
-    setNewAddressError(null)
-    if (!newLabel.trim()) {
-      setNewAddressError('Label alamat wajib diisi')
-      return
-    }
-    if (!newFullAddress.trim()) {
-      setNewAddressError('Pilih lokasi pada peta atau gunakan lokasi saat ini')
-      return
-    }
-    if (!session?.user?.id) return
-
-    setIsSavingAddress(true)
-    try {
-      const { data, error: insertError } = await supabase
-        .from('user_addresses')
-        .insert({
-          user_id: session.user.id,
-          label: newLabel.trim(),
-          full_address: newFullAddress.trim(),
-          latitude: newLat,
-          longitude: newLng,
-          is_default: false,
-        })
-        .select()
-        .single()
-
-      if (insertError) throw insertError
-
-      const newAddr = data as UserAddress
-      setAllAddresses(prev => [...prev, newAddr])
-      setSelectedAddress(newAddr)
-      updateDeliveryLocation(newAddr.latitude, newAddr.longitude, newAddr.full_address)
-      setIsAddressModalOpen(false)
-
-      // Reset form
-      setNewLabel('')
-      setNewFullAddress('')
-      setNewLat(0)
-      setNewLng(0)
-    } catch (err: any) {
-      setNewAddressError(err.message || 'Gagal menyimpan alamat. Coba lagi.')
-    } finally {
-      setIsSavingAddress(false)
-    }
-  }
-
-  const openModal = () => {
-    setAddressModalTab('list')
-    setIsAddressModalOpen(true)
-  }
 
   if (isLoading) {
     return <div className="flex justify-center py-12"><Loader2 className="w-8 h-8 animate-spin text-[var(--green-nature)]" /></div>
   }
-
-  console.log("Metode saat ini:", paymentMethod)
-  console.log("Isi Jam Pengiriman:", deliveryTimeSlots)
 
   return (
     <div>
@@ -272,7 +137,7 @@ export default function CheckoutPage() {
                     {method === 'cod' && paymentMethod === 'cod' && (
                       <div className="mt-4 ml-4 lg:ml-10 p-5 border border-emerald-100 rounded-2xl bg-emerald-50/30 shadow-inner">
                         <label className="block text-sm font-extrabold text-emerald-900 mb-3">Pilih Jam Pengiriman <span className="text-red-500">*</span></label>
-                        <select 
+                        <select
                           className="w-full bg-white px-4 py-3 border border-gray-200 rounded-xl focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 shadow-sm outline-none font-semibold text-slate-700"
                           value={selectedDeliveryTime}
                           onChange={(e) => setSelectedDeliveryTime(e.target.value)}

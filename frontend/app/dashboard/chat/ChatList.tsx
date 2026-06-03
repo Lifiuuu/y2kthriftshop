@@ -111,9 +111,14 @@ export function ChatList({ activeRoomId }: { activeRoomId?: string }) {
 
   return (
     <div className="flex flex-col h-full bg-white">
-      <div className="p-4 border-b border-gray-100 bg-white/95 backdrop-blur-md sticky top-0 z-10">
-        <h1 className="text-xl font-bold text-gray-900">Chat Saya</h1>
-        <p className="text-gray-500 text-xs mt-1">Percakapan dengan pemasok</p>
+      <div className="p-4 border-b border-gray-100 bg-white/95 backdrop-blur-md sticky top-0 z-10 flex items-center gap-3">
+        <Link href="/dashboard" className="p-2 bg-slate-100 hover:bg-emerald-50 text-slate-500 hover:text-emerald-600 rounded-xl transition-colors shrink-0">
+          <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M10 19l-7-7m0 0l7-7m-7 7h18" /></svg>
+        </Link>
+        <div>
+          <h1 className="text-xl font-bold text-gray-900">Chat Saya</h1>
+          <p className="text-gray-500 text-xs mt-1">Percakapan dengan pemasok</p>
+        </div>
       </div>
 
       {/* Error state */}

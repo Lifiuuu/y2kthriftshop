@@ -1,6 +1,7 @@
 'use client'
 
 import { Loader2, Handshake } from 'lucide-react'
+import Link from 'next/link'
 import { useSupplierLelang } from './useSupplierLelang'
 
 // ── Styles ────────────────────────────────────────────────────────────────────
@@ -39,9 +40,14 @@ export default function SupplierBiddingBoard() {
 
   return (
     <div>
-      <div className="mb-6">
-        <h1 className="text-2xl font-bold text-gray-900">Papan Lelang</h1>
-        <p className="text-gray-500 mt-1">Berikan penawaran terbaik Anda untuk memenuhi permintaan konsumen.</p>
+      <div className="mb-6 flex items-center gap-4">
+        <Link href="/supplier" className="p-2 bg-white rounded-xl border border-slate-200 text-slate-500 hover:text-emerald-600 hover:border-emerald-200 hover:bg-emerald-50 transition-colors">
+          <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M10 19l-7-7m0 0l7-7m-7 7h18" /></svg>
+        </Link>
+        <div>
+          <h1 className="text-2xl font-bold text-gray-900">Papan Lelang</h1>
+          <p className="text-gray-500 mt-1">Berikan penawaran terbaik Anda untuk memenuhi permintaan konsumen.</p>
+        </div>
       </div>
 
       {board.length === 0 ? (

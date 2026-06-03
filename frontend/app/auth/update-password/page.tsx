@@ -1,95 +1,23 @@
 'use client'
 
-import { useEffect, useState } from 'react'
 import Link from 'next/link'
-import { useRouter } from 'next/navigation'
-import { useForm } from 'react-hook-form'
-import { z } from 'zod'
-import { zodResolver } from '@hookform/resolvers/zod'
 import { Eye, EyeOff, KeyRound, Loader2, Lock, ShieldCheck, AlertCircle, ArrowLeft } from 'lucide-react'
-import { supabase } from '@/lib/supabase'
+import { useUpdatePassword } from './useUpdatePassword'
 
-const updatePasswordSchema = z
-  .object({
-    new_password: z.string().min(6, { message: 'Password baru minimal 6 karakter' }),
-    confirm_password: z.string().min(6, { message: 'Konfirmasi password minimal 6 karakter' }),
-  })
-  .superRefine((values, ctx) => {
-    if (values.new_password !== values.confirm_password) {
-      ctx.addIssue({
-        code: z.ZodIssueCode.custom,
-        path: ['confirm_password'],
-        message: 'Konfirmasi password tidak sama',
-      })
-    }
-  })
-
-type UpdatePasswordFormValues = z.infer<typeof updatePasswordSchema>
-
-function UpdatePasswordPage() {
-  const router = useRouter()
-  const [isLoading, setIsLoading] = useState(false)
-  const [successMessage, setSuccessMessage] = useState<string | null>(null)
-  const [errorMessage, setErrorMessage] = useState<string | null>(null)
-  const [showNewPassword, setShowNewPassword] = useState(false)
-  const [showConfirmPassword, setShowConfirmPassword] = useState(false)
-
+export default function UpdatePasswordRoute() {
   const {
     register,
     handleSubmit,
-    formState: { errors },
-  } = useForm<UpdatePasswordFormValues>({
-    resolver: zodResolver(updatePasswordSchema),
-  })
-
-  useEffect(() => {
-    let mounted = true
-
-    const checkRecoverySession = async () => {
-      const { data } = await supabase.auth.getSession()
-
-      if (!mounted) {
-        return
-      }
-
-      if (!data.session) {
-        setErrorMessage('Sesi pemulihan tidak ditemukan. Silakan minta link reset password baru.')
-      }
-    }
-
-    void checkRecoverySession()
-
-    return () => {
-      mounted = false
-    }
-  }, [])
-
-  const onSubmit = async (values: UpdatePasswordFormValues) => {
-    setIsLoading(true)
-    setSuccessMessage(null)
-    setErrorMessage(null)
-
-    try {
-      const { error } = await supabase.auth.updateUser({
-        password: values.new_password,
-      })
-
-      if (error) {
-        setErrorMessage(error.message)
-        return
-      }
-
-      setSuccessMessage('Password berhasil diperbarui. Anda akan diarahkan kembali ke halaman login.')
-
-      window.setTimeout(() => {
-        router.replace('/auth')
-      }, 1400)
-    } catch (error) {
-      setErrorMessage(error instanceof Error ? error.message : 'Gagal memperbarui password.')
-    } finally {
-      setIsLoading(false)
-    }
-  }
+    errors,
+    isLoading,
+    successMessage,
+    errorMessage,
+    showNewPassword,
+    showConfirmPassword,
+    toggleNewPassword,
+    toggleConfirmPassword,
+    onSubmit,
+  } = useUpdatePassword()
 
   return (
     <main className="min-h-screen grid lg:grid-cols-2 bg-gray-50 text-slate-900">
@@ -193,7 +121,7 @@ function UpdatePasswordPage() {
                   />
                   <button
                     type="button"
-                    onClick={() => setShowNewPassword((current) => !current)}
+                    onClick={toggleNewPassword}
                     className="absolute right-4 top-1/2 -translate-y-1/2 text-slate-400 transition hover:text-slate-600"
                     aria-label={showNewPassword ? 'Sembunyikan password baru' : 'Tampilkan password baru'}
                     disabled={isLoading}
@@ -223,7 +151,7 @@ function UpdatePasswordPage() {
                   />
                   <button
                     type="button"
-                    onClick={() => setShowConfirmPassword((current) => !current)}
+                    onClick={toggleConfirmPassword}
                     className="absolute right-4 top-1/2 -translate-y-1/2 text-slate-400 transition hover:text-slate-600"
                     aria-label={showConfirmPassword ? 'Sembunyikan konfirmasi password' : 'Tampilkan konfirmasi password'}
                     disabled={isLoading}
@@ -270,8 +198,4 @@ function UpdatePasswordPage() {
         </section>
     </main>
   )
-}
-
-export default function UpdatePasswordRoute() {
-  return <UpdatePasswordPage />
 }

@@ -1,14 +1,16 @@
 'use client'
 
 import { useState, useEffect } from 'react'
-import { api, Product, Store } from '@/lib/api'
+import { api, Product, Store, Category, Unit } from '@/lib/api'
 import { useForm } from 'react-hook-form'
 import { z } from 'zod'
 import { zodResolver } from '@hookform/resolvers/zod'
+import { supabase } from '@/lib/supabase'
 
 export const productSchema = z.object({
   name: z.string().min(3, 'Nama produk minimal 3 karakter'),
   category: z.string().min(1, 'Kategori wajib dipilih'),
+  description: z.string().optional(),
   price: z.number().min(100, 'Harga minimal Rp100'),
   stock: z.number().min(0, 'Stok tidak boleh negatif'),
   unit: z.string().min(1, 'Satuan wajib diisi (misal: kg, ikat)'),
@@ -18,6 +20,8 @@ export type ProductFormValues = z.infer<typeof productSchema>
 
 export function useSupplierProduk() {
   const [products, setProducts] = useState<Product[]>([])
+  const [categories, setCategories] = useState<Category[]>([])
+  const [units, setUnits] = useState<Unit[]>([])
   const [store, setStore] = useState<Store | null>(null)
   const [isLoading, setIsLoading] = useState(true)
   const [search, setSearch] = useState('')
@@ -38,12 +42,16 @@ export function useSupplierProduk() {
 
   const loadData = async () => {
     try {
-      const [storeRes, prodRes] = await Promise.all([
+      const [storeRes, prodRes, catRes, unitRes] = await Promise.all([
         api.stores.my(),
         api.products.supplierList().catch(() => ({ products: [] })),
+        api.categories.list().catch(() => ({ categories: [] })),
+        api.units.list().catch(() => ({ units: [] }))
       ])
       setStore(storeRes.store)
       setProducts(prodRes.products || [])
+      setCategories(catRes.categories || [])
+      setUnits(unitRes.units || [])
     } catch (err) {
       console.error(err)
     } finally {
@@ -54,10 +62,10 @@ export function useSupplierProduk() {
   const openModal = (prod: Product | null = null) => {
     setEditingProduct(prod)
     if (prod) {
-      reset({ name: prod.name, category: prod.category, price: prod.price, stock: prod.stock, unit: prod.unit })
+      reset({ name: prod.name, category: prod.category, description: prod.description || '', price: Math.floor(Number(prod.price)), stock: Math.floor(Number(prod.stock)), unit: prod.unit })
       setImagePreview(prod.image_url || null)
     } else {
-      reset({ name: '', category: '', price: 0, stock: 0, unit: 'kg' })
+      reset({ name: '', category: '', description: '', price: 0, stock: 0, unit: 'kg' })
       setImagePreview(null)
     }
     setImageFile(null)
@@ -79,22 +87,42 @@ export function useSupplierProduk() {
     }
   }
 
+  const uploadImageToSupabase = async (file: File) => {
+    const fileExt = file.name.split('.').pop()
+    const fileName = `products/${Date.now()}-${Math.random().toString(36).substring(7)}.${fileExt}`
+    // Asumsi menggunakan bucket bernama 'products'
+    const { error } = await supabase.storage.from('products').upload(fileName, file)
+    if (error) throw new Error(`Gagal mengunggah gambar produk. Pastikan bucket 'products' tersedia. Detail: ${error.message}`)
+    
+    const { data: publicUrlData } = supabase.storage.from('products').getPublicUrl(fileName)
+    return publicUrlData.publicUrl
+  }
+
   const onSubmit = async (data: ProductFormValues) => {
     setIsSaving(true)
-    const formData = new FormData()
-    formData.append('name', data.name)
-    formData.append('category', data.category)
-    formData.append('price', data.price.toString())
-    formData.append('stock', data.stock.toString())
-    formData.append('unit', data.unit)
-    if (imageFile) formData.append('image', imageFile)
-
+    
     try {
+      let imageUrl: string | undefined = editingProduct?.image_url
+      
+      if (imageFile) {
+        imageUrl = await uploadImageToSupabase(imageFile)
+      }
+
+      const payload = {
+        name: data.name,
+        category: data.category,
+        description: data.description || '',
+        price: data.price,
+        stock: data.stock,
+        unit: data.unit,
+        image_url: imageUrl,
+      }
+
       if (editingProduct) {
-        await api.products.update(editingProduct.id, formData)
+        await api.products.update(editingProduct.id, payload)
         setToast({ msg: 'Produk berhasil diperbarui!', type: 'success' })
       } else {
-        await api.products.create(formData)
+        await api.products.create(payload)
         setToast({ msg: 'Produk berhasil ditambahkan!', type: 'success' })
       }
       await loadData()
@@ -126,7 +154,7 @@ export function useSupplierProduk() {
   const filteredProducts = products.filter(p => p.name.toLowerCase().includes(search.toLowerCase()))
 
   return {
-    products, filteredProducts, store, isLoading,
+    products, filteredProducts, categories, units, store, isLoading,
     search, setSearch,
     isModalOpen, editingProduct, isSaving,
     imageFile, imagePreview,

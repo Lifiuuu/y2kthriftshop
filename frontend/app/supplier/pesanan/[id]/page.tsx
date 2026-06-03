@@ -111,10 +111,10 @@ export default function SupplierOrderDetailPage() {
                   <div key={idx} className="flex justify-between items-center py-4 border-b border-slate-50 last:border-0 group">
                     <div className="flex-1">
                       <p className="font-bold text-slate-800 text-lg group-hover:text-[var(--green-nature)] transition-colors">{item.product_name}</p>
-                      <p className="text-sm font-medium text-slate-500 mt-1">{item.quantity} {item.unit} × Rp{item.unit_price.toLocaleString('id-ID')}</p>
+                      <p className="text-sm font-medium text-slate-500 mt-1">{item.quantity} {item.unit} × Rp {new Intl.NumberFormat('id-ID', { maximumFractionDigits: 0 }).format(item.unit_price)}</p>
                     </div>
                     <div className="font-black text-slate-800 text-lg">
-                      Rp{(item.quantity * item.unit_price).toLocaleString('id-ID')}
+                      Rp {new Intl.NumberFormat('id-ID', { maximumFractionDigits: 0 }).format(item.quantity * item.unit_price)}
                     </div>
                   </div>
                 ))}
@@ -122,7 +122,7 @@ export default function SupplierOrderDetailPage() {
               
               <div className="flex justify-between items-end pt-8 mt-4 border-t-2 border-slate-100">
                 <span className="text-sm font-bold text-slate-500 uppercase tracking-wider">Total Tagihan</span>
-                <span className="text-3xl font-black text-[var(--green-nature)]">Rp{order.total_price.toLocaleString('id-ID')}</span>
+                <span className="text-3xl font-black text-[var(--green-nature)]">Rp {new Intl.NumberFormat('id-ID', { maximumFractionDigits: 0 }).format(order.total_price)}</span>
               </div>
             </div>
           </div>

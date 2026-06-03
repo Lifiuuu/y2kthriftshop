@@ -22,7 +22,7 @@ const styles = {
 
 export default function SupplierProductsPage() {
   const {
-    products, filteredProducts, store, isLoading,
+    products, filteredProducts, categories, units, store, isLoading,
     search, setSearch,
     isModalOpen, editingProduct, isSaving,
     imagePreview, toast,
@@ -90,8 +90,10 @@ export default function SupplierProductsPage() {
                 <div className="mt-auto">
                   <div className="flex justify-between items-end mb-5">
                     <div>
-                      <p className="text-slate-800 font-black text-xl">Rp{product.price.toLocaleString('id-ID')}</p>
-                      <p className="text-xs text-slate-500 font-medium">per {product.unit}</p>
+                      <p className="text-amber-500 font-extrabold text-xl tracking-tight">
+                        Rp {new Intl.NumberFormat('id-ID', { maximumFractionDigits: 0 }).format(Number(product.price))}
+                        <span className="text-sm text-gray-500 font-medium ml-1">/ {product.unit}</span>
+                      </p>
                     </div>
                     <div className="text-right">
                       <p className="text-xs text-slate-500 mb-0.5">Sisa Stok</p>
@@ -147,16 +149,20 @@ export default function SupplierProductsPage() {
                 <input type="text" className={`input ${errors.name ? 'error' : ''}`} placeholder="Misal: Tomat Ceri Organik" {...register('name')} />
                 {errors.name && <p className="input-error">{errors.name.message}</p>}
               </div>
+              
+              <div>
+                <label className="input-label">Deskripsi Produk (Opsional)</label>
+                <textarea className="input min-h-[80px]" placeholder="Deskripsikan kualitas, ukuran, atau informasi tambahan produk..." {...register('description')} />
+                {errors.description && <p className="input-error">{errors.description.message}</p>}
+              </div>
 
               <div>
                 <label className="input-label">Kategori</label>
                 <select className={`input ${errors.category ? 'error' : ''}`} {...register('category')}>
                   <option value="">-- Pilih Kategori --</option>
-                  <option value="sayur">Sayuran</option>
-                  <option value="buah">Buah-buahan</option>
-                  <option value="daging">Daging & Unggas</option>
-                  <option value="ikan">Ikan & Seafood</option>
-                  <option value="produk peternakan">Produk Peternakan (Susu, Telur, dll)</option>
+                  {categories.map(cat => (
+                    <option key={cat.id} value={cat.slug}>{cat.name}</option>
+                  ))}
                 </select>
                 {errors.category && <p className="input-error">{errors.category.message}</p>}
               </div>
@@ -170,12 +176,9 @@ export default function SupplierProductsPage() {
                 <div>
                   <label className="input-label">Satuan</label>
                   <select className={`input ${errors.unit ? 'error' : ''}`} {...register('unit')}>
-                    <option value="kg">Kilogram (kg)</option>
-                    <option value="gram">Gram (g)</option>
-                    <option value="ikat">Ikat / Sisir</option>
-                    <option value="liter">Liter (L)</option>
-                    <option value="butir">Butir / Ekor</option>
-                    <option value="pcs">Pcs / Kemasan</option>
+                    {units.map(u => (
+                      <option key={u.id} value={u.symbol}>{u.name} ({u.symbol})</option>
+                    ))}
                   </select>
                   {errors.unit && <p className="input-error">{errors.unit.message}</p>}
                 </div>

@@ -7,6 +7,9 @@ use App\Http\Controllers\Api\OrderController;
 use App\Http\Controllers\Api\BiddingController;
 use App\Http\Controllers\Api\NotificationController;
 use App\Http\Controllers\Api\AdminController;
+use App\Http\Controllers\Api\CategoryController;
+use App\Http\Controllers\Api\UnitController;
+use App\Http\Controllers\Api\SupplierController;
 use Illuminate\Support\Facades\Route;
 
 /*
@@ -32,9 +35,15 @@ Route::post('/supabase/webhook', [\App\Http\Controllers\Api\SupabaseWebhookContr
 
 // Public product browsing (geo-filtered catalog)
 Route::get('/products', [ProductController::class, 'index']);
+Route::get('/products/{id}', [ProductController::class, 'show']);
 
-// Public store info
+// Public store info & etalase
 Route::get('/stores/{id}', [StoreController::class, 'show']);
+Route::get('/stores/{id}/products', [StoreController::class, 'storeProducts']);
+
+// Public master data
+Route::get('/categories', [CategoryController::class, 'index']);
+Route::get('/units', [UnitController::class, 'index']);
 
 // ── Authenticated routes (any role) ───────────────────────────────────────
 Route::middleware('jwt')->group(function () {
@@ -85,12 +94,40 @@ Route::middleware('jwt:supplier')->group(function () {
     // Bidding - Supplier side (RFQ board + bid submission)
     Route::get('/supplier/requests', [BiddingController::class, 'supplierBoard']);
     Route::post('/bids', [BiddingController::class, 'submitBid']);
+
+    // Sales analytics
+    Route::get('/supplier/sales-summary', [SupplierController::class, 'salesSummary']);
 });
 
 // ── Admin routes ───────────────────────────────────────────────────────────
 Route::middleware('jwt:admin')->prefix('admin')->group(function () {
+    // Dashboard
     Route::get('/dashboard', [AdminController::class, 'dashboard']);
+
+    // Store verification
     Route::get('/stores/pending', [AdminController::class, 'pendingStores']);
     Route::put('/stores/{id}/verify', [AdminController::class, 'verifyStore']);
     Route::put('/stores/{id}/reject', [AdminController::class, 'rejectStore']);
+
+    // User management
+    Route::get('/users', [AdminController::class, 'users']);
+    Route::post('/users/{id}/ban', [AdminController::class, 'banUser']);
+    Route::post('/users/{id}/unban', [AdminController::class, 'unbanUser']);
+    Route::post('/users/{id}/reset-password', [AdminController::class, 'resetPassword']);
+
+    // B2B Registration
+    Route::post('/b2b-register', [AdminController::class, 'b2bRegister']);
+
+    // Transaction Ledger
+    Route::get('/ledger', [AdminController::class, 'ledger']);
+
+    // Master Data — Categories
+    Route::post('/categories', [CategoryController::class, 'store']);
+    Route::put('/categories/{id}', [CategoryController::class, 'update']);
+    Route::delete('/categories/{id}', [CategoryController::class, 'destroy']);
+
+    // Master Data — Units
+    Route::post('/units', [UnitController::class, 'store']);
+    Route::put('/units/{id}', [UnitController::class, 'update']);
+    Route::delete('/units/{id}', [UnitController::class, 'destroy']);
 });

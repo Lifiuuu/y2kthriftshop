@@ -22,11 +22,14 @@ export function useAdminVerifikasi() {
     }
   }
 
+  const [selectedStore, setSelectedStore] = useState<Store | null>(null)
+
   const handleVerify = async (id: string) => {
     setIsProcessing(id)
     try {
       await api.admin.verifyStore(id)
       setStores(stores.filter(s => s.id !== id))
+      if (selectedStore?.id === id) setSelectedStore(null)
     } catch {
       alert('Gagal memverifikasi toko.')
     } finally {
@@ -41,6 +44,7 @@ export function useAdminVerifikasi() {
     try {
       await api.admin.rejectStore(id, reason)
       setStores(stores.filter(s => s.id !== id))
+      if (selectedStore?.id === id) setSelectedStore(null)
     } catch {
       alert('Gagal menolak toko.')
     } finally {
@@ -48,5 +52,8 @@ export function useAdminVerifikasi() {
     }
   }
 
-  return { stores, isLoading, isProcessing, handleVerify, handleReject }
+  return { 
+    stores, isLoading, isProcessing, handleVerify, handleReject,
+    selectedStore, setSelectedStore
+  }
 }

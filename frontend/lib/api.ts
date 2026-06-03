@@ -103,21 +103,22 @@ export const api = {
     list: (params: Record<string, string | number>) =>
       apiFetch<PaginatedResponse<Product>>('/products?' + new URLSearchParams(params as Record<string, string>).toString()),
 
+    get: (id: string) =>
+      apiFetch<{ product: Product & { store: Store } }>(`/products/${id}`),
+
     supplierList: () =>
       apiFetch<{ products: Product[] }>('/supplier/products'),
 
-    create: (data: FormData) =>
+    create: (data: Partial<Product>) =>
       apiFetch<{ product: Product }>('/supplier/products', {
         method: 'POST',
-        body: data,
-        headers: {}, // let browser set multipart boundary
+        body: JSON.stringify(data),
       }),
 
-    update: (id: string, data: FormData) =>
+    update: (id: string, data: Partial<Product>) =>
       apiFetch<{ product: Product }>(`/supplier/products/${id}`, {
         method: 'PUT',
-        body: data,
-        headers: {},
+        body: JSON.stringify(data),
       }),
 
     delete: (id: string) =>
@@ -136,6 +137,9 @@ export const api = {
 
     get: (id: string) =>
       apiFetch<{ store: Store }>(`/stores/${id}`),
+
+    products: (id: string) =>
+      apiFetch<{ store: Store; products: Product[] }>(`/stores/${id}/products`),
   },
 
   // ── Orders ────────────────────────────────────────────────────────────────
@@ -210,6 +214,33 @@ export const api = {
     verifyStore: (id: string) => apiFetch(`/admin/stores/${id}/verify`, { method: 'PUT' }),
     rejectStore: (id: string, reason: string) =>
       apiFetch(`/admin/stores/${id}/reject`, { method: 'PUT', body: JSON.stringify({ reason }) }),
+    users: (params?: { search?: string; role?: string }) =>
+      apiFetch<PaginatedResponse<Profile>>('/admin/users?' + new URLSearchParams(params as Record<string, string> || {}).toString()),
+    banUser: (id: string) => apiFetch(`/admin/users/${id}/ban`, { method: 'POST' }),
+    unbanUser: (id: string) => apiFetch(`/admin/users/${id}/unban`, { method: 'POST' }),
+    resetPassword: (id: string) => apiFetch(`/admin/users/${id}/reset-password`, { method: 'POST' }),
+    b2bRegister: (data: B2BRegisterPayload) =>
+      apiFetch('/admin/b2b-register', { method: 'POST', body: JSON.stringify(data) }),
+    ledger: (granularity: 'monthly' | 'weekly' | 'daily' = 'monthly') =>
+      apiFetch<LedgerResponse>(`/admin/ledger?granularity=${granularity}`),
+    createCategory: (name: string) => apiFetch('/admin/categories', { method: 'POST', body: JSON.stringify({ name }) }),
+    updateCategory: (id: string, name: string) => apiFetch(`/admin/categories/${id}`, { method: 'PUT', body: JSON.stringify({ name }) }),
+    deleteCategory: (id: string) => apiFetch(`/admin/categories/${id}`, { method: 'DELETE' }),
+    createUnit: (data: { name: string; symbol: string }) => apiFetch('/admin/units', { method: 'POST', body: JSON.stringify(data) }),
+    updateUnit: (id: string, data: { name: string; symbol: string }) => apiFetch(`/admin/units/${id}`, { method: 'PUT', body: JSON.stringify(data) }),
+    deleteUnit: (id: string) => apiFetch(`/admin/units/${id}`, { method: 'DELETE' }),
+  },
+
+  categories: {
+    list: () => apiFetch<{ categories: Category[] }>('/categories'),
+  },
+
+  units: {
+    list: () => apiFetch<{ units: Unit[] }>('/units'),
+  },
+
+  supplier: {
+    salesSummary: (months = 12) => apiFetch<SalesSummaryResponse>(`/supplier/sales-summary?months=${months}`),
   },
 }
 
@@ -222,11 +253,14 @@ export interface Profile {
   avatar_url?: string
   phone?: string
   store?: Store
+  banned_at?: string | null
+  created_at?: string
 }
 
 export interface Store {
   id: string
   owner_id: string
+  owner?: Profile
   store_name: string
   description?: string
   address: string
@@ -240,6 +274,7 @@ export interface Store {
   account_owner?: string
   delivery_fee_per_km?: number
   delivery_time_slots?: string[]
+  created_at?: string
 }
 
 export interface Product {
@@ -250,9 +285,11 @@ export interface Product {
   price: number
   stock: number
   unit: string
+  description?: string
   image_url?: string
   is_active: boolean
   store_name?: string
+  store?: Store
   distance_km?: number
 }
 
@@ -264,7 +301,7 @@ export interface Order {
   payment_method: 'va' | 'qris' | 'cod'
   payment_status: 'unpaid' | 'paid'
   delivery_barcode: string
-  status: 'pending' | 'processing' | 'shipped' | 'completed'
+  status: 'pending' | 'processing' | 'shipped' | 'completed' | 'cancelled'
   total_price: number
   delivery_distance_km?: number
   delivery_fee: number
@@ -374,4 +411,49 @@ export interface CreateRFQPayload {
   notes?: string
   location_lat?: number
   location_lng?: number
+}
+
+export interface Category {
+  id: string
+  name: string
+  slug: string
+}
+
+export interface Unit {
+  id: string
+  name: string
+  symbol: string
+}
+
+export interface B2BRegisterPayload {
+  full_name: string
+  business_name: string
+  email: string
+  role: 'supplier' | 'customer'
+  phone?: string
+  business_address?: string
+}
+
+export interface LedgerRow {
+  period: string
+  total_orders: number
+  total_revenue: number
+}
+
+export interface LedgerResponse {
+  granularity: string
+  summary: { total_orders: number; total_revenue: number }
+  rows: LedgerRow[]
+}
+
+export interface SalesMonth {
+  month: string
+  order_count: number
+  revenue: number
+}
+
+export interface SalesSummaryResponse {
+  months: SalesMonth[]
+  total_revenue: number
+  total_orders: number
 }
