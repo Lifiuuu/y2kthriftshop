@@ -226,17 +226,30 @@ export default function SupplierStorePage() {
         <div className="bg-gradient-to-br from-emerald-50/50 to-teal-50/50 rounded-3xl p-6 md:p-8 border border-emerald-100 shadow-[0_8px_30px_rgba(16,185,129,0.03)]">
           <h2 className="text-lg font-bold mb-6 text-emerald-900 flex items-center gap-2"><ShieldCheck className="w-5 h-5"/> 2. Verifikasi Lahan / Usaha</h2>
           <div>
-            <label className={styles.inputLabel}>Foto Bukti Lahan / Usaha</label>
+            <label className={styles.inputLabel}>Foto Bukti Lahan / Usaha (Avatar Toko)</label>
             <p className="text-sm text-slate-500 mb-4">Unggah foto lahan tani atau area usaha Anda untuk mempercepat proses verifikasi.</p>
             <div className={styles.uploadDropZone}>
               <input type="file" accept="image/*" onChange={(e) => setProofOfLandImage(e.target.files?.[0] || null)} className="absolute inset-0 w-full h-full opacity-0 cursor-pointer z-10" />
-              <div className="flex flex-col items-center justify-center space-y-3 pointer-events-none relative z-0">
-                <div className="p-4 bg-emerald-100 text-emerald-600 rounded-full group-hover:scale-110 transition-transform duration-300">
-                  <UploadCloud className="w-8 h-8" />
+              {proofOfLandImage ? (
+                <div className="relative w-full h-48 rounded-xl overflow-hidden pointer-events-none z-0">
+                  <img src={URL.createObjectURL(proofOfLandImage)} alt="Preview" className="w-full h-full object-cover" />
                 </div>
-                <span className="text-sm font-semibold text-emerald-800">{proofOfLandImage ? proofOfLandImage.name : 'Klik atau seret gambar ke sini'}</span>
-                <span className="text-xs text-emerald-600/70">Maks. 5MB (JPG, PNG)</span>
-              </div>
+              ) : preview?.proof_of_land_image ? (
+                <div className="relative w-full h-48 rounded-xl overflow-hidden pointer-events-none z-0">
+                  <img src={preview.proof_of_land_image} alt="Current" className="w-full h-full object-cover" />
+                  <div className="absolute inset-0 bg-black/40 flex items-center justify-center opacity-0 hover:opacity-100 transition-opacity">
+                    <span className="text-white font-semibold">Klik untuk mengubah gambar</span>
+                  </div>
+                </div>
+              ) : (
+                <div className="flex flex-col items-center justify-center space-y-3 pointer-events-none relative z-0">
+                  <div className="p-4 bg-emerald-100 text-emerald-600 rounded-full group-hover:scale-110 transition-transform duration-300">
+                    <UploadCloud className="w-8 h-8" />
+                  </div>
+                  <span className="text-sm font-semibold text-emerald-800">Klik atau seret gambar ke sini</span>
+                  <span className="text-xs text-emerald-600/70">Maks. 5MB (JPG, PNG)</span>
+                </div>
+              )}
             </div>
           </div>
         </div>
@@ -315,13 +328,26 @@ export default function SupplierStorePage() {
               <p className="text-sm text-slate-500 mb-4">Jika Anda memiliki toko fisik, pelanggan dapat membayar via QRIS.</p>
               <div className={styles.uploadDropZone}>
                 <input type="file" accept="image/*" onChange={(e) => setQrisImage(e.target.files?.[0] || null)} className="absolute inset-0 w-full h-full opacity-0 cursor-pointer z-10" />
-                <div className="flex flex-col items-center justify-center space-y-3 pointer-events-none relative z-0">
-                  <div className="p-4 bg-emerald-100 text-emerald-600 rounded-full group-hover:scale-110 transition-transform duration-300">
-                    <UploadCloud className="w-8 h-8" />
+                {qrisImage ? (
+                  <div className="relative w-full h-48 rounded-xl overflow-hidden pointer-events-none z-0">
+                    <img src={URL.createObjectURL(qrisImage)} alt="Preview QRIS" className="w-full h-full object-cover" />
                   </div>
-                  <span className="text-sm font-semibold text-emerald-800">{qrisImage ? qrisImage.name : 'Klik atau seret gambar QRIS ke sini'}</span>
-                  <span className="text-xs text-emerald-600/70">Maks. 5MB (JPG, PNG)</span>
-                </div>
+                ) : preview?.qris_image ? (
+                  <div className="relative w-full h-48 rounded-xl overflow-hidden pointer-events-none z-0">
+                    <img src={preview.qris_image} alt="Current QRIS" className="w-full h-full object-cover" />
+                    <div className="absolute inset-0 bg-black/40 flex items-center justify-center opacity-0 hover:opacity-100 transition-opacity">
+                      <span className="text-white font-semibold">Klik untuk mengubah QRIS</span>
+                    </div>
+                  </div>
+                ) : (
+                  <div className="flex flex-col items-center justify-center space-y-3 pointer-events-none relative z-0">
+                    <div className="p-4 bg-emerald-100 text-emerald-600 rounded-full group-hover:scale-110 transition-transform duration-300">
+                      <UploadCloud className="w-8 h-8" />
+                    </div>
+                    <span className="text-sm font-semibold text-emerald-800">Klik atau seret gambar QRIS ke sini</span>
+                    <span className="text-xs text-emerald-600/70">Maks. 5MB (JPG, PNG)</span>
+                  </div>
+                )}
               </div>
             </div>
           </div>

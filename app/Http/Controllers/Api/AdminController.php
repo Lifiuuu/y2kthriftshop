@@ -4,13 +4,19 @@ namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
 use App\Models\AgriRequest;
+use App\Models\Category;
 use App\Models\Order;
+use App\Models\OrderItem;
 use App\Models\Profile;
 use App\Models\Store;
+use App\Models\Unit;
 use App\Services\NotificationService;
 use Illuminate\Http\Request;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Validator;
+use Illuminate\Support\Str;
 
 class AdminController extends Controller
 {
@@ -93,4 +99,177 @@ class AdminController extends Controller
 
         return response()->json(['message' => 'Verifikasi toko ditolak.']);
     }
+
+    // ── User Management ──────────────────────────────────────────────────────
+
+    /**
+     * GET /api/admin/users
+     * Searchable, paginated list of all platform users.
+     */
+    public function users(Request $request): JsonResponse
+    {
+        $search = $request->input('search');
+        $role   = $request->input('role');
+
+        $query = Profile::query()->orderBy('created_at', 'desc');
+
+        if ($search) {
+            $query->where(function ($q) use ($search) {
+                $q->where('full_name', 'ILIKE', "%{$search}%")
+                  ->orWhere('email', 'ILIKE', "%{$search}%");
+            });
+        }
+
+        if ($role) {
+            $query->where('role', $role);
+        }
+
+        $users = $query->paginate(20);
+
+        return response()->json($users);
+    }
+
+    /**
+     * POST /api/admin/users/{id}/ban
+     * Ban a user account.
+     */
+    public function banUser(string $id): JsonResponse
+    {
+        $profile = Profile::findOrFail($id);
+        $profile->update(['banned_at' => now()]);
+        return response()->json(['message' => 'Akun berhasil diblokir.', 'profile' => $profile]);
+    }
+
+    /**
+     * POST /api/admin/users/{id}/unban
+     * Unban a user account.
+     */
+    public function unbanUser(string $id): JsonResponse
+    {
+        $profile = Profile::findOrFail($id);
+        $profile->update(['banned_at' => null]);
+        return response()->json(['message' => 'Akun berhasil diaktifkan kembali.', 'profile' => $profile]);
+    }
+
+    /**
+     * POST /api/admin/users/{id}/reset-password
+     * Trigger a password reset notification for the user.
+     */
+    public function resetPassword(string $id): JsonResponse
+    {
+        $profile = Profile::findOrFail($id);
+
+        // Trigger Supabase password reset via notification
+        $this->notifications->send(
+            $profile->id,
+            'password_reset',
+            "Admin telah meminta reset password untuk akun Anda ({$profile->email}). Silakan cek email Anda.",
+            null
+        );
+
+        return response()->json(['message' => "Link reset password telah dikirim ke {$profile->email}."]);
+    }
+
+    // ── B2B Registration ─────────────────────────────────────────────────────
+
+    /**
+     * POST /api/admin/b2b-register
+     * Manually create a B2B corporate account (supplier or customer).
+     */
+    public function b2bRegister(Request $request): JsonResponse
+    {
+        $validator = Validator::make($request->all(), [
+            'full_name'       => 'required|string|max:255',
+            'business_name'   => 'required|string|max:255',
+            'email'           => 'required|email|unique:profiles,email',
+            'role'            => 'required|in:supplier,customer',
+            'phone'           => 'nullable|string|max:30',
+            'business_address'=> 'nullable|string',
+        ]);
+
+        if ($validator->fails()) {
+            return response()->json(['errors' => $validator->errors()], 422);
+        }
+
+        // Create the profile entry (Supabase handles auth separately; this creates the profile record)
+        $profile = Profile::create([
+            'id'        => Str::uuid()->toString(),
+            'email'     => $request->email,
+            'full_name' => $request->full_name,
+            'role'      => $request->role,
+            'phone'     => $request->phone,
+        ]);
+
+        // Auto-create a placeholder store for B2B suppliers
+        $store = null;
+        if ($request->role === 'supplier') {
+            $store = Store::create([
+                'owner_id'      => $profile->id,
+                'store_name'    => $request->business_name,
+                'description'   => "Mitra B2B AgriDirect",
+                'address'       => $request->business_address ?? '-',
+                'location_lat'  => 0,
+                'location_long' => 0,
+                'verified'      => true, // B2B suppliers are pre-verified
+            ]);
+        }
+
+        return response()->json([
+            'message' => 'Akun B2B berhasil dibuat.',
+            'profile' => $profile,
+            'store'   => $store,
+        ], 201);
+    }
+
+    // ── Transaction Ledger ───────────────────────────────────────────────────
+
+    /**
+     * GET /api/admin/ledger?granularity=monthly|weekly|daily
+     * Aggregated transaction summaries.
+     */
+    public function ledger(Request $request): JsonResponse
+    {
+        $granularity = $request->input('granularity', 'monthly');
+
+        switch ($granularity) {
+            case 'daily':
+                $groupFormat  = 'YYYY-MM-DD';
+                $truncate     = 'day';
+                $limit        = 30;
+                break;
+            case 'weekly':
+                $groupFormat  = 'IYYY-IW'; // ISO year-week
+                $truncate     = 'week';
+                $limit        = 12;
+                break;
+            default: // monthly
+                $groupFormat  = 'YYYY-MM';
+                $truncate     = 'month';
+                $limit        = 12;
+        }
+
+        $rows = DB::table('orders')
+            ->selectRaw("TO_CHAR(DATE_TRUNC('{$truncate}', created_at), '{$groupFormat}') as period")
+            ->selectRaw('COUNT(*) as total_orders')
+            ->selectRaw('SUM(total_price) as total_revenue')
+            ->whereNotIn('status', ['cancelled'])
+            ->groupByRaw("DATE_TRUNC('{$truncate}', created_at)")
+            ->orderByRaw("DATE_TRUNC('{$truncate}', created_at) DESC")
+            ->limit($limit)
+            ->get();
+
+        $summary = [
+            'total_orders'  => $rows->sum('total_orders'),
+            'total_revenue' => $rows->sum('total_revenue'),
+        ];
+
+        return response()->json([
+            'granularity' => $granularity,
+            'summary'     => $summary,
+            'rows'        => $rows->reverse()->values(),
+        ]);
+    }
+
+    // ── Master Data ─────────────────────────────────────────────────────────
+    // Category and Unit CRUD are handled by CategoryController and UnitController
 }

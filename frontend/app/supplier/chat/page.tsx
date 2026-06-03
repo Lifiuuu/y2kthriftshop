@@ -2,137 +2,28 @@
 
 export const dynamic = 'force-dynamic'
 
-import { useEffect, useState } from 'react'
-import { useAuth } from '@/contexts/AuthContext'
-import { supabase } from '@/lib/supabase'
-import { MessageCircle, Loader2, ChevronRight, AlertCircle, Store } from 'lucide-react'
+import { MessageCircle, ChevronRight, AlertCircle, Store } from 'lucide-react'
 import Link from 'next/link'
-
-// ── Types ──────────────────────────────────────────────────────────────────────
-
-interface ChatRoomRow {
-  id: string
-  user_id: string
-  store_id: string
-  created_at: string
-  // Joined from profiles table (may not exist if no public profiles view)
-  customer_name?: string | null
-  latestMessage?: string
-  latestMessageTime?: string
-  unreadCount?: number
-}
+import { useSupplierChatList } from './useSupplierChatList'
 
 // ── Page ───────────────────────────────────────────────────────────────────────
 
 export default function SupplierChatListPage() {
-  const { session, loading: authLoading } = useAuth()
-  const supplierId = session?.user?.id ?? ''
-
-  const [storeId, setStoreId] = useState<string | null>(null)
-  const [rooms, setRooms] = useState<ChatRoomRow[]>([])
-  const [isLoading, setIsLoading] = useState(true)
-  const [error, setError] = useState<string | null>(null)
-
-  useEffect(() => {
-    if (!supplierId) return
-
-    const load = async () => {
-      setIsLoading(true)
-      setError(null)
-
-      try {
-        // Step 1 — Find the store owned by this supplier
-        const { data: storeData, error: storeErr } = await supabase
-          .from('stores')
-          .select('id')
-          .eq('owner_id', supplierId)
-          .limit(1)
-          .single()
-
-        if (storeErr || !storeData) {
-          setError('Toko tidak ditemukan. Pastikan Anda sudah membuat toko.')
-          setIsLoading(false)
-          return
-        }
-
-        const foundStoreId = storeData.id
-        setStoreId(foundStoreId)
-
-        // Step 2 — Get all chat rooms for this store with chat_messages
-        const { data: roomsData, error: roomsErr } = await supabase
-          .from('chat_rooms')
-          .select('id, user_id, store_id, created_at, chat_messages(message, created_at, sender_id, is_read)')
-          .eq('store_id', foundStoreId)
-          .order('created_at', { ascending: false })
-
-        if (roomsErr) throw roomsErr
-
-        // Step 3 — Try to enrich with customer display names from profiles
-        // (uses the public profiles view/table if it exists; safe to fail)
-        const enriched: ChatRoomRow[] = await Promise.all(
-          (roomsData ?? []).map(async (room: any) => {
-            try {
-              const { data: profileData } = await supabase
-                .from('profiles')
-                .select('full_name')
-                .eq('id', room.user_id)
-                .single()
-
-              const messages = (room.chat_messages as any[]) || []
-              messages.sort((a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime())
-              const latestMsg = messages[0]
-              
-              const unreadCount = messages.filter(
-                (m) => m.sender_id !== supplierId && m.is_read === false
-              ).length
-
-              return {
-                ...room,
-                customer_name: profileData?.full_name ?? null,
-                latestMessage: latestMsg?.message,
-                latestMessageTime: latestMsg?.created_at,
-                unreadCount,
-              }
-            } catch {
-              const messages = (room.chat_messages as any[]) || []
-              messages.sort((a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime())
-              const latestMsg = messages[0]
-
-              const unreadCount = messages.filter(
-                (m) => m.sender_id !== supplierId && m.is_read === false
-              ).length
-
-              return { 
-                ...room, 
-                customer_name: null,
-                latestMessage: latestMsg?.message,
-                latestMessageTime: latestMsg?.created_at,
-                unreadCount,
-              }
-            }
-          })
-        )
-
-        setRooms(enriched)
-      } catch (err: any) {
-        console.error('[SupplierChatList]', err)
-        setError(err?.message ?? 'Gagal memuat daftar percakapan.')
-      } finally {
-        setIsLoading(false)
-      }
-    }
-
-    load()
-  }, [supplierId])
+  const { rooms, isLoading, error } = useSupplierChatList()
 
   // ── Loading ─────────────────────────────────────────────────────────────────
 
-  if (authLoading || isLoading) {
+  if (isLoading) {
     return (
       <div>
-        <div className="mb-6">
-          <h1 className="text-2xl font-bold text-gray-900">Pesan Masuk</h1>
-          <p className="text-gray-500 mt-1">Percakapan dari pelanggan toko Anda.</p>
+        <div className="mb-6 flex items-center gap-4">
+          <Link href="/supplier" className="p-2 bg-white rounded-xl border border-slate-200 text-slate-500 hover:text-emerald-600 hover:border-emerald-200 hover:bg-emerald-50 transition-colors">
+            <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M10 19l-7-7m0 0l7-7m-7 7h18" /></svg>
+          </Link>
+          <div>
+            <h1 className="text-2xl font-bold text-gray-900">Pesan Masuk</h1>
+            <p className="text-gray-500 mt-1">Percakapan dari pelanggan toko Anda.</p>
+          </div>
         </div>
         <div className="space-y-3">
           {[1, 2, 3].map((i) => (
@@ -148,8 +39,13 @@ export default function SupplierChatListPage() {
   if (error) {
     return (
       <div>
-        <div className="mb-6">
-          <h1 className="text-2xl font-bold text-gray-900">Pesan Masuk</h1>
+        <div className="mb-6 flex items-center gap-4">
+          <Link href="/supplier" className="p-2 bg-white rounded-xl border border-slate-200 text-slate-500 hover:text-emerald-600 hover:border-emerald-200 hover:bg-emerald-50 transition-colors">
+            <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M10 19l-7-7m0 0l7-7m-7 7h18" /></svg>
+          </Link>
+          <div>
+            <h1 className="text-2xl font-bold text-gray-900">Pesan Masuk</h1>
+          </div>
         </div>
         <div className="flex items-start gap-3 bg-red-50 border border-red-200 text-red-700 rounded-xl p-4 text-sm">
           <AlertCircle className="w-5 h-5 shrink-0 mt-0.5" />
@@ -163,13 +59,18 @@ export default function SupplierChatListPage() {
 
   return (
     <div>
-      <div className="mb-6">
-        <h1 className="text-2xl font-bold text-gray-900">Pesan Masuk</h1>
-        <p className="text-gray-500 mt-1">
-          {rooms.length > 0
-            ? `${rooms.length} percakapan aktif dari pelanggan Anda.`
-            : 'Percakapan dari pelanggan toko Anda akan muncul di sini.'}
-        </p>
+      <div className="mb-6 flex items-center gap-4">
+        <Link href="/supplier" className="p-2 bg-white rounded-xl border border-slate-200 text-slate-500 hover:text-emerald-600 hover:border-emerald-200 hover:bg-emerald-50 transition-colors">
+          <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M10 19l-7-7m0 0l7-7m-7 7h18" /></svg>
+        </Link>
+        <div>
+          <h1 className="text-2xl font-bold text-gray-900">Pesan Masuk</h1>
+          <p className="text-gray-500 mt-1">
+            {rooms.length > 0
+              ? `${rooms.length} percakapan aktif dari pelanggan Anda.`
+              : 'Percakapan dari pelanggan toko Anda akan muncul di sini.'}
+          </p>
+        </div>
       </div>
 
       {/* Empty state */}

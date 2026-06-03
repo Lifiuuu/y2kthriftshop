@@ -20,6 +20,7 @@ class Product extends Model
         'price',
         'stock',
         'unit',
+        'description',
         'image_url',
         'is_active',
     ];

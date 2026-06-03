@@ -101,13 +101,24 @@ function SupplierLayoutInner({ children }: { children: React.ReactNode }) {
       {/* ── Main Content Area ──────────────────────────────────────────────── */}
       <main className="flex-1 md:ml-64 flex flex-col min-h-screen">
         
-        {/* Mobile Header */}
-        <header className="md:hidden bg-white border-b border-gray-200 p-4 flex items-center justify-between sticky top-0 z-20">
-          <Link href="/supplier/dashboard" className="logo text-lg">
+        {/* Top Navbar (Mobile & Desktop) */}
+        <header className="bg-white/80 backdrop-blur-md border-b border-emerald-900/5 p-4 flex items-center justify-between md:justify-end sticky top-0 z-[100] shadow-sm">
+          <Link href="/supplier/dashboard" className="logo text-lg md:hidden">
             Agri<span>Direct</span>
           </Link>
+          
           <div className="flex items-center gap-4">
             <NotificationDropdown />
+            
+            {/* Desktop Profile Dropdown equivalent to sidebar, just simpler for header if needed, but since sidebar has it, let's just keep the header clean or add it as requested by Task 6.1 */}
+            <div className="hidden md:flex items-center gap-3 pr-2">
+              <div className="w-9 h-9 shrink-0 rounded-full bg-gradient-to-br from-[var(--green-nature)] to-[var(--amber-sun)] shadow-inner flex items-center justify-center text-white font-bold text-sm">
+                {profile?.full_name?.charAt(0).toUpperCase()}
+              </div>
+              <div className="overflow-hidden max-w-[120px]">
+                <p className="text-sm font-bold text-slate-800 truncate">{profile?.full_name?.split(' ')[0]}</p>
+              </div>
+            </div>
           </div>
         </header>
 

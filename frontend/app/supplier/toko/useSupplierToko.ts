@@ -124,7 +124,8 @@ export function useSupplierToko() {
         setBankName((res.store as any).bank_name || '')
         setAccountNumber((res.store as any).account_number || '')
         setAccountOwner((res.store as any).account_owner || '')
-        setDeliveryFeePerKm(String((res.store as any).delivery_fee_per_km || ''))
+        const fee = (res.store as any).delivery_fee_per_km
+        setDeliveryFeePerKm(fee ? String(Math.floor(Number(fee))) : '')
         setDeliveryTimeSlots(normalizeDeliveryTimeSlots((parsedCached as any)?.delivery_time_slots ?? (res.store as any).delivery_time_slots))
 
         reset({

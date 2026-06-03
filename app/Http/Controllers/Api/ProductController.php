@@ -71,6 +71,19 @@ class ProductController extends Controller
     }
 
     /**
+     * GET /api/products/{id}
+     * Public product detail.
+     */
+    public function show(string $id): JsonResponse
+    {
+        $product = Product::where('id', $id)
+            ->with('store:id,store_name,address,description,location_lat,location_long,owner_id')
+            ->firstOrFail();
+
+        return response()->json(['product' => $product]);
+    }
+
+    /**
      * GET /api/supplier/products
      * Supplier's own product list (authenticated).
      */
@@ -101,32 +114,30 @@ class ProductController extends Controller
 
         $validator = Validator::make($request->all(), [
             'name'     => 'required|string|max:255',
-            'category' => 'required|in:sayur,buah,ikan,daging,produk peternakan',
+            'category' => 'required|string|max:100',
             'price'    => 'required|numeric|min:0.01',
             'stock'    => 'required|integer|min:0',
-            'unit'     => 'nullable|string|max:20',
-            'image'    => 'nullable|image|max:5120', // 5 MB
+            'unit'     => 'nullable|string|max:30',
+            'description' => 'nullable|string',
+            'image_url' => 'nullable|string',
         ]);
 
         if ($validator->fails()) {
             return response()->json(['errors' => $validator->errors()], 422);
         }
 
-        $imageUrl = null;
-        if ($request->hasFile('image')) {
-            $path = $request->file('image')->store('products', 'public');
-            $imageUrl = Storage::url($path);
-        }
+        $imageUrl = $request->input('image_url');
 
         $product = Product::create([
-            'store_id'  => $store->id,
-            'name'      => $request->name,
-            'category'  => $request->category,
-            'price'     => $request->price,
-            'stock'     => $request->stock,
-            'unit'      => $request->unit ?? 'kg',
-            'image_url' => $imageUrl,
-            'is_active' => $request->stock > 0,
+            'store_id'    => $store->id,
+            'name'        => $request->name,
+            'category'    => $request->category,
+            'price'       => $request->price,
+            'stock'       => $request->stock,
+            'unit'        => $request->unit ?? 'kg',
+            'description' => $request->description,
+            'image_url'   => $imageUrl,
+            'is_active'   => $request->stock > 0,
         ]);
 
         return response()->json(['product' => $product], 201);
@@ -145,23 +156,19 @@ class ProductController extends Controller
 
         $validator = Validator::make($request->all(), [
             'name'     => 'sometimes|required|string|max:255',
-            'category' => 'sometimes|required|in:sayur,buah,ikan,daging,produk peternakan',
+            'category' => 'sometimes|required|string|max:100',
             'price'    => 'sometimes|required|numeric|min:0.01',
             'stock'    => 'sometimes|required|integer|min:0',
-            'unit'     => 'nullable|string|max:20',
-            'image'    => 'nullable|image|max:5120',
+            'unit'     => 'nullable|string|max:30',
+            'description' => 'nullable|string',
+            'image_url' => 'nullable|string',
         ]);
 
         if ($validator->fails()) {
             return response()->json(['errors' => $validator->errors()], 422);
         }
 
-        if ($request->hasFile('image')) {
-            $path = $request->file('image')->store('products', 'public');
-            $product->image_url = Storage::url($path);
-        }
-
-        $data = $request->only(['name', 'category', 'price', 'stock', 'unit']);
+        $data = $request->only(['name', 'category', 'price', 'stock', 'unit', 'description', 'image_url']);
         if (isset($data['stock'])) {
             $data['is_active'] = $data['stock'] > 0;
         }
