@@ -311,15 +311,15 @@ export default function SupplierStorePage() {
           <h2 className="text-lg font-bold mb-6 text-slate-800">4. Pengaturan Pembayaran</h2>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
             <div>
-              <label className={styles.inputLabel}>Nama Bank</label>
+              <label className={styles.inputLabel}>Nama Bank <span className="text-red-500">*</span></label>
               <input type="text" className={styles.inputCapsule} placeholder="BCA / Mandiri / BRI" value={bankName} onChange={(e) => setBankName(e.target.value)} />
             </div>
             <div>
-              <label className={styles.inputLabel}>Nomor Rekening</label>
+              <label className={styles.inputLabel}>Nomor Rekening <span className="text-red-500">*</span></label>
               <input type="text" className={styles.inputCapsule} placeholder="1234567890" value={accountNumber} onChange={(e) => setAccountNumber(e.target.value)} />
             </div>
             <div className="md:col-span-2">
-              <label className={styles.inputLabel}>Nama Pemilik Rekening</label>
+              <label className={styles.inputLabel}>Nama Pemilik Rekening <span className="text-red-500">*</span></label>
               <input type="text" className={styles.inputCapsule} placeholder="Sesuai buku tabungan" value={accountOwner} onChange={(e) => setAccountOwner(e.target.value)} />
             </div>
             

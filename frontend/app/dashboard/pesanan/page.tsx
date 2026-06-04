@@ -127,7 +127,7 @@ export default function OrderListPage() {
                   <div className="flex-1 min-w-0 flex flex-col justify-center py-1">
                     <h3 className="font-extrabold text-slate-900 text-lg truncate mb-1">{order.items[0].product_name}</h3>
                     <p className="text-sm text-slate-500 font-medium">
-                      {order.items[0].quantity} x <span className="font-bold text-slate-700">Rp {new Intl.NumberFormat('id-ID', { maximumFractionDigits: 0 }).format(Number(order.items[0].unit_price))}</span>
+                      {Number(order.items[0].quantity)} x <span className="font-bold text-slate-700">Rp {new Intl.NumberFormat('id-ID', { maximumFractionDigits: 0 }).format(Number(order.items[0].unit_price))}</span>
                     </p>
                     {order.items.length > 1 && (
                       <p className="text-xs text-emerald-600 mt-2 font-bold bg-emerald-50 px-2 py-1 rounded-lg inline-block w-max">
@@ -138,17 +138,17 @@ export default function OrderListPage() {
                 </div>
               )}
 
-              <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-6">
-                <div className="flex-1 p-4 bg-amber-50/50 rounded-2xl w-full md:w-auto">
-                  <p className="text-xs text-amber-700/70 font-bold uppercase tracking-wider mb-1">Total Belanja</p>
-                  <p className="text-2xl font-black text-amber-600">Rp {new Intl.NumberFormat('id-ID', { maximumFractionDigits: 0 }).format(Number(order.total_price))}</p>
+                <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-6">
+                  <div className="flex-1 p-4 bg-amber-50/50 rounded-2xl w-full md:w-auto">
+                    <p className="text-xs text-amber-700/70 font-bold uppercase tracking-wider mb-1">Total Belanja</p>
+                    <p className="text-2xl font-black text-amber-600">Rp {new Intl.NumberFormat('id-ID', { maximumFractionDigits: 0 }).format(Number(order.total_price))}</p>
+                  </div>
+                  <div className="flex items-center gap-3 w-full md:w-auto">
+                    <Link href={`/dashboard/pesanan/${order.id}`} className={styles.detailLink}>
+                      Lihat Rincian <ChevronRight className="w-4 h-4" />
+                    </Link>
+                  </div>
                 </div>
-                <div className="flex items-center gap-3 w-full md:w-auto">
-                  <Link href={`/dashboard/pesanan/${order.id}`} className={styles.detailLink}>
-                    Lihat Rincian <ChevronRight className="w-4 h-4" />
-                  </Link>
-                </div>
-              </div>
             </div>
           ))
         )}

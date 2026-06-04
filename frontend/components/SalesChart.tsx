@@ -1,14 +1,12 @@
 'use client'
 
 import {
-  ComposedChart,
-  Line,
-  Bar,
+  AreaChart,
+  Area,
   XAxis,
   YAxis,
   CartesianGrid,
   Tooltip,
-  Legend,
   ResponsiveContainer
 } from 'recharts'
 import { SalesMonth } from '@/lib/api'
@@ -30,17 +28,28 @@ export function SalesChart({ data }: SalesChartProps) {
 
   const formattedData = data.map(d => ({
     name: format(parse(d.month, 'yyyy-MM', new Date()), 'MMM yyyy', { locale: id }),
-    Pesanan: Number(d.order_count),
     Pendapatan: Number(d.revenue),
   }))
+
+  const formatCurrency = (value: number) => {
+    if (value >= 1000000) return `Rp${(value / 1000000).toFixed(1)}Jt`
+    if (value >= 1000) return `Rp${(value / 1000).toFixed(0)}k`
+    return `Rp${value}`
+  }
 
   return (
     <div className="h-80 w-full mt-6">
       <ResponsiveContainer width="100%" height="100%">
-        <ComposedChart
+        <AreaChart
           data={formattedData}
           margin={{ top: 20, right: 20, bottom: 20, left: 20 }}
         >
+          <defs>
+            <linearGradient id="colorRevenue" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="5%" stopColor="#10B981" stopOpacity={0.3}/>
+              <stop offset="95%" stopColor="#10B981" stopOpacity={0}/>
+            </linearGradient>
+          </defs>
           <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#E2E8F0" />
           <XAxis 
             dataKey="name" 
@@ -50,30 +59,27 @@ export function SalesChart({ data }: SalesChartProps) {
             dy={10}
           />
           <YAxis 
-            yAxisId="left" 
             axisLine={false} 
             tickLine={false}
             tick={{ fill: '#64748B', fontSize: 12 }}
-            tickFormatter={(value) => `Rp${(value / 1000000).toFixed(0)}M`}
-          />
-          <YAxis 
-            yAxisId="right" 
-            orientation="right" 
-            axisLine={false} 
-            tickLine={false}
-            tick={{ fill: '#64748B', fontSize: 12 }}
+            tickFormatter={formatCurrency}
+            width={80}
           />
           <Tooltip
             contentStyle={{ borderRadius: '12px', border: 'none', boxShadow: '0 4px 20px rgba(0,0,0,0.08)' }}
             formatter={(value: any, name: any) => {
-              if (name === 'Pendapatan') return [new Intl.NumberFormat('id-ID', { style: 'currency', currency: 'IDR', maximumFractionDigits: 0 }).format(Number(value)), name]
-              return [value, name]
+              return [new Intl.NumberFormat('id-ID', { style: 'currency', currency: 'IDR', maximumFractionDigits: 0 }).format(Number(value)), name]
             }}
           />
-          <Legend iconType="circle" wrapperStyle={{ paddingTop: '20px' }} />
-          <Bar yAxisId="left" dataKey="Pendapatan" fill="#10B981" radius={[4, 4, 0, 0]} maxBarSize={40} />
-          <Line yAxisId="right" type="monotone" dataKey="Pesanan" stroke="#3B82F6" strokeWidth={3} dot={{ r: 4, strokeWidth: 2 }} activeDot={{ r: 6 }} />
-        </ComposedChart>
+          <Area 
+            type="monotone" 
+            dataKey="Pendapatan" 
+            stroke="#10B981" 
+            strokeWidth={3} 
+            fillOpacity={1} 
+            fill="url(#colorRevenue)" 
+          />
+        </AreaChart>
       </ResponsiveContainer>
     </div>
   )

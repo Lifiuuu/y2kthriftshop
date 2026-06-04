@@ -90,7 +90,7 @@ export default function SupplierOrdersPage() {
               </thead>
               <tbody className="divide-y divide-slate-100">
                 {filteredOrders.map(order => {
-                  const badge = getStatusBadge(order.status)
+                  const badge = getStatusBadge(order)
                   return (
                     <tr key={order.id} className="hover:bg-slate-50/50 transition-colors group">
                       <td className="px-6 py-4">

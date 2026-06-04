@@ -72,7 +72,7 @@ export default function ConsumerBiddingPage() {
                 </div>
                 <div className="text-left md:text-right bg-amber-50 px-5 py-3 rounded-2xl border border-amber-100/50 shadow-sm">
                   <div className="text-xs text-amber-700/70 font-bold uppercase tracking-wider mb-1">Budget Maksimal</div>
-                  <div className="text-amber-600 font-black text-2xl">Rp{req.budget_limit.toLocaleString('id-ID')}</div>
+                  <div className="text-amber-600 font-black text-2xl">Rp{req.budget_limit.toLocaleString('id-ID', { maximumFractionDigits: 0 })}</div>
                   <div className="text-xs text-amber-700 font-medium">per satuan / unit</div>
                 </div>
               </div>
@@ -130,13 +130,27 @@ export default function ConsumerBiddingPage() {
                       <tr key={bid.id} className={styles.evalRow}>
                         <td className="py-5 px-5 font-extrabold text-slate-800">{bid.store_name}</td>
                         <td className="py-5 px-5"><span className="distance-badge bg-emerald-50 text-emerald-700 border-0 font-bold px-3 py-1 shadow-sm"><Navigation className="w-4 h-4 text-emerald-500" /> {bid.distance_km ? Number(bid.distance_km).toFixed(1) : '?'} km</span></td>
-                        <td className="py-5 px-5 font-black text-amber-500">Rp{bid.bid_price.toLocaleString('id-ID')}</td>
-                        <td className="py-5 px-5 font-black text-emerald-600 text-lg">Rp{bid.total_cost.toLocaleString('id-ID')}</td>
+                        <td className="py-5 px-5 font-black text-amber-500">Rp{bid.bid_price.toLocaleString('id-ID', { maximumFractionDigits: 0 })}</td>
+                        <td className="py-5 px-5 font-black text-emerald-600 text-lg">Rp{bid.total_cost.toLocaleString('id-ID', { maximumFractionDigits: 0 })}</td>
                         <td className="py-5 px-5 text-sm font-medium text-slate-500 max-w-[200px] truncate" title={bid.notes}>{bid.notes || '-'}</td>
                         <td className="py-5 px-5 text-right">
-                          <button onClick={() => acceptBid(bid.id)} disabled={isAccepting === bid.id} className="btn bg-emerald-600 text-white shadow-md hover:-translate-y-0.5 transition-all font-bold rounded-xl px-5 py-2 disabled:opacity-50 disabled:transform-none">
-                            {isAccepting === bid.id ? <Loader2 className="w-5 h-5 animate-spin mx-auto" /> : 'Terima Tawaran'}
-                          </button>
+                          <div className="flex items-center justify-end gap-2">
+                            <select 
+                              id={`pay-${bid.id}`} 
+                              className="px-3 py-2 text-sm border border-emerald-200 rounded-xl focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 outline-none font-medium text-slate-700 bg-white"
+                              disabled={isAccepting === bid.id}
+                            >
+                              <option value="va">Transfer Bank (VA)</option>
+                              <option value="qris">QRIS</option>
+                            </select>
+                            <button 
+                              onClick={() => acceptBid(bid.id, (document.getElementById(`pay-${bid.id}`) as HTMLSelectElement).value as 'va' | 'qris')} 
+                              disabled={isAccepting === bid.id} 
+                              className="btn bg-emerald-600 text-white shadow-md hover:-translate-y-0.5 transition-all font-bold rounded-xl px-5 py-2 disabled:opacity-50 disabled:transform-none"
+                            >
+                              {isAccepting === bid.id ? <Loader2 className="w-5 h-5 animate-spin mx-auto" /> : 'Terima Tawaran'}
+                            </button>
+                          </div>
                         </td>
                       </tr>
                     ))}

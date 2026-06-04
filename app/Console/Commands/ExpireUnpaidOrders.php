@@ -33,6 +33,7 @@ class ExpireUnpaidOrders extends Command
         // Mencari pesanan pending, belum bayar, dan sudah lebih dari 24 jam
         $expiredOrders = Order::where('status', 'pending')
             ->where('payment_status', 'unpaid')
+            ->whereNull('payment_receipt_url')
             ->where('created_at', '<', Carbon::now()->subHours(24))
             ->get();
 

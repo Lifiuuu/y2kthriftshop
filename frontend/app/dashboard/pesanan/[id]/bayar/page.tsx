@@ -137,22 +137,11 @@ export default function PaymentPage() {
         .from('payment-receipts')
         .getPublicUrl(filePath)
 
-      // 3. Update order in Supabase
-      const { error: updateError } = await supabase
-        .from('orders')
-        .update({
-          payment_receipt_url: publicUrl,
-          status: 'processing'
-        })
-        .eq('id', id)
+      // 3. Update order via backend API
+      await api.orders.uploadReceipt(id as string, publicUrl)
 
-      if (updateError) {
-        throw new Error(`Gagal menyimpan bukti pembayaran: ${updateError.message}`)
-      }
-
-      // Show success and redirect
-      alert('Bukti pembayaran berhasil diunggah! Pesanan Anda sekarang sedang diproses.')
-      router.refresh()
+      // Redirect to pesanan list
+      setIsConfirming(false)
       router.push('/dashboard/pesanan')
       
     } catch (err: any) {
@@ -344,6 +333,17 @@ export default function PaymentPage() {
               'Batalkan Pesanan'
             )}
           </button>
+        </div>
+      ) : order.payment_receipt_url ? (
+        <div className="glass-panel p-8 text-center space-y-4 rounded-3xl border-0 shadow-sm bg-emerald-50">
+          <div className="w-16 h-16 bg-emerald-100 text-emerald-600 rounded-full flex items-center justify-center mx-auto mb-4">
+            <CheckCircle2 className="w-8 h-8" />
+          </div>
+          <h2 className="text-xl font-extrabold text-slate-800">Bukti Pembayaran Terkirim</h2>
+          <p className="text-slate-600 font-medium">Menunggu konfirmasi pembayaran dari penjual. Status pesanan Anda akan diperbarui segera setelah penjual memverifikasi pembayaran Anda.</p>
+          <div className="mt-6 pt-4 border-t border-emerald-200">
+            <img src={order.payment_receipt_url} alt="Bukti Pembayaran" className="max-h-48 mx-auto rounded-xl shadow-md border-4 border-white" />
+          </div>
         </div>
       ) : (
         <div className="glass-panel p-6 md:p-8 rounded-3xl border-0 shadow-sm">
