@@ -3,15 +3,17 @@
 import { useAuth } from '@/contexts/AuthContext'
 import { NotificationProvider } from '@/contexts/NotificationContext'
 import { NotificationDropdown } from '@/components/NotificationDropdown'
-import { LayoutDashboard, Store, Package, Handshake, LogOut, Loader2, MessageCircle } from 'lucide-react'
+import { LayoutDashboard, Store, Package, Handshake, LogOut, Loader2, MessageCircle, FileSpreadsheet } from 'lucide-react'
 import Link from 'next/link'
 import { usePathname, useRouter } from 'next/navigation'
-import { useEffect } from 'react'
+import { useEffect, useState } from 'react'
+import { FloatingChat } from '@/components/FloatingChat'
 
 function SupplierLayoutInner({ children }: { children: React.ReactNode }) {
   const { profile, loading, signOut } = useAuth()
   const pathname = usePathname()
   const router = useRouter()
+  const [chatOpen, setChatOpen] = useState(false)
 
   useEffect(() => {
     if (!loading && (!profile || profile.role !== 'supplier')) {
@@ -37,7 +39,7 @@ function SupplierLayoutInner({ children }: { children: React.ReactNode }) {
     { href: '/supplier/produk', label: 'Produk', icon: Package },
     { href: '/supplier/lelang', label: 'Papan Lelang', icon: Handshake },
     { href: '/supplier/pesanan', label: 'Pesanan', icon: Package },
-    { href: '/supplier/chat', label: 'Pesan Masuk', icon: MessageCircle },
+    { href: '/supplier/rekap', label: 'Rekap Penjualan', icon: FileSpreadsheet },
   ]
 
   return (
@@ -122,12 +124,13 @@ function SupplierLayoutInner({ children }: { children: React.ReactNode }) {
           </div>
         </header>
 
-        {/* Page Content */}
         <div className="flex-1 p-4 md:p-8">
           <div className="max-w-5xl mx-auto">
             {children}
           </div>
         </div>
+        
+        <FloatingChat isOpen={chatOpen} onToggle={() => setChatOpen(v => !v)} />
 
       </main>
 

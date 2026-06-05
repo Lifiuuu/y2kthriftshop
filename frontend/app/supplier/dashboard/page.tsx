@@ -84,7 +84,7 @@ export default function SupplierDashboard() {
             </div>
             <div>
               <div className="flex items-end gap-3 mb-1">
-                <h2 className="text-5xl font-black text-slate-800 tracking-tighter">0</h2>
+                <h2 className="text-5xl font-black text-slate-800 tracking-tighter">{salesData?.active_orders || 0}</h2>
                 <span className="text-sm font-semibold text-blue-600 bg-blue-50 px-3 py-1 rounded-full mb-1">Pesanan</span>
               </div>
               <p className="text-sm text-slate-500 font-medium">Menunggu diproses & dikirim</p>
@@ -106,7 +106,7 @@ export default function SupplierDashboard() {
             </div>
             <div>
               <div className="flex items-end gap-3 mb-1">
-                <h2 className="text-5xl font-black text-slate-800 tracking-tighter">0</h2>
+                <h2 className="text-5xl font-black text-slate-800 tracking-tighter">{salesData?.total_products || 0}</h2>
                 <span className="text-sm font-semibold text-amber-600 bg-amber-50 px-3 py-1 rounded-full mb-1">Produk</span>
               </div>
               <p className="text-sm text-slate-500 font-medium">Tayang di katalog publik</p>

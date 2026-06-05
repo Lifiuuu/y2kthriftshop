@@ -43,6 +43,9 @@ export default function OrderDetailPage() {
   const [isScanning, setIsScanning] = useState(false)
   const [scanError, setScanError] = useState<string | null>(null)
   const [scannerInstance, setScannerInstance] = useState<Html5Qrcode | null>(null)
+  const [cameras, setCameras] = useState<{ id: string, label: string }[]>([])
+  const [selectedCameraId, setSelectedCameraId] = useState<string>("")
+
   const [timeLeft, setTimeLeft] = useState<string | null>(null)
   const [isExpired, setIsExpired] = useState(false)
 
@@ -97,11 +100,24 @@ export default function OrderDetailPage() {
     if (isScanning) {
       const initScanner = async () => {
         try {
+          let currentCamId = selectedCameraId
+          if (!currentCamId) {
+            const devices = await Html5Qrcode.getCameras()
+            if (devices && devices.length > 0) {
+              setCameras(devices.map(d => ({ id: d.id, label: d.label })))
+              currentCamId = devices.length > 1 ? devices[devices.length - 1].id : devices[0].id
+              setSelectedCameraId(currentCamId)
+            }
+          }
+
           const html5QrCode = new Html5Qrcode('reader')
           instance = html5QrCode
           setScannerInstance(html5QrCode)
+
+          const cameraConfig = currentCamId ? { deviceId: { exact: currentCamId } } : { facingMode: 'environment' }
+
           await html5QrCode.start(
-            { facingMode: 'environment' },
+            cameraConfig,
             { fps: 10, qrbox: { width: 250, height: 250 } },
             async (decodedText) => {
               if (html5QrCode.isScanning) await html5QrCode.stop()
@@ -123,7 +139,7 @@ export default function OrderDetailPage() {
         instance.stop().then(() => instance!.clear()).catch(console.error)
       }
     }
-  }, [isScanning])
+  }, [isScanning, selectedCameraId])
 
   const handleScanDelivery = () => {
     setScanError(null)
@@ -303,7 +319,7 @@ export default function OrderDetailPage() {
         </div>
       )}
 
-      {/* Scan barcode section (for shipped orders with COD or where release-funds is not applicable) */}
+      {/* Scan barcode section (for shipped orders) */}
       {order.status === 'shipped' && (
         <div className="bg-white rounded-xl shadow-sm border border-[var(--green-nature)] p-6 mb-6 text-center">
           <div className="w-16 h-16 bg-[var(--green-mist)] rounded-full flex items-center justify-center mx-auto mb-4">
@@ -313,6 +329,20 @@ export default function OrderDetailPage() {
           {isScanning ? (
             <div className="w-full max-w-sm mx-auto">
               <div id="reader" className="w-full rounded-xl overflow-hidden mb-4 bg-black"></div>
+              {cameras.length > 1 && (
+                <div className="mb-4 text-left">
+                  <label className="block text-sm font-medium text-gray-700 mb-1">Pilih Kamera</label>
+                  <select
+                    value={selectedCameraId}
+                    onChange={(e) => setSelectedCameraId(e.target.value)}
+                    className="w-full border border-gray-300 rounded-lg p-2.5 text-sm focus:ring-[var(--green-nature)] focus:border-[var(--green-nature)] outline-none"
+                  >
+                    {cameras.map(cam => (
+                      <option key={cam.id} value={cam.id}>{cam.label || `Kamera ${cam.id.substring(0, 5)}...`}</option>
+                    ))}
+                  </select>
+                </div>
+              )}
               {scanError && (
                 <div className="bg-red-50 border border-red-200 text-red-700 p-3 rounded-xl flex gap-2 mb-4 text-sm text-left">
                   <AlertCircle className="w-5 h-5 shrink-0" /><p>{scanError}</p>
@@ -380,7 +410,7 @@ export default function OrderDetailPage() {
             <div key={item.id} className="flex justify-between items-center border-b border-gray-50 pb-4 last:border-0 last:pb-0">
               <div>
                 <p className="font-semibold text-gray-900">{item.product_name}</p>
-                <p className="text-sm text-gray-500">{item.quantity} x Rp {new Intl.NumberFormat('id-ID', { maximumFractionDigits: 0 }).format(item.unit_price)} / {item.unit}</p>
+                <p className="text-sm text-gray-500">{Number(item.quantity)} x Rp {new Intl.NumberFormat('id-ID', { maximumFractionDigits: 0 }).format(item.unit_price)} / {item.unit}</p>
               </div>
               <p className="font-semibold text-gray-700">Rp {new Intl.NumberFormat('id-ID', { maximumFractionDigits: 0 }).format(item.quantity * item.unit_price)}</p>
             </div>
@@ -394,7 +424,13 @@ export default function OrderDetailPage() {
         <div className="space-y-3 text-sm text-gray-600 border-b border-gray-100 pb-4 mb-4">
           <div className="flex justify-between">
             <span>Metode Pembayaran</span>
-            <span className="font-semibold uppercase text-gray-900">{order.payment_method}</span>
+            <span className="font-semibold uppercase text-gray-900">{order.payment_method === 'cod' ? 'Bayar di Tempat (COD)' : order.payment_method}</span>
+          </div>
+          <div className="flex justify-between">
+            <span>Status Pembayaran</span>
+            <span className={`font-semibold uppercase ${order.payment_status === 'paid' ? 'text-emerald-600' : 'text-amber-600'}`}>
+              {order.payment_status === 'paid' ? 'Lunas (Completed)' : 'Belum Lunas (Pending)'}
+            </span>
           </div>
           {order.delivery_time && (
             <div className="flex justify-between">
@@ -461,7 +497,7 @@ export default function OrderDetailPage() {
                 Waktu Pembayaran Habis
               </button>
             ) : order.payment_url ? (
-              <a href={order.payment_url} className="w-full btn btn-primary py-4 text-lg shadow-lg flex items-center justify-center">
+              <a href={order.payment_url} className="w-full btn btn-primary py-4 text-lg shadow-lg flex items-center justify-center rounded-xl font-bold text-center">
                 Bayar Sekarang
               </a>
             ) : (

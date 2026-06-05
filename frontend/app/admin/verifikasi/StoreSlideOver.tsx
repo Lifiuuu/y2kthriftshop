@@ -92,21 +92,6 @@ export function StoreSlideOver({ store, onClose, onVerify, onReject, isProcessin
             </div>
             
             <div className="p-4 bg-slate-50/50 rounded-2xl border border-slate-100">
-              <h4 className="text-xs font-bold text-slate-400 uppercase tracking-wider mb-2">QRIS Pembayaran</h4>
-              {store.qris_image ? (
-                <div className="mt-2 rounded-xl overflow-hidden border border-slate-200">
-                  <a href={store.qris_image} target="_blank" rel="noreferrer">
-                    <img src={store.qris_image} alt="QRIS" className="w-full h-48 object-cover hover:opacity-90 transition-opacity" />
-                  </a>
-                </div>
-              ) : (
-                <div className="mt-2 h-48 rounded-xl border border-dashed border-slate-200 bg-slate-50 flex flex-col items-center justify-center text-slate-400">
-                  <ImageIcon className="w-8 h-8 mb-2 opacity-50" />
-                  <span className="text-sm">Tidak ada QRIS</span>
-                </div>
-              )}
-            </div>
-
             <div className="p-4 bg-slate-50/50 rounded-2xl border border-slate-100">
               <h4 className="text-xs font-bold text-slate-400 uppercase tracking-wider mb-2">Informasi Pembayaran</h4>
               <div className="grid grid-cols-2 gap-4">

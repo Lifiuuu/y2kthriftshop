@@ -110,7 +110,7 @@ export default function CartPage() {
                               <button onClick={() => updateQuantity(productId, item.quantity - 1)} className={styles.qtyBtn}>
                                 <Minus className="w-4 h-4" />
                               </button>
-                              <span className="font-bold w-8 text-center text-slate-700">{item.quantity}</span>
+                              <span className="font-bold w-8 text-center text-slate-700">{Number(item.quantity)}</span>
                               <button onClick={() => updateQuantity(productId, item.quantity + 1)} disabled={item.quantity >= item.product.stock} className={`${styles.qtyBtn} disabled:opacity-30 disabled:active:scale-100`}>
                                 <Plus className="w-4 h-4" />
                               </button>
@@ -140,7 +140,7 @@ export default function CartPage() {
                   return (
                     <div key={`summary-${pId || index}`} className="flex justify-between text-sm">
                       <div className="flex gap-3 text-slate-600 font-medium">
-                        <span className="text-emerald-600 bg-emerald-50 px-2 py-0.5 rounded-md">{item.quantity}x</span>
+                        <span className="text-emerald-600 bg-emerald-50 px-2 py-0.5 rounded-md">{Number(item.quantity)}x</span>
                         <span className="truncate max-w-[140px]">{(item.product as any).product_name || item.product.name}</span>
                       </div>
                       <span className="font-bold text-slate-800">Rp {new Intl.NumberFormat('id-ID', { maximumFractionDigits: 0 }).format(Number(item.product.price) * item.quantity)}</span>

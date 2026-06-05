@@ -1,7 +1,7 @@
 'use client'
 
 import dynamic from 'next/dynamic'
-import { MapPin, Truck, CreditCard, Loader2, ArrowLeft, Store as StoreIcon, X, Plus, CheckCircle2, Navigation, AlertCircle } from 'lucide-react'
+import { MapPin, Truck, CreditCard, Loader2, ArrowLeft, Store as StoreIcon, X, Plus, CheckCircle2, Navigation, AlertCircle, Image as ImageIcon } from 'lucide-react'
 import Link from 'next/link'
 import { useCheckout } from './useCheckout'
 
@@ -31,7 +31,7 @@ const styles = {
 
 export default function CheckoutPage() {
   const {
-    groupedItems, storeDistances,
+    groupedItems, storesCache, storeDistances,
     address, setPaymentMethod, paymentMethod,
     deliveryTimeSlots, selectedDeliveryTime, setSelectedDeliveryTime,
     isLoading, isSubmitting, error,
@@ -63,7 +63,7 @@ export default function CheckoutPage() {
   }
 
   return (
-    <div>
+    <div className="max-w-6xl mx-auto pb-10">
       <div className="flex items-center gap-3 mb-6">
         <Link href="/dashboard/keranjang" className="p-2 -ml-2 rounded-full hover:bg-gray-100 text-gray-500">
           <ArrowLeft className="w-5 h-5" />
@@ -71,135 +71,225 @@ export default function CheckoutPage() {
         <h1 className="text-2xl font-bold text-gray-900">Checkout</h1>
       </div>
 
-      <div className="flex flex-col lg:flex-row gap-6">
-        <div className="flex-1 space-y-6">
+      <div className="flex flex-col gap-6">
 
-          {/* ── Delivery Address Card ────────────────────────────────────── */}
-          <div className="glass-panel p-6 md:p-8 rounded-3xl border-0">
-            <h2 className="text-xl font-extrabold flex items-center justify-between mb-6 pb-4 border-b border-gray-100">
-              <span className="flex items-center gap-3 text-slate-900">
-                <div className="w-10 h-10 rounded-full bg-emerald-100 flex items-center justify-center">
-                  <MapPin className="w-5 h-5 text-emerald-600" />
-                </div>
-                Lokasi Pengiriman
-              </span>
-              <button onClick={openModal} className="text-sm bg-gray-50 px-4 py-2 rounded-lg text-emerald-700 font-bold hover:bg-emerald-50 transition-colors shadow-sm">
-                Pilih Alamat Lain
-              </button>
+        {/* ── Delivery Address Card ────────────────────────────────────── */}
+        <div className="bg-white rounded-xl shadow-sm border border-gray-100 overflow-hidden relative">
+          <div className="absolute top-0 left-0 right-0 h-1 bg-[repeating-linear-gradient(45deg,transparent,transparent_10px,#34d399_10px,#34d399_20px,transparent_20px,transparent_30px,#f87171_30px,#f87171_40px)]"></div>
+          <div className="p-6 md:p-8">
+            <h2 className="text-lg font-bold flex items-center gap-2 mb-4 text-emerald-600">
+              <MapPin className="w-5 h-5" />
+              Alamat Pengiriman
             </h2>
-            {selectedAddress ? (
-              <div className="flex gap-4 items-start bg-gradient-to-r from-emerald-50/50 to-transparent border border-emerald-100 rounded-2xl p-5 shadow-sm">
-                <div className="w-12 h-12 rounded-full bg-emerald-500 flex items-center justify-center shrink-0 shadow-lg shadow-emerald-500/20 text-white mt-1">
-                  <MapPin className="w-6 h-6" />
+            
+            <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
+              {selectedAddress ? (
+                <div className="flex-1 flex flex-col md:flex-row gap-2 md:gap-4 text-slate-800">
+                  <span className="font-bold whitespace-nowrap">{selectedAddress.label}</span>
+                  <span className="text-slate-600">{selectedAddress.full_address}</span>
                 </div>
-                <div>
-                  <span className="inline-block px-3 py-1 bg-emerald-600 text-white text-xs font-bold rounded-lg mb-2 tracking-wide uppercase shadow-sm">{selectedAddress.label}</span>
-                  <p className="text-sm text-slate-800 leading-relaxed font-semibold">{selectedAddress.full_address}</p>
-                </div>
-              </div>
-            ) : (
-              <div className="text-center py-10 bg-gray-50/50 rounded-2xl border-2 border-dashed border-gray-200">
-                <MapPin className="w-10 h-10 text-gray-300 mx-auto mb-3" />
-                <p className="text-gray-500 text-sm mb-4 font-medium">Anda belum memilih alamat tujuan pengiriman</p>
-                <button onClick={openModal} className="btn bg-emerald-600 text-white text-sm py-2.5 px-6 rounded-xl shadow-lg hover:bg-emerald-700 font-bold">
-                  Pilih Alamat Sekarang
-                </button>
-              </div>
-            )}
-            {error && !address.trim() && <p className="text-red-500 text-sm font-bold mt-3 ml-2">Pilih alamat pengiriman terlebih dahulu</p>}
+              ) : (
+                <div className="flex-1 text-gray-500 font-medium">Anda belum memilih alamat tujuan pengiriman.</div>
+              )}
+              
+              <button onClick={openModal} className="text-sm font-bold text-emerald-600 hover:text-emerald-700 whitespace-nowrap">
+                {selectedAddress ? 'Ubah' : 'Pilih Alamat'}
+              </button>
+            </div>
+            {error && !address.trim() && <p className="text-red-500 text-sm font-bold mt-2">Pilih alamat pengiriman terlebih dahulu</p>}
+          </div>
+        </div>
+
+        {/* ── Product List ─────────────────────────────────────────────── */}
+        <div className="space-y-6">
+          {/* Global Header for Products */}
+          <div className="hidden md:flex bg-white rounded-xl p-4 shadow-sm border border-gray-100 text-sm font-bold text-slate-500">
+            <div className="flex-1">Produk Dipesan</div>
+            <div className="w-32 text-center">Harga Satuan</div>
+            <div className="w-24 text-center">Jumlah</div>
+            <div className="w-32 text-right pr-4">Subtotal Produk</div>
           </div>
 
-          {/* ── Payment Method ─────────────────────────────────────────── */}
-          <div className="glass-panel p-6 md:p-8 rounded-3xl border-0">
-            <h2 className="text-xl font-extrabold flex items-center gap-3 mb-6 pb-4 border-b border-gray-100 text-slate-900">
-              <div className="w-10 h-10 rounded-full bg-amber-100 flex items-center justify-center">
-                <CreditCard className="w-5 h-5 text-amber-600" />
+          {Object.entries(groupedItems).map(([storeId, storeData]) => {
+            const storeDeliveryFee = getDeliveryFee(storeId);
+            const storeItemTotal = storeData.items.reduce((sum, item) => sum + (item.product.price * item.quantity), 0);
+            
+            return (
+              <div key={storeId} className="bg-white rounded-xl shadow-sm border border-gray-100 overflow-hidden">
+                {/* Store Header */}
+                <div className="flex items-center gap-2 font-bold text-slate-800 p-4 border-b border-gray-100 bg-slate-50/50">
+                  <StoreIcon className="w-5 h-5 text-emerald-600" />
+                  <span>{storeData.storeName}</span>
+                </div>
+                
+                {/* Product Rows */}
+                <div className="p-4 space-y-4">
+                  {storeData.items.map((item, index) => (
+                    <div key={item.product.id || index} className="flex flex-col md:flex-row gap-4 items-start md:items-center py-2 border-b border-gray-50 last:border-0">
+                      
+                      {/* Product Image & Name */}
+                      <div className="flex-1 flex gap-4 w-full">
+                        <div className="w-16 h-16 rounded-lg overflow-hidden border border-gray-100 shrink-0">
+                          {item.product.image_url ? (
+                            <img src={item.product.image_url} alt={item.product.name} className="w-full h-full object-cover" />
+                          ) : (
+                            <div className="w-full h-full flex items-center justify-center bg-gray-50 text-gray-300"><ImageIcon className="w-6 h-6" /></div>
+                          )}
+                        </div>
+                        <div className="flex-1">
+                          <h3 className="text-sm font-medium text-slate-800 line-clamp-2 leading-snug">{item.product.name}</h3>
+                          <span className="text-xs text-slate-500 mt-1 inline-block">Varian: {item.product.unit}</span>
+                        </div>
+                      </div>
+
+                      {/* Mobile view overrides (Harga, Jumlah, Subtotal) */}
+                      <div className="flex w-full md:w-auto justify-between md:justify-end items-center gap-4 text-sm mt-2 md:mt-0">
+                        <div className="w-auto md:w-32 text-left md:text-center text-slate-600">
+                          <span className="md:hidden text-xs text-gray-400 block mb-1">Harga Satuan</span>
+                          Rp{Number(item.product.price).toLocaleString('id-ID', { maximumFractionDigits: 0 })}
+                        </div>
+                        <div className="w-auto md:w-24 text-left md:text-center text-slate-600">
+                          <span className="md:hidden text-xs text-gray-400 block mb-1">Jumlah</span>
+                          {Number(item.quantity)}
+                        </div>
+                        <div className="w-auto md:w-32 text-right font-medium text-slate-800 md:pr-4">
+                          <span className="md:hidden text-xs text-gray-400 block mb-1 text-right">Subtotal</span>
+                          Rp{Number(item.product.price * item.quantity).toLocaleString('id-ID', { maximumFractionDigits: 0 })}
+                        </div>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+
+                {/* Delivery Time and Store Summary Footer */}
+                <div className="bg-emerald-50/30 border-t border-emerald-50">
+                  <div className="flex flex-col md:flex-row items-end md:items-center justify-between p-4 md:p-6 border-b border-dashed border-emerald-100 gap-4">
+                    <div className="flex items-center gap-2 text-sm text-emerald-800 font-medium whitespace-nowrap">
+                      Opsi Pengiriman:
+                    </div>
+                    
+                    <div className="flex-1 w-full md:w-auto md:max-w-md flex flex-col md:flex-row items-end md:items-center gap-4 justify-end">
+                      <select
+                        className="w-full md:w-64 bg-white px-3 py-2 border border-emerald-200 rounded-lg focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 shadow-sm outline-none text-sm font-medium text-slate-700 transition-all"
+                        value={selectedDeliveryTime}
+                        onChange={(e) => setSelectedDeliveryTime(e.target.value)}
+                      >
+                        {deliveryTimeSlots.length === 0 ? (
+                          <option value="" disabled>Jam tidak tersedia</option>
+                        ) : (
+                          <option value="" disabled>-- Pilih Jam Pengiriman --</option>
+                        )}
+                        {deliveryTimeSlots.map((slot, idx) => (
+                          <option key={idx} value={slot}>{slot}</option>
+                        ))}
+                      </select>
+                      <div className="font-bold text-slate-800 text-sm whitespace-nowrap w-32 text-right pr-4">
+                        Rp{Number(storeDeliveryFee).toLocaleString('id-ID', { maximumFractionDigits: 0 })}
+                      </div>
+                    </div>
+                  </div>
+                  
+                  <div className="p-4 md:p-6 flex justify-end items-center gap-4 text-sm pr-10">
+                    <span className="text-slate-500 font-medium">Total Pesanan ({storeData.items.length} Produk):</span>
+                    <span className="text-xl font-bold text-emerald-600">Rp{Number(storeItemTotal + storeDeliveryFee).toLocaleString('id-ID', { maximumFractionDigits: 0 })}</span>
+                  </div>
+                </div>
+
               </div>
+            )
+          })}
+        </div>
+
+        {/* ── Payment Method ─────────────────────────────────────────── */}
+        <div className="bg-white rounded-xl shadow-sm border border-gray-100 p-6 md:p-8">
+          <div className="flex flex-col md:flex-row md:items-start gap-6">
+            <h2 className="text-base font-bold text-slate-800 w-48 shrink-0">
               Metode Pembayaran
             </h2>
-            <div className="space-y-4">
-              {(['cod', 'va', 'qris'] as const).map((method) => {
-                const labels: Record<string, { title: string; sub: string }> = {
-                  cod: { title: 'Bayar di Tempat (COD)', sub: 'Bayar tunai kepada penjual saat pesanan tiba.' },
-                  va: { title: 'Transfer Bank (Virtual Account)', sub: 'Verifikasi otomatis, pesanan langsung diproses.' },
-                  qris: { title: 'QRIS', sub: 'Bayar via e-wallet (GoPay, OVO, Dana) atau Mobile Banking.' },
-                }
-                return (
-                  <div key={method}>
-                    <label className={styles.paymentLabel(paymentMethod === method)}>
-                      <div className="relative flex items-center justify-center w-6 h-6 shrink-0">
-                        <input type="radio" name="payment" value={method} checked={paymentMethod === method}
-                          onChange={() => setPaymentMethod(method)} className="w-5 h-5 text-emerald-600 focus:ring-emerald-500 border-gray-300 cursor-pointer" />
-                      </div>
-                      <div>
-                        <span className="font-extrabold block text-slate-800 text-base">{labels[method].title}</span>
-                        <span className="text-sm text-slate-500 font-medium">{labels[method].sub}</span>
-                      </div>
-                    </label>
-                    {method === 'cod' && paymentMethod === 'cod' && (
-                      <div className="mt-4 ml-4 lg:ml-10 p-5 border border-emerald-100 rounded-2xl bg-emerald-50/30 shadow-inner">
-                        <label className="block text-sm font-extrabold text-emerald-900 mb-3">Pilih Jam Pengiriman <span className="text-red-500">*</span></label>
-                        <select
-                          className="w-full bg-white px-4 py-3 border border-gray-200 rounded-xl focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 shadow-sm outline-none font-semibold text-slate-700"
-                          value={selectedDeliveryTime}
-                          onChange={(e) => setSelectedDeliveryTime(e.target.value)}
-                        >
-                          {deliveryTimeSlots.length === 0 ? (
-                            <option value="" disabled>Data jam tidak ditemukan/kosong dari database</option>
-                          ) : (
-                            <option value="" disabled>-- Pilih Jam Pengiriman --</option>
-                          )}
-                          {deliveryTimeSlots.map((slot, idx) => (
-                            <option key={idx} value={slot}>{slot}</option>
-                          ))}
-                        </select>
-                      </div>
-                    )}
-                  </div>
-                )
-              })}
+            
+            <div className="flex-1">
+              <div className="flex flex-wrap gap-3">
+                {(['cod', 'va', 'qris'] as const).map((method) => {
+                  const labels: Record<string, string> = {
+                    cod: 'Bayar di Tempat (COD)',
+                    va: 'Transfer Bank (VA)',
+                    qris: 'QRIS',
+                  }
+                  
+                  const storeIdsInCart = Object.keys(groupedItems)
+                  let isDisabled = false
+                  let disableReason = ''
+                  
+                  if (method === 'va') {
+                    isDisabled = !storeIdsInCart.every(id => storesCache[id]?.account_number)
+                    if (isDisabled) disableReason = 'Ada toko yang belum mendukung transfer bank'
+                  } else if (method === 'qris') {
+                    isDisabled = !storeIdsInCart.every(id => storesCache[id])
+                    if (isDisabled) disableReason = 'Ada toko yang belum mendukung pembayaran QRIS'
+                  }
+
+                  const isActive = paymentMethod === method;
+                  return (
+                    <div key={method} className="relative group">
+                      <button
+                        onClick={() => !isDisabled && setPaymentMethod(method)}
+                        disabled={isDisabled}
+                        className={`px-6 py-2.5 rounded-lg border text-sm font-bold transition-all relative overflow-hidden ${
+                          isDisabled
+                            ? 'border-gray-200 text-gray-400 bg-gray-50 opacity-60 cursor-not-allowed'
+                            : isActive 
+                              ? 'border-emerald-600 text-emerald-700 bg-emerald-50' 
+                              : 'border-gray-200 text-slate-600 hover:border-emerald-300 hover:bg-gray-50'
+                        }`}
+                      >
+                        {labels[method]}
+                        {isActive && !isDisabled && (
+                          <div className="absolute bottom-0 right-0 w-0 h-0 border-l-[16px] border-b-[16px] border-l-transparent border-b-emerald-600">
+                            <CheckCircle2 className="w-2.5 h-2.5 text-white absolute right-[-14px] bottom-[-15px]" />
+                          </div>
+                        )}
+                      </button>
+                      {isDisabled && (
+                        <div className="absolute top-full left-1/2 -translate-x-1/2 mt-2 w-max px-3 py-1.5 bg-gray-800 text-white text-xs font-medium rounded opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none z-10">
+                          {disableReason}
+                        </div>
+                      )}
+                    </div>
+                  )
+                })}
+              </div>
+              
+              {/* Description of payment method */}
+              <div className="mt-6 p-4 bg-slate-50 rounded-lg border border-slate-100 text-sm text-slate-600">
+                {paymentMethod === 'cod' && 'Bayar tunai kepada penjual saat pesanan tiba di lokasi Anda.'}
+                {paymentMethod === 'va' && 'Verifikasi otomatis, pesanan langsung diproses setelah transfer berhasil.'}
+                {paymentMethod === 'qris' && 'Bayar praktis menggunakan e-wallet (GoPay, OVO, Dana) atau Mobile Banking.'}
+              </div>
             </div>
           </div>
         </div>
 
-        {/* Order Summary Sidebar */}
-        <div className="w-full lg:w-[400px] shrink-0">
-          <div className={styles.stickyCard}>
-            <h3 className="text-xl font-extrabold mb-6 pb-4 border-b border-gray-100 text-slate-900">Ringkasan Pesanan</h3>
-            <div className="space-y-4 mb-6 max-h-[40vh] overflow-y-auto pr-2 custom-scrollbar">
-              {Object.entries(groupedItems).map(([storeId, storeData]) => {
-                const storeDeliveryFee = getDeliveryFee(storeId)
-                return (
-                  <div key={storeId} className={styles.storeBlock}>
-                    <div className={styles.storeBlockHeader}>
-                      <StoreIcon className="w-5 h-5 text-emerald-600 bg-emerald-100 rounded-full p-1" /> {storeData.storeName}
-                    </div>
-                    <div className="space-y-3">
-                      {storeData.items.map((item, index) => (
-                        <div key={item.product.id || index} className="flex justify-between text-sm">
-                          <div className="flex gap-2">
-                            <span className="font-extrabold text-emerald-700 bg-emerald-50 px-1.5 py-0.5 rounded">{item.quantity}x</span>
-                            <span className="text-slate-800 font-medium truncate max-w-[140px] mt-0.5">{item.product.name}</span>
-                          </div>
-                          <span className="font-bold text-slate-700 mt-0.5">Rp{(item.product.price * item.quantity).toLocaleString('id-ID')}</span>
-                        </div>
-                      ))}
-                    </div>
-                    <div className={styles.deliveryRow}>
-                      <span className="flex items-center gap-1.5"><Truck className="w-4 h-4 text-amber-500" /> Ongkir ({storeDistances[storeId]?.toFixed(1) || '?'} km)</span>
-                      <span className="font-bold">Rp{storeDeliveryFee.toLocaleString('id-ID')}</span>
-                    </div>
-                  </div>
-                )
-              })}
-            </div>
-
-            <div className="border-t border-gray-100 pt-5 space-y-4 mb-6">
-              <div className="flex justify-between text-sm font-semibold text-slate-600">
-                <span>Total Harga Barang</span><span className="text-slate-800">Rp{localTotalPrice.toLocaleString('id-ID')}</span>
+        {/* ── Final Summary & Checkout ───────────────────────────────── */}
+        <div className="bg-white rounded-xl shadow-sm border border-gray-100 overflow-hidden">
+          {error && <div className="p-4 mx-6 mt-6 bg-red-50 text-red-600 rounded-lg text-sm font-bold border border-red-100 shadow-sm flex items-center gap-2"><AlertCircle className="w-5 h-5 shrink-0" /> {error}</div>}
+          
+          <div className="p-6 md:p-8 flex flex-col items-end border-b border-gray-100">
+            <div className="w-full md:w-80 space-y-3 text-sm">
+              <div className="flex justify-between text-slate-600">
+                <span>Subtotal Pesanan</span>
+                <span>Rp{Number(localTotalPrice).toLocaleString('id-ID', { maximumFractionDigits: 0 })}</span>
               </div>
-              <div className="flex justify-between text-sm font-semibold text-slate-600">
-                <span>Total Ongkos Kirim</span><span className="text-slate-800">Rp{totalDeliveryFee.toLocaleString('id-ID')}</span>
+              <div className="flex justify-between text-slate-600">
+                <span>Subtotal Pengiriman</span>
+                <span>Rp{Number(totalDeliveryFee).toLocaleString('id-ID', { maximumFractionDigits: 0 })}</span>
+              </div>
+              <div className="flex justify-between text-slate-600">
+                <span>Biaya Layanan</span>
+                <span>Rp0</span>
+              </div>
+              <div className="flex justify-between items-end pt-4 mt-2 border-t border-gray-100">
+                <span className="font-bold text-slate-700">Total Pembayaran</span>
+                <span className="text-2xl font-black text-emerald-600">Rp{Number(grandTotal).toLocaleString('id-ID', { maximumFractionDigits: 0 })}</span>
               </div>
               {paymentMethod !== 'cod' && (
                 <>
@@ -214,21 +304,19 @@ export default function CheckoutPage() {
                 </>
               )}
             </div>
-
-            <div className={styles.totalSection}>
-              <div className="flex justify-between items-center">
-                <span className="font-extrabold text-emerald-900">Total Tagihan</span>
-                <span className={styles.grandTotal}>Rp{grandTotal.toLocaleString('id-ID')}</span>
-              </div>
-            </div>
-
-            {error && <div className={styles.errorBox}><AlertCircle className="w-5 h-5 shrink-0" /> {error}</div>}
-
-            <button onClick={handleCheckout} disabled={isSubmitting} className="btn w-full py-4 bg-emerald-600 text-white rounded-xl shadow-lg shadow-emerald-500/30 hover:-translate-y-1 hover:shadow-xl transition-all font-bold text-base flex items-center justify-center gap-2">
-              {isSubmitting ? <Loader2 className="w-6 h-6 animate-spin" /> : 'Lanjutkan Pembayaran'}
+          </div>
+          
+          <div className="bg-slate-50/80 p-6 flex justify-end">
+            <button 
+              onClick={handleCheckout} 
+              disabled={isSubmitting} 
+              className="px-10 py-3.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg shadow-md shadow-emerald-600/20 transition-all font-bold text-base flex items-center justify-center gap-2 min-w-[200px]"
+            >
+              {isSubmitting ? <Loader2 className="w-5 h-5 animate-spin" /> : 'Buat Pesanan'}
             </button>
           </div>
         </div>
+
       </div>
 
       {/* ══ Address Modal ══════════════════════════════════════════════════ */}

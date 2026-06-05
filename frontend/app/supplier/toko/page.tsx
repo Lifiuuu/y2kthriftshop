@@ -38,7 +38,6 @@ export default function SupplierStorePage() {
     setValue,
     register, handleSubmit, errors,
     proofOfLandImage, setProofOfLandImage,
-    qrisImage, setQrisImage,
     bankName, setBankName,
     accountNumber, setAccountNumber,
     accountOwner, setAccountOwner,
@@ -311,44 +310,16 @@ export default function SupplierStorePage() {
           <h2 className="text-lg font-bold mb-6 text-slate-800">4. Pengaturan Pembayaran</h2>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
             <div>
-              <label className={styles.inputLabel}>Nama Bank</label>
+              <label className={styles.inputLabel}>Nama Bank <span className="text-red-500">*</span></label>
               <input type="text" className={styles.inputCapsule} placeholder="BCA / Mandiri / BRI" value={bankName} onChange={(e) => setBankName(e.target.value)} />
             </div>
             <div>
-              <label className={styles.inputLabel}>Nomor Rekening</label>
+              <label className={styles.inputLabel}>Nomor Rekening <span className="text-red-500">*</span></label>
               <input type="text" className={styles.inputCapsule} placeholder="1234567890" value={accountNumber} onChange={(e) => setAccountNumber(e.target.value)} />
             </div>
             <div className="md:col-span-2">
-              <label className={styles.inputLabel}>Nama Pemilik Rekening</label>
+              <label className={styles.inputLabel}>Nama Pemilik Rekening <span className="text-red-500">*</span></label>
               <input type="text" className={styles.inputCapsule} placeholder="Sesuai buku tabungan" value={accountOwner} onChange={(e) => setAccountOwner(e.target.value)} />
-            </div>
-            
-            <div className="md:col-span-2 mt-4 border-t border-slate-100 pt-6">
-              <label className={styles.inputLabel}>Upload Barcode QRIS (Opsional)</label>
-              <p className="text-sm text-slate-500 mb-4">Jika Anda memiliki toko fisik, pelanggan dapat membayar via QRIS.</p>
-              <div className={styles.uploadDropZone}>
-                <input type="file" accept="image/*" onChange={(e) => setQrisImage(e.target.files?.[0] || null)} className="absolute inset-0 w-full h-full opacity-0 cursor-pointer z-10" />
-                {qrisImage ? (
-                  <div className="relative w-full h-48 rounded-xl overflow-hidden pointer-events-none z-0">
-                    <img src={URL.createObjectURL(qrisImage)} alt="Preview QRIS" className="w-full h-full object-cover" />
-                  </div>
-                ) : preview?.qris_image ? (
-                  <div className="relative w-full h-48 rounded-xl overflow-hidden pointer-events-none z-0">
-                    <img src={preview.qris_image} alt="Current QRIS" className="w-full h-full object-cover" />
-                    <div className="absolute inset-0 bg-black/40 flex items-center justify-center opacity-0 hover:opacity-100 transition-opacity">
-                      <span className="text-white font-semibold">Klik untuk mengubah QRIS</span>
-                    </div>
-                  </div>
-                ) : (
-                  <div className="flex flex-col items-center justify-center space-y-3 pointer-events-none relative z-0">
-                    <div className="p-4 bg-emerald-100 text-emerald-600 rounded-full group-hover:scale-110 transition-transform duration-300">
-                      <UploadCloud className="w-8 h-8" />
-                    </div>
-                    <span className="text-sm font-semibold text-emerald-800">Klik atau seret gambar QRIS ke sini</span>
-                    <span className="text-xs text-emerald-600/70">Maks. 5MB (JPG, PNG)</span>
-                  </div>
-                )}
-              </div>
             </div>
           </div>
         </div>

@@ -215,7 +215,7 @@ export function FloatingChat({ isOpen, onToggle }: FloatingChatProps) {
   return (
     <div
       id="floating-chat-widget"
-      className="fixed bottom-0 right-16 z-[1001] flex flex-col items-end"
+      className="fixed bottom-0 right-6 z-[1001] flex flex-col items-end"
       style={{ pointerEvents: 'none' }}
     >
       {/* Chat Panel */}
@@ -391,10 +391,9 @@ export function FloatingChat({ isOpen, onToggle }: FloatingChatProps) {
           onClick={onToggle}
           aria-label="Buka chat"
           style={{ pointerEvents: 'auto' }}
-          className="w-16 h-12 mb-6 mr-[-24px] bg-gradient-to-r from-emerald-500 to-emerald-600 rounded-full rounded-br-md shadow-lg flex items-center justify-center gap-2 hover:from-emerald-600 hover:to-emerald-700 transition-all hover:-translate-y-1 group"
+          className="w-14 h-14 mb-6 bg-gradient-to-r from-emerald-500 to-emerald-600 rounded-full shadow-[0_8px_30px_rgb(16,185,129,0.3)] flex items-center justify-center hover:from-emerald-600 hover:to-emerald-700 transition-transform hover:-translate-y-1 hover:scale-105 active:scale-95"
         >
           <MessageCircle className="w-6 h-6 text-white" />
-          <span className="font-bold text-white text-sm hidden group-hover:block transition-all">Chat</span>
         </button>
       )}
     </div>

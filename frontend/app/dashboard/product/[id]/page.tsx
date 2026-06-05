@@ -5,7 +5,7 @@ import { useParams, useRouter } from 'next/navigation'
 import { api, Product, Store } from '@/lib/api'
 import { useCart } from '@/contexts/CartContext'
 import { useAuth } from '@/contexts/AuthContext'
-import { ShoppingCart, MessageCircle, ArrowLeft, Loader2, Image as ImageIcon, MapPin, Package } from 'lucide-react'
+import { ShoppingCart, MessageCircle, ArrowLeft, Loader2, Image as ImageIcon, MapPin, Package, Plus, Minus, Zap } from 'lucide-react'
 import Link from 'next/link'
 
 export default function ProductDetailPage() {
@@ -19,6 +19,7 @@ export default function ProductDetailPage() {
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState(false)
   const [toast, setToast] = useState<{ msg: string; type: 'success' | 'error' } | null>(null)
+  const [quantity, setQuantity] = useState(1)
 
   useEffect(() => {
     if (!id) return
@@ -30,13 +31,24 @@ export default function ProductDetailPage() {
 
   const handleAddToCart = () => {
     if (!product) return
-    const res = addItem(product, 1)
+    const res = addItem(product, quantity)
     if (res.success) {
       setToast({ msg: `${product.name} ditambahkan ke keranjang.`, type: 'success' })
     } else {
       setToast({ msg: res.error || 'Gagal menambahkan', type: 'error' })
     }
     setTimeout(() => setToast(null), 3000)
+  }
+
+  const handleBuyNow = () => {
+    if (!product) return
+    const res = addItem(product, quantity)
+    if (res.success) {
+      router.push(`/dashboard/checkout?selected=${product.id}`)
+    } else {
+      setToast({ msg: res.error || 'Gagal memproses pesanan', type: 'error' })
+      setTimeout(() => setToast(null), 3000)
+    }
   }
 
   if (loading) {
@@ -135,8 +147,52 @@ export default function ProductDetailPage() {
             </div>
           )}
 
+          {/* Quantity & Total Price */}
+          <div className="border-t border-gray-100 pt-4 pb-2">
+            <h2 className="text-sm font-bold text-slate-700 mb-3">Atur Jumlah</h2>
+            <div className="flex items-center gap-6">
+              <div className="flex items-center gap-3">
+                <button
+                  onClick={() => setQuantity(Math.max(1, quantity - 1))}
+                  disabled={quantity <= 1 || product.stock === 0}
+                  className="w-10 h-10 rounded-full bg-slate-100 flex items-center justify-center text-slate-600 hover:bg-slate-200 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+                >
+                  <Minus className="w-4 h-4" />
+                </button>
+                <span className="font-extrabold text-lg text-slate-800 w-8 text-center">{quantity}</span>
+                <button
+                  onClick={() => setQuantity(Math.min(product.stock, quantity + 1))}
+                  disabled={quantity >= product.stock || product.stock === 0}
+                  className="w-10 h-10 rounded-full bg-slate-100 flex items-center justify-center text-slate-600 hover:bg-slate-200 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+                >
+                  <Plus className="w-4 h-4" />
+                </button>
+              </div>
+              <div className="flex-1 text-right">
+                <p className="text-xs font-bold text-slate-500 uppercase tracking-wider mb-1">Total Harga</p>
+                <p className="text-2xl font-black text-emerald-600">
+                  {new Intl.NumberFormat('id-ID', { style: 'currency', currency: 'IDR', maximumFractionDigits: 0 }).format(Number(product.price) * quantity)}
+                </p>
+              </div>
+            </div>
+          </div>
+
           {/* Action Buttons */}
-          <div className="flex gap-3 pt-2">
+          <div className="flex flex-col sm:flex-row gap-3 pt-2">
+            <button
+              id="product-buy-now-btn"
+              onClick={handleBuyNow}
+              disabled={product.stock === 0}
+              className={`flex-1 flex items-center justify-center gap-2 py-3.5 rounded-xl font-bold transition-all ${
+                product.stock === 0
+                  ? 'bg-gray-100 text-gray-400 cursor-not-allowed'
+                  : 'bg-amber-500 text-white hover:bg-amber-600 shadow-lg shadow-amber-500/20 hover:shadow-xl hover:-translate-y-0.5'
+              }`}
+            >
+              <Zap className="w-5 h-5" />
+              {product.stock === 0 ? 'Stok Habis' : 'Beli Sekarang'}
+            </button>
+
             <button
               id="product-add-to-cart-btn"
               onClick={handleAddToCart}
@@ -148,14 +204,14 @@ export default function ProductDetailPage() {
               }`}
             >
               <ShoppingCart className="w-5 h-5" />
-              {product.stock === 0 ? 'Stok Habis' : 'Tambah ke Keranjang'}
+              Keranjang
             </button>
 
             {store && (
               <Link
                 id="product-chat-seller-btn"
                 href={`/dashboard/chat?storeId=${store.id}`}
-                className="flex items-center justify-center gap-2 px-5 py-3.5 rounded-xl font-bold bg-white border-2 border-emerald-200 text-emerald-600 hover:bg-emerald-50 hover:border-emerald-400 transition-all"
+                className="flex items-center justify-center gap-2 px-5 py-3.5 rounded-xl font-bold bg-white border-2 border-emerald-200 text-emerald-600 hover:bg-emerald-50 hover:border-emerald-400 transition-all sm:w-auto w-full"
               >
                 <MessageCircle className="w-5 h-5" />
                 Chat

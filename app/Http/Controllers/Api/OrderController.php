@@ -65,8 +65,9 @@ class OrderController extends Controller
         }
 
         // Calculate geospatial delivery fee
+        // Use store's per-km fee config as fallback base (0 if configured, min fee if not)
         $distanceKm  = null;
-        $deliveryFee = GeospatialService::MIN_DELIVERY_FEE ?? 5000;
+        $deliveryFee = $store->delivery_fee_per_km !== null ? 0 : (GeospatialService::MIN_DELIVERY_FEE ?? 5000);
 
         if ($request->consumer_lat && $request->consumer_lng && $store->location_lat && $store->location_long) {
             $distanceKm  = GeospatialService::haversineDistance(
@@ -75,12 +76,12 @@ class OrderController extends Controller
                 (float) $store->location_lat,
                 (float) $store->location_long,
             );
-            $deliveryFee = GeospatialService::deliveryFee($distanceKm);
+            $deliveryFee = GeospatialService::deliveryFee($distanceKm, (float)$store->delivery_fee_per_km);
         }
 
         // Determine fees based on payment method
-        $adminFee   = $isCod ? 0 : config('xendit.admin_fee', 8000);
-        $serviceFee = config('xendit.service_fee', 2000);
+        $adminFee    = $isCod ? 0 : config('xendit.admin_fee', 8000);
+        $serviceFee  = config('xendit.service_fee', 2000);
         $platformFee = $isCod ? 0 : config('xendit.platform_fee', 10000);
 
         return DB::transaction(function () use (

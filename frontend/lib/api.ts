@@ -249,6 +249,8 @@ export const api = {
   supplier: {
     salesSummary: (months = 12) => apiFetch<SalesSummaryResponse>(`/supplier/sales-summary?months=${months}`),
     balance: () => apiFetch<BalanceResponse>('/supplier/balance'),
+    salesRecap: (params?: Record<string, string>) => 
+      apiFetch<SalesRecapResponse>('/supplier/sales-recap' + (params ? '?' + new URLSearchParams(params).toString() : '')),
   },
 
   // Admin dispute management
@@ -283,7 +285,6 @@ export interface Store {
   location_long?: number
   verified: boolean
   proof_of_land_image?: string
-  qris_image?: string
   bank_name?: string
   account_number?: string
   account_owner?: string
@@ -331,6 +332,7 @@ export interface Order {
   customer?: Profile
   refund?: Refund
   created_at?: string
+  payment_receipt_url?: string
 }
 
 export interface OrderItem {
@@ -476,6 +478,19 @@ export interface SalesSummaryResponse {
   months: SalesMonth[]
   total_revenue: number
   total_orders: number
+  active_orders?: number
+  total_products?: number
+}
+
+export interface SalesRecapResponse {
+  summary: {
+    total_revenue: number
+    total_delivery_fee: number
+    total_orders: number
+    start_date: string
+    end_date: string
+  }
+  orders: Order[]
 }
 
 export interface Refund {

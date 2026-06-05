@@ -13,8 +13,8 @@ export function useKeranjang() {
   // Group items by store
   const groupedItems = useMemo(() => {
     return items.reduce((acc, item) => {
-      const sName = (item.product as any).store_name || item.product.store_name || 'Toko'
-      const sId = (item.product as any).store_id || item.product.store_id || sName || 'unknown'
+      const sName = (item.product as any).store?.store_name || (item.product as any).store_name || item.product.store_name || 'Toko'
+      const sId = (item.product as any).store_id || item.product.store_id || 'unknown'
       if (!acc[sId]) acc[sId] = { storeName: sName, items: [] }
       acc[sId].items.push(item)
       return acc

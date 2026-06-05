@@ -104,8 +104,9 @@ Route::middleware('jwt:supplier')->group(function () {
 
     // Sales analytics
     Route::get('/supplier/sales-summary', [SupplierController::class, 'salesSummary']);
+    Route::get('/supplier/sales-recap', [SupplierController::class, 'salesRecap']);
 
-    // Financial balance
+    // Financial balance (Xendit escrow + active balance)
     Route::get('/supplier/balance', [SupplierController::class, 'balance']);
 });
 
@@ -131,7 +132,7 @@ Route::middleware('jwt:admin')->prefix('admin')->group(function () {
     // Transaction Ledger
     Route::get('/ledger', [AdminController::class, 'ledger']);
 
-    // Dispute management
+    // Dispute management (Xendit refund approval)
     Route::get('/disputes', [AdminController::class, 'disputes']);
     Route::post('/orders/{id}/refund', [OrderController::class, 'processRefund']);
 

@@ -23,7 +23,6 @@ class Store extends Model
         'location_long',
         'verified',
         'proof_of_land_image',
-        'qris_image',
         'bank_name',
         'account_number',
         'account_owner',

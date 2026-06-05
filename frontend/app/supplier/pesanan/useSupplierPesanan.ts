@@ -32,15 +32,17 @@ export function useSupplierPesanan() {
     }
   }
 
-  const getStatusBadge = (status: string) => {
+  const getStatusBadge = (order: Order) => {
     const map: Record<string, { label: string; cls: string }> = {
-      pending: { label: 'Menunggu', cls: 'bg-slate-100 text-slate-800' },
+      pending: { label: 'Menunggu Pembayaran', cls: 'bg-slate-100 text-slate-800' },
       processing: { label: 'Dikemas', cls: 'bg-amber-100 text-amber-800' },
       shipped: { label: 'Dikirim', cls: 'bg-blue-100 text-blue-800' },
       completed: { label: 'Selesai', cls: 'bg-emerald-100 text-emerald-800' },
       cancelled: { label: 'Dibatalkan', cls: 'bg-red-100 text-red-800' },
+      komplain: { label: 'Komplain', cls: 'bg-red-100 text-red-800' },
+      refunded: { label: 'Direfund', cls: 'bg-gray-100 text-gray-800' },
     }
-    return map[status] || { label: status, cls: 'bg-gray-100 text-gray-800' }
+    return map[order.status] || { label: order.status, cls: 'bg-gray-100 text-gray-800' }
   }
 
   const filteredOrders = orders.filter(o => {
