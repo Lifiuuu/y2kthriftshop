@@ -153,9 +153,6 @@ export const api = {
     supplierList: (status?: string) =>
       apiFetch<PaginatedResponse<Order>>('/supplier/orders' + (status ? `?status=${status}` : '')),
 
-    confirmPayment: (id: string) =>
-      apiFetch(`/orders/${id}/confirm-payment`, { method: 'POST' }),
-
     cancel: (id: string) =>
       apiFetch<{ order: Order }>(`/orders/${id}/cancel`, { method: 'PUT' }),
 
@@ -167,6 +164,16 @@ export const api = {
 
     get: (id: string) =>
       apiFetch<{ order: Order }>(`/orders/${id}`),
+
+    // Xendit payment flow
+    releaseFunds: (id: string) =>
+      apiFetch<{ message: string; order: Order }>(`/orders/${id}/release-funds`, { method: 'POST' }),
+
+    complaint: (id: string, data: ComplaintPayload) =>
+      apiFetch<{ message: string; order: Order }>(`/orders/${id}/complaint`, {
+        method: 'POST',
+        body: JSON.stringify(data),
+      }),
   },
 
   // ── Bidding ───────────────────────────────────────────────────────────────
@@ -241,6 +248,14 @@ export const api = {
 
   supplier: {
     salesSummary: (months = 12) => apiFetch<SalesSummaryResponse>(`/supplier/sales-summary?months=${months}`),
+    balance: () => apiFetch<BalanceResponse>('/supplier/balance'),
+  },
+
+  // Admin dispute management
+  disputes: {
+    list: () => apiFetch<PaginatedResponse<Refund>>('/admin/disputes'),
+    approve: (orderId: string) =>
+      apiFetch<{ message: string; order: Order }>(`/admin/orders/${orderId}/refund`, { method: 'POST' }),
   },
 }
 
@@ -301,15 +316,20 @@ export interface Order {
   payment_method: 'va' | 'qris' | 'cod'
   payment_status: 'unpaid' | 'paid'
   delivery_barcode: string
-  status: 'pending' | 'processing' | 'shipped' | 'completed' | 'cancelled'
+  status: 'pending' | 'processing' | 'shipped' | 'completed' | 'cancelled' | 'komplain' | 'refunded'
   total_price: number
   delivery_distance_km?: number
   delivery_fee: number
+  admin_fee?: number
+  service_fee?: number
+  payment_url?: string | null
+  xendit_invoice_id?: string | null
   delivery_address?: string
   delivery_time?: string | null
   items?: OrderItem[]
   store?: Store
   customer?: Profile
+  refund?: Refund
   created_at?: string
 }
 
@@ -456,4 +476,43 @@ export interface SalesSummaryResponse {
   months: SalesMonth[]
   total_revenue: number
   total_orders: number
+}
+
+export interface Refund {
+  id: string
+  order_id: string
+  reason: string
+  evidence_url?: string | null
+  bank_code: string
+  account_number: string
+  account_name?: string | null
+  amount: number
+  status: 'pending' | 'approved' | 'failed'
+  failure_reason?: string | null
+  order?: Order
+  created_at?: string
+}
+
+export interface StorePenalty {
+  id: string
+  store_id: string
+  order_id?: string | null
+  penalty_amount: number
+  reason: string
+  order?: Order
+  created_at?: string
+}
+
+export interface BalanceResponse {
+  escrow_balance: number
+  active_balance: number
+  penalties: StorePenalty[]
+}
+
+export interface ComplaintPayload {
+  reason: string
+  bank_code: string
+  account_number: string
+  account_name?: string
+  evidence_url?: string
 }

@@ -4,102 +4,120 @@ export const dynamic = 'force-dynamic'
 
 import { useState, useEffect } from 'react'
 import { useParams, useRouter } from 'next/navigation'
-import { api, Order } from '@/lib/api'
+import { api, Order, ComplaintPayload } from '@/lib/api'
 import Link from 'next/link'
 import nextDynamic from 'next/dynamic'
 import { Html5Qrcode } from 'html5-qrcode'
-import { ArrowLeft, CheckCircle, Package, Truck, CreditCard, MapPin, AlertCircle, ShoppingBag, Scan, X } from 'lucide-react'
+import {
+  ArrowLeft, CheckCircle, Package, Truck, CreditCard, MapPin,
+  AlertCircle, ShoppingBag, Scan, X, RefreshCw, MessageSquare,
+  AlertTriangle, DollarSign, Loader2
+} from 'lucide-react'
 
-// Dynamic import for MapPicker to avoid SSR issues with leaflet window object
+// Dynamic import for MapPicker to avoid SSR issues with leaflet
 const MapPicker = nextDynamic(() => import('@/components/MapPicker'), {
   ssr: false,
   loading: () => <div className="h-64 bg-gray-100 animate-pulse rounded-xl flex items-center justify-center text-gray-400">Memuat peta...</div>
 })
 
+// ── Bank/E-Wallet options ─────────────────────────────────────────────────────
+const BANK_OPTIONS = [
+  { code: 'BCA', name: 'Bank BCA' },
+  { code: 'BRI', name: 'Bank BRI' },
+  { code: 'BNI', name: 'Bank BNI' },
+  { code: 'MANDIRI', name: 'Bank Mandiri' },
+  { code: 'BSI', name: 'Bank Syariah Indonesia' },
+  { code: 'DANA', name: 'DANA (E-Wallet)' },
+  { code: 'OVO', name: 'OVO (E-Wallet)' },
+  { code: 'GOPAY', name: 'GoPay (E-Wallet)' },
+  { code: 'SHOPEEPAY', name: 'ShopeePay (E-Wallet)' },
+]
+
 export default function OrderDetailPage() {
-  const params = useParams()
-  const router = useRouter()
-  const id = params.id as string
+  const params  = useParams()
+  const router  = useRouter()
+  const id      = params.id as string
 
   const [order, setOrder] = useState<Order | null>(null)
   const [isLoading, setIsLoading] = useState(true)
   const [isScanning, setIsScanning] = useState(false)
   const [scanError, setScanError] = useState<string | null>(null)
   const [scannerInstance, setScannerInstance] = useState<Html5Qrcode | null>(null)
-  
   const [timeLeft, setTimeLeft] = useState<string | null>(null)
   const [isExpired, setIsExpired] = useState(false)
 
+  // Release funds state
+  const [isReleasingFunds, setIsReleasingFunds] = useState(false)
+  const [releaseFundsError, setReleaseFundsError] = useState<string | null>(null)
+
+  // Complaint/refund modal state
+  const [isComplaintModalOpen, setIsComplaintModalOpen] = useState(false)
+  const [complaintReason, setComplaintReason] = useState('')
+  const [bankCode, setBankCode] = useState('')
+  const [accountNumber, setAccountNumber] = useState('')
+  const [accountName, setAccountName] = useState('')
+  const [complaintError, setComplaintError] = useState<string | null>(null)
+  const [isSubmittingComplaint, setIsSubmittingComplaint] = useState(false)
+
+  // ── Payment countdown timer ───────────────────────────────────────────────
   useEffect(() => {
-    if (!order || order.status !== 'pending' || order.payment_status === 'paid') return;
+    if (!order || order.status !== 'pending' || order.payment_status === 'paid') return
 
-    const createdAtStr = (order as any).created_at;
-    if (!createdAtStr) return;
+    const createdAtStr = (order as any).created_at
+    if (!createdAtStr) return
 
-    const createdAt = new Date(createdAtStr).getTime();
-    const deadline = createdAt + 24 * 60 * 60 * 1000;
+    const createdAt = new Date(createdAtStr).getTime()
+    const deadline  = createdAt + 24 * 60 * 60 * 1000
 
     const updateTimer = () => {
-      const now = new Date().getTime();
-      const distance = deadline - now;
+      const now      = new Date().getTime()
+      const distance = deadline - now
 
       if (distance <= 0) {
-        setIsExpired(true);
-        setTimeLeft('00:00:00');
-        clearInterval(timerId);
+        setIsExpired(true)
+        setTimeLeft('00:00:00')
+        clearInterval(timerId)
       } else {
-        const hours = Math.floor((distance % (1000 * 60 * 60 * 24)) / (1000 * 60 * 60));
-        const minutes = Math.floor((distance % (1000 * 60 * 60)) / (1000 * 60));
-        const seconds = Math.floor((distance % (1000 * 60)) / 1000);
-        
-        const formatZero = (num: number) => num.toString().padStart(2, '0');
-        setTimeLeft(`${formatZero(hours)}:${formatZero(minutes)}:${formatZero(seconds)}`);
+        const hours   = Math.floor((distance % (1000 * 60 * 60 * 24)) / (1000 * 60 * 60))
+        const minutes = Math.floor((distance % (1000 * 60 * 60)) / (1000 * 60))
+        const seconds = Math.floor((distance % (1000 * 60)) / 1000)
+        const fmt     = (n: number) => n.toString().padStart(2, '0')
+        setTimeLeft(`${fmt(hours)}:${fmt(minutes)}:${fmt(seconds)}`)
       }
-    };
+    }
 
-    updateTimer();
-    const timerId = setInterval(updateTimer, 1000);
+    updateTimer()
+    const timerId = setInterval(updateTimer, 1000)
+    return () => clearInterval(timerId)
+  }, [order])
 
-    return () => clearInterval(timerId);
-  }, [order]);
-
+  // ── QR Scanner ───────────────────────────────────────────────────────────
   useEffect(() => {
     let instance: Html5Qrcode | null = null
-
     if (isScanning) {
       const initScanner = async () => {
         try {
-          const html5QrCode = new Html5Qrcode("reader")
+          const html5QrCode = new Html5Qrcode('reader')
           instance = html5QrCode
           setScannerInstance(html5QrCode)
-          
           await html5QrCode.start(
-            { facingMode: "environment" },
+            { facingMode: 'environment' },
             { fps: 10, qrbox: { width: 250, height: 250 } },
             async (decodedText) => {
-              // Success callback
-              if (html5QrCode.isScanning) {
-                await html5QrCode.stop()
-              }
+              if (html5QrCode.isScanning) await html5QrCode.stop()
               html5QrCode.clear()
               setIsScanning(false)
               setScannerInstance(null)
-              
               submitBarcode(decodedText)
             },
-            (errorMessage) => {
-              // Ignore background scan errors
-            }
+            () => {}
           )
         } catch (err: any) {
-          console.error("Camera error:", err)
           setScanError('Gagal mengakses kamera. Pastikan Anda telah memberikan izin kamera.')
         }
       }
-      
       setTimeout(initScanner, 100)
     }
-
     return () => {
       if (instance && instance.isScanning) {
         instance.stop().then(() => instance!.clear()).catch(console.error)
@@ -135,10 +153,50 @@ export default function OrderDetailPage() {
     }
   }
 
-  useEffect(() => {
-    if (id) {
-      fetchOrderDetails()
+  // ── Release Funds (Pesanan Diterima) ─────────────────────────────────────
+  const handleReleaseFunds = async () => {
+    if (!confirm('Konfirmasi bahwa Anda telah menerima pesanan ini? Dana akan dicairkan ke Supplier.')) return
+    setIsReleasingFunds(true)
+    setReleaseFundsError(null)
+    try {
+      const res = await api.orders.releaseFunds(id)
+      setOrder(res.order)
+      alert('Pesanan dikonfirmasi diterima. Dana telah dicairkan ke Supplier.')
+    } catch (err: any) {
+      setReleaseFundsError(err.message || 'Gagal mengkonfirmasi pesanan.')
+    } finally {
+      setIsReleasingFunds(false)
     }
+  }
+
+  // ── Complaint/Refund submission ───────────────────────────────────────────
+  const handleSubmitComplaint = async () => {
+    setComplaintError(null)
+    if (!complaintReason.trim()) { setComplaintError('Alasan komplain wajib diisi'); return }
+    if (!bankCode) { setComplaintError('Pilih bank/e-wallet tujuan refund'); return }
+    if (!accountNumber.trim()) { setComplaintError('Nomor rekening wajib diisi'); return }
+
+    setIsSubmittingComplaint(true)
+    try {
+      const payload: ComplaintPayload = {
+        reason: complaintReason.trim(),
+        bank_code: bankCode,
+        account_number: accountNumber.trim(),
+        account_name: accountName.trim() || undefined,
+      }
+      const res = await api.orders.complaint(id, payload)
+      setOrder(res.order)
+      setIsComplaintModalOpen(false)
+      alert('Komplain berhasil diajukan. Admin akan meninjau dalam 1-3 hari kerja.')
+    } catch (err: any) {
+      setComplaintError(err.message || 'Gagal mengajukan komplain.')
+    } finally {
+      setIsSubmittingComplaint(false)
+    }
+  }
+
+  useEffect(() => {
+    if (id) fetchOrderDetails()
   }, [id])
 
   const fetchOrderDetails = async () => {
@@ -161,19 +219,20 @@ export default function OrderDetailPage() {
       <div className="max-w-3xl mx-auto mt-12 p-8 bg-white rounded-2xl shadow-sm border border-gray-100 text-center">
         <h1 className="text-2xl font-bold text-gray-900 mb-2">Pesanan Tidak Ditemukan</h1>
         <p className="text-gray-500 mb-6">ID pesanan mungkin salah atau sudah tidak tersedia.</p>
-        <Link href="/dashboard/pesanan" className="btn btn-primary">
-          Kembali ke Daftar Pesanan
-        </Link>
+        <Link href="/dashboard/pesanan" className="btn btn-primary">Kembali ke Daftar Pesanan</Link>
       </div>
     )
   }
 
-  // Calculate stepper state
-  const isCancelled = (order.status as string) === 'cancelled'
-  const isPaid = order.payment_status === 'paid'
+  const isCancelled  = (order.status as string) === 'cancelled'
+  const isKomplain   = (order.status as string) === 'komplain'
+  const isRefunded   = (order.status as string) === 'refunded'
+  const isPaid       = order.payment_status === 'paid'
   const isProcessing = order.status === 'processing' || order.status === 'shipped' || order.status === 'completed'
-  const isShipped = order.status === 'shipped' || order.status === 'completed'
-  const isCompleted = order.status === 'completed'
+  const isShipped    = order.status === 'shipped' || order.status === 'completed'
+  const isCompleted  = order.status === 'completed'
+  const canReceive   = order.status === 'shipped' && order.payment_method !== 'cod' && isPaid
+  const canComplain  = (order.status === 'shipped' || order.status === 'completed') && !order.refund
 
   return (
     <div className="max-w-3xl mx-auto pb-12">
@@ -184,94 +243,67 @@ export default function OrderDetailPage() {
         <h1 className="text-2xl font-bold text-gray-900">Rincian Pesanan</h1>
       </div>
 
-      {isCancelled ? (
+      {/* Status banners */}
+      {isCancelled && (
         <div className="bg-red-50 border border-red-200 text-red-700 p-4 rounded-xl flex gap-3 mb-6">
           <AlertCircle className="w-5 h-5 shrink-0" />
           <div>
             <p className="font-bold">Pesanan Dibatalkan</p>
-            <p className="text-sm">Pesanan ini telah dibatalkan karena melewati batas waktu pembayaran atau dibatalkan oleh sistem.</p>
+            <p className="text-sm">Pesanan ini telah dibatalkan.</p>
           </div>
         </div>
-      ) : (
-        <div className="glass-panel rounded-3xl border-0 shadow-sm p-6 md:p-8 mb-6">
-          <h2 className="font-extrabold text-xl text-slate-800 mb-8 border-b border-gray-100 pb-4">Status Pesanan</h2>
-          <div className="relative pl-4 space-y-8">
-            {/* Vertical Line */}
-            <div className="absolute left-[33px] top-4 bottom-4 w-0.5 border-l-2 border-dashed border-gray-200 -z-10"></div>
-            
-            {/* Created */}
-            <div className="flex items-start gap-4">
-              <div className="relative">
-                <div className="w-10 h-10 rounded-full bg-emerald-500 text-white flex items-center justify-center shadow-lg shadow-emerald-500/30 z-10">
-                  <ShoppingBag className="w-5 h-5" />
-                </div>
-                {!isPaid && !isCancelled && <div className="absolute inset-0 rounded-full border-2 border-emerald-500 animate-ping opacity-20"></div>}
-              </div>
-              <div className="pt-1">
-                <span className="text-sm font-extrabold text-slate-900 block">Pesanan Dibuat</span>
-                <span className="text-xs font-semibold text-gray-500">Menunggu pembayaran</span>
-              </div>
-            </div>
-
-            {/* Paid */}
-            <div className="flex items-start gap-4">
-              <div className="relative">
-                <div className={`w-10 h-10 rounded-full flex items-center justify-center z-10 transition-all ${isPaid ? 'bg-emerald-500 text-white shadow-lg shadow-emerald-500/30' : 'bg-white border-2 border-gray-200 text-gray-300'}`}>
-                  <CreditCard className="w-5 h-5" />
-                </div>
-                {isPaid && !isProcessing && <div className="absolute inset-0 rounded-full border-2 border-emerald-500 animate-ping opacity-20"></div>}
-              </div>
-              <div className="pt-1">
-                <span className={`text-sm font-extrabold block ${isPaid ? 'text-slate-900' : 'text-gray-400'}`}>Pembayaran Diterima</span>
-                <span className={`text-xs font-semibold ${isPaid ? 'text-gray-500' : 'text-gray-400'}`}>{isPaid ? 'Pembayaran berhasil diverifikasi' : 'Menunggu verifikasi'}</span>
-              </div>
-            </div>
-
-            {/* Processing */}
-            <div className="flex items-start gap-4">
-              <div className="relative">
-                <div className={`w-10 h-10 rounded-full flex items-center justify-center z-10 transition-all ${isProcessing ? 'bg-emerald-500 text-white shadow-lg shadow-emerald-500/30' : 'bg-white border-2 border-gray-200 text-gray-300'}`}>
-                  <Package className="w-5 h-5" />
-                </div>
-                {isProcessing && !isShipped && <div className="absolute inset-0 rounded-full border-2 border-emerald-500 animate-ping opacity-20"></div>}
-              </div>
-              <div className="pt-1">
-                <span className={`text-sm font-extrabold block ${isProcessing ? 'text-slate-900' : 'text-gray-400'}`}>Pesanan Dikemas</span>
-                <span className={`text-xs font-semibold ${isProcessing ? 'text-gray-500' : 'text-gray-400'}`}>{isProcessing ? 'Supplier sedang menyiapkan pesanan' : 'Menunggu proses supplier'}</span>
-              </div>
-            </div>
-
-            {/* Shipped */}
-            <div className="flex items-start gap-4">
-              <div className="relative">
-                <div className={`w-10 h-10 rounded-full flex items-center justify-center z-10 transition-all ${isShipped ? 'bg-emerald-500 text-white shadow-lg shadow-emerald-500/30' : 'bg-white border-2 border-gray-200 text-gray-300'}`}>
-                  <Truck className="w-5 h-5" />
-                </div>
-                {isShipped && !isCompleted && <div className="absolute inset-0 rounded-full border-2 border-emerald-500 animate-ping opacity-20"></div>}
-              </div>
-              <div className="pt-1">
-                <span className={`text-sm font-extrabold block ${isShipped ? 'text-slate-900' : 'text-gray-400'}`}>Dalam Perjalanan</span>
-                <span className={`text-xs font-semibold ${isShipped ? 'text-gray-500' : 'text-gray-400'}`}>{isShipped ? 'Pesanan sedang dikirim ke alamat Anda' : 'Menunggu pengiriman'}</span>
-              </div>
-            </div>
-
-            {/* Completed */}
-            <div className="flex items-start gap-4">
-              <div className="relative">
-                <div className={`w-10 h-10 rounded-full flex items-center justify-center z-10 transition-all ${isCompleted ? 'bg-emerald-500 text-white shadow-lg shadow-emerald-500/30' : 'bg-white border-2 border-gray-200 text-gray-300'}`}>
-                  <CheckCircle className="w-5 h-5" />
-                </div>
-                {isCompleted && <div className="absolute inset-0 rounded-full border-2 border-emerald-500 animate-ping opacity-20"></div>}
-              </div>
-              <div className="pt-1">
-                <span className={`text-sm font-extrabold block ${isCompleted ? 'text-slate-900' : 'text-gray-400'}`}>Pesanan Selesai</span>
-                <span className={`text-xs font-semibold ${isCompleted ? 'text-emerald-600' : 'text-gray-400'}`}>{isCompleted ? 'Pesanan telah diterima dengan baik' : 'Menunggu konfirmasi penerimaan'}</span>
-              </div>
-            </div>
+      )}
+      {isKomplain && (
+        <div className="bg-amber-50 border border-amber-200 text-amber-700 p-4 rounded-xl flex gap-3 mb-6">
+          <AlertTriangle className="w-5 h-5 shrink-0" />
+          <div>
+            <p className="font-bold">Sedang dalam Proses Sengketa</p>
+            <p className="text-sm">Komplain Anda sedang ditinjau oleh Admin. Estimasi 1-3 hari kerja.</p>
+          </div>
+        </div>
+      )}
+      {isRefunded && (
+        <div className="bg-emerald-50 border border-emerald-200 text-emerald-700 p-4 rounded-xl flex gap-3 mb-6">
+          <DollarSign className="w-5 h-5 shrink-0" />
+          <div>
+            <p className="font-bold">Dana Telah Dikembalikan</p>
+            <p className="text-sm">Refund telah disetujui dan dana sedang dalam proses transfer ke rekening Anda.</p>
           </div>
         </div>
       )}
 
+      {/* Status Stepper */}
+      {!isCancelled && !isKomplain && !isRefunded && (
+        <div className="glass-panel rounded-3xl border-0 shadow-sm p-6 md:p-8 mb-6">
+          <h2 className="font-extrabold text-xl text-slate-800 mb-8 border-b border-gray-100 pb-4">Status Pesanan</h2>
+          <div className="relative pl-4 space-y-8">
+            <div className="absolute left-[33px] top-4 bottom-4 w-0.5 border-l-2 border-dashed border-gray-200 -z-10"></div>
+
+            {[
+              { icon: ShoppingBag, done: true, active: !isPaid, label: 'Pesanan Dibuat', sub: 'Menunggu pembayaran' },
+              { icon: CreditCard, done: isPaid, active: isPaid && !isProcessing, label: 'Pembayaran Diterima', sub: isPaid ? 'Pembayaran berhasil diverifikasi' : 'Menunggu verifikasi' },
+              { icon: Package, done: isProcessing, active: isProcessing && !isShipped, label: 'Pesanan Dikemas', sub: isProcessing ? 'Supplier sedang menyiapkan pesanan' : 'Menunggu proses supplier' },
+              { icon: Truck, done: isShipped, active: isShipped && !isCompleted, label: 'Dalam Perjalanan', sub: isShipped ? 'Pesanan sedang dikirim ke alamat Anda' : 'Menunggu pengiriman' },
+              { icon: CheckCircle, done: isCompleted, active: isCompleted, label: 'Pesanan Selesai', sub: isCompleted ? 'Pesanan telah diterima dengan baik' : 'Menunggu konfirmasi penerimaan' },
+            ].map(({ icon: Icon, done, active, label, sub }, i) => (
+              <div key={i} className="flex items-start gap-4">
+                <div className="relative">
+                  <div className={`w-10 h-10 rounded-full flex items-center justify-center z-10 transition-all ${done ? 'bg-emerald-500 text-white shadow-lg shadow-emerald-500/30' : 'bg-white border-2 border-gray-200 text-gray-300'}`}>
+                    <Icon className="w-5 h-5" />
+                  </div>
+                  {active && <div className="absolute inset-0 rounded-full border-2 border-emerald-500 animate-ping opacity-20"></div>}
+                </div>
+                <div className="pt-1">
+                  <span className={`text-sm font-extrabold block ${done ? 'text-slate-900' : 'text-gray-400'}`}>{label}</span>
+                  <span className={`text-xs font-semibold ${done ? (i === 4 ? 'text-emerald-600' : 'text-gray-500') : 'text-gray-400'}`}>{sub}</span>
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+
+      {/* Scan barcode section (for shipped orders with COD or where release-funds is not applicable) */}
       {order.status === 'shipped' && (
         <div className="bg-white rounded-xl shadow-sm border border-[var(--green-nature)] p-6 mb-6 text-center">
           <div className="w-16 h-16 bg-[var(--green-mist)] rounded-full flex items-center justify-center mx-auto mb-4">
@@ -283,58 +315,64 @@ export default function OrderDetailPage() {
               <div id="reader" className="w-full rounded-xl overflow-hidden mb-4 bg-black"></div>
               {scanError && (
                 <div className="bg-red-50 border border-red-200 text-red-700 p-3 rounded-xl flex gap-2 mb-4 text-sm text-left">
-                  <AlertCircle className="w-5 h-5 shrink-0" />
-                  <p>{scanError}</p>
+                  <AlertCircle className="w-5 h-5 shrink-0" /><p>{scanError}</p>
                 </div>
               )}
-              <button 
-                onClick={handleCancelScan}
-                className="btn w-full flex items-center justify-center gap-2 bg-gray-100 hover:bg-gray-200 text-gray-700"
-              >
-                <X className="w-5 h-5" />
-                Batal / Tutup Kamera
+              <button onClick={handleCancelScan} className="btn w-full flex items-center justify-center gap-2 bg-gray-100 hover:bg-gray-200 text-gray-700">
+                <X className="w-5 h-5" />Batal / Tutup Kamera
               </button>
             </div>
           ) : (
             <>
-              <p className="text-sm text-gray-500 mb-6">Pindai barcode pada paket untuk mengonfirmasi penerimaan pesanan ini.</p>
+              <p className="text-sm text-gray-500 mb-4">Pindai barcode pada paket atau klik "Pesanan Diterima" untuk mengkonfirmasi.</p>
               {scanError && (
                 <div className="bg-red-50 border border-red-200 text-red-700 p-3 rounded-xl flex gap-2 mb-4 text-sm text-left max-w-sm mx-auto">
-                  <AlertCircle className="w-5 h-5 shrink-0" />
-                  <p>{scanError}</p>
+                  <AlertCircle className="w-5 h-5 shrink-0" /><p>{scanError}</p>
                 </div>
               )}
-              <button 
-                onClick={handleScanDelivery}
-                className="btn btn-primary w-full max-w-sm mx-auto flex items-center justify-center gap-2"
-              >
-                <Scan className="w-5 h-5" />
-                Scan Barcode Penerimaan
-              </button>
+              {releaseFundsError && (
+                <div className="bg-red-50 border border-red-200 text-red-700 p-3 rounded-xl flex gap-2 mb-4 text-sm text-left max-w-sm mx-auto">
+                  <AlertCircle className="w-5 h-5 shrink-0" /><p>{releaseFundsError}</p>
+                </div>
+              )}
+              <div className="flex flex-col sm:flex-row gap-3 justify-center max-w-sm mx-auto">
+                <button onClick={handleScanDelivery} className="btn btn-primary flex items-center justify-center gap-2 flex-1">
+                  <Scan className="w-5 h-5" />Scan Barcode
+                </button>
+                {canReceive && (
+                  <button
+                    onClick={handleReleaseFunds}
+                    disabled={isReleasingFunds}
+                    className="btn flex items-center justify-center gap-2 flex-1 bg-emerald-600 text-white hover:bg-emerald-700"
+                  >
+                    {isReleasingFunds ? <Loader2 className="w-5 h-5 animate-spin" /> : <CheckCircle className="w-5 h-5" />}
+                    Pesanan Diterima
+                  </button>
+                )}
+              </div>
             </>
           )}
         </div>
       )}
 
+      {/* Map tracking section */}
       {order.status === 'shipped' && (
         <div className="bg-white rounded-xl shadow-sm border border-gray-100 p-6 mb-6">
           <h2 className="font-bold text-gray-900 mb-4 flex items-center gap-2"><Truck className="w-5 h-5 text-[var(--green-nature)]"/> Lacak Pengiriman</h2>
           <div className="h-64 rounded-xl overflow-hidden border border-gray-200">
-            <MapPicker 
-              lat={order.store?.location_lat || 0}
-              lng={order.store?.location_long || 0}
-              onChange={() => {}} 
-            />
+            <MapPicker lat={order.store?.location_lat || 0} lng={order.store?.location_long || 0} onChange={() => {}} />
           </div>
           <p className="text-sm text-gray-500 mt-3 text-center">Menampilkan lokasi estimasi kurir / titik awal toko.</p>
         </div>
       )}
 
+      {/* Delivery address */}
       <div className="bg-white rounded-xl shadow-sm border border-gray-100 p-6 mb-6">
         <h2 className="font-bold text-gray-900 mb-4 flex items-center gap-2"><MapPin className="w-5 h-5 text-gray-400"/> Alamat Pengiriman</h2>
         <p className="text-gray-700 whitespace-pre-wrap">{order.delivery_address || 'Alamat tidak tersedia'}</p>
       </div>
 
+      {/* Product list */}
       <div className="bg-white rounded-xl shadow-sm border border-gray-100 p-6 mb-6">
         <h2 className="font-bold text-gray-900 mb-4">Daftar Produk</h2>
         <div className="space-y-4">
@@ -350,9 +388,9 @@ export default function OrderDetailPage() {
         </div>
       </div>
 
+      {/* Payment details */}
       <div className="bg-white rounded-xl shadow-sm border border-gray-100 p-6 mb-6">
         <h2 className="font-bold text-gray-900 mb-4">Rincian Pembayaran</h2>
-        
         <div className="space-y-3 text-sm text-gray-600 border-b border-gray-100 pb-4 mb-4">
           <div className="flex justify-between">
             <span>Metode Pembayaran</span>
@@ -366,19 +404,29 @@ export default function OrderDetailPage() {
           )}
           <div className="flex justify-between">
             <span>Subtotal Produk</span>
-            <span>Rp {new Intl.NumberFormat('id-ID', { maximumFractionDigits: 0 }).format(order.total_price - order.delivery_fee)}</span>
+            <span>Rp {new Intl.NumberFormat('id-ID', { maximumFractionDigits: 0 }).format(order.total_price - order.delivery_fee - (order.admin_fee || 0) - (order.service_fee || 0))}</span>
           </div>
           <div className="flex justify-between">
             <span>Ongkos Kirim</span>
             <span>Rp {new Intl.NumberFormat('id-ID', { maximumFractionDigits: 0 }).format(order.delivery_fee)}</span>
           </div>
+          {order.payment_method !== 'cod' && (order.admin_fee || 0) > 0 && (
+            <div className="flex justify-between">
+              <span>Biaya Admin (Xendit)</span>
+              <span>Rp {new Intl.NumberFormat('id-ID', { maximumFractionDigits: 0 }).format(order.admin_fee || 0)}</span>
+            </div>
+          )}
+          {order.payment_method !== 'cod' && (order.service_fee || 0) > 0 && (
+            <div className="flex justify-between">
+              <span>Biaya Layanan</span>
+              <span>Rp {new Intl.NumberFormat('id-ID', { maximumFractionDigits: 0 }).format(order.service_fee || 0)}</span>
+            </div>
+          )}
         </div>
-        
         <div className="flex justify-between items-center text-lg font-bold">
           <span>Total Tagihan</span>
           <span className="text-[var(--amber-sun)]">Rp {new Intl.NumberFormat('id-ID', { maximumFractionDigits: 0 }).format(order.total_price)}</span>
         </div>
-        
         {timeLeft && order.status === 'pending' && order.payment_method !== 'cod' && (
           <div className={`mt-4 pt-4 border-t border-gray-100 text-center font-bold text-sm ${isExpired ? 'text-red-600' : 'text-orange-600'}`}>
             {isExpired ? 'Waktu pembayaran telah kedaluwarsa' : `Selesaikan pembayaran dalam: ${timeLeft}`}
@@ -386,32 +434,146 @@ export default function OrderDetailPage() {
         )}
       </div>
 
+      {/* Refund details if exists */}
+      {order.refund && (
+        <div className="bg-amber-50 border border-amber-200 rounded-xl p-6 mb-6">
+          <h2 className="font-bold text-amber-900 mb-3 flex items-center gap-2"><MessageSquare className="w-5 h-5" /> Detail Komplain</h2>
+          <div className="space-y-2 text-sm">
+            <p><span className="text-amber-700 font-semibold">Alasan:</span> {order.refund.reason}</p>
+            <p><span className="text-amber-700 font-semibold">Rekening Tujuan:</span> {order.refund.bank_code} - {order.refund.account_number}</p>
+            <p><span className="text-amber-700 font-semibold">Jumlah Refund:</span> Rp {new Intl.NumberFormat('id-ID').format(order.refund.amount)}</p>
+            <p><span className="text-amber-700 font-semibold">Status:</span>
+              <span className={`ml-1 font-bold ${order.refund.status === 'approved' ? 'text-emerald-600' : order.refund.status === 'failed' ? 'text-red-600' : 'text-amber-600'}`}>
+                {order.refund.status === 'pending' ? 'Menunggu Review Admin' : order.refund.status === 'approved' ? 'Disetujui' : 'Gagal'}
+              </span>
+            </p>
+          </div>
+        </div>
+      )}
+
+      {/* Sticky action buttons */}
       {!isCancelled && (
-        <div className="sticky bottom-4 left-0 right-0 max-w-3xl mx-auto z-10">
-          {(order.status === 'pending' && order.payment_method !== 'cod') ? (
+        <div className="sticky bottom-4 left-0 right-0 max-w-3xl mx-auto z-10 flex flex-col gap-2">
+          {/* Pay Now button for pending non-COD */}
+          {order.status === 'pending' && order.payment_method !== 'cod' && (
             isExpired ? (
-              <button 
-                disabled
-                className="w-full btn bg-gray-300 text-gray-500 cursor-not-allowed py-4 text-lg shadow-lg flex items-center justify-center rounded-xl font-bold"
-              >
-                Bayar Sekarang
+              <button disabled className="w-full btn bg-gray-300 text-gray-500 cursor-not-allowed py-4 text-lg shadow-lg flex items-center justify-center rounded-xl font-bold">
+                Waktu Pembayaran Habis
               </button>
-            ) : (
-              <Link 
-                href={`/dashboard/pesanan/${order.id}/bayar`}
-                className="w-full btn btn-primary py-4 text-lg shadow-lg flex items-center justify-center"
-              >
+            ) : order.payment_url ? (
+              <a href={order.payment_url} className="w-full btn btn-primary py-4 text-lg shadow-lg flex items-center justify-center">
                 Bayar Sekarang
-              </Link>
+              </a>
+            ) : (
+              <button disabled className="w-full btn bg-gray-300 text-gray-500 cursor-not-allowed py-4 text-lg shadow-lg flex items-center justify-center rounded-xl font-bold">
+                URL Pembayaran Tidak Tersedia
+              </button>
             )
-          ) : (
+          )}
+
+          {/* COD / processing / shipped status info */}
+          {(order.status === 'processing' || (order.status === 'shipped' && order.payment_method === 'cod')) && (
             <div className="w-full bg-[#E8F5E9] text-green-700 font-bold text-center py-4 rounded-xl shadow-lg border border-green-200">
-              {order.status === 'completed' ? 'Pesanan Selesai' : order.status === 'shipped' ? 'Pesanan Dalam Perjalanan' : 'Pesanan Sedang Diproses'}
+              {order.status === 'shipped' ? 'Pesanan Dalam Perjalanan' : 'Pesanan Sedang Diproses'}
             </div>
+          )}
+
+          {/* Ajukan Pengembalian button */}
+          {canComplain && !isKomplain && !isRefunded && (
+            <button
+              onClick={() => setIsComplaintModalOpen(true)}
+              className="w-full btn py-3 text-base shadow-lg flex items-center justify-center gap-2 bg-red-50 text-red-600 border border-red-200 hover:bg-red-100 rounded-xl font-bold"
+            >
+              <MessageSquare className="w-5 h-5" />Ajukan Pengembalian
+            </button>
           )}
         </div>
       )}
 
+      {/* ── Complaint / Refund Modal ─────────────────────────────────────────── */}
+      {isComplaintModalOpen && (
+        <div
+          className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/50 backdrop-blur-sm p-4"
+          onClick={(e) => { if (e.target === e.currentTarget) setIsComplaintModalOpen(false) }}
+        >
+          <div className="bg-white rounded-2xl shadow-2xl w-full max-w-lg max-h-[90vh] flex flex-col">
+            <div className="flex items-center justify-between p-5 border-b shrink-0">
+              <h3 className="text-lg font-bold text-gray-900">Ajukan Pengembalian Dana</h3>
+              <button onClick={() => setIsComplaintModalOpen(false)} className="p-2 rounded-full hover:bg-gray-100">
+                <X className="w-5 h-5 text-gray-500" />
+              </button>
+            </div>
+
+            <div className="overflow-y-auto flex-1 p-5 space-y-4">
+              <div className="bg-amber-50 border border-amber-200 rounded-xl p-3 text-sm text-amber-700">
+                <p className="font-semibold mb-1">⚠️ Perhatian</p>
+                <p>Pastikan Anda memiliki alasan yang valid. Jika refund disetujui, Supplier akan dikenakan denda Rp15.000.</p>
+              </div>
+
+              <div>
+                <label className="block text-sm font-bold text-gray-700 mb-2">Alasan Pengembalian <span className="text-red-500">*</span></label>
+                <textarea
+                  className="w-full border border-gray-200 rounded-xl p-3 text-sm outline-none focus:ring-2 focus:ring-red-400 min-h-[100px]"
+                  placeholder="Ceritakan masalah dengan pesanan Anda..."
+                  value={complaintReason}
+                  onChange={(e) => setComplaintReason(e.target.value)}
+                />
+              </div>
+
+              <div>
+                <label className="block text-sm font-bold text-gray-700 mb-2">Bank / E-Wallet Tujuan Refund <span className="text-red-500">*</span></label>
+                <select
+                  className="w-full border border-gray-200 rounded-xl p-3 text-sm outline-none focus:ring-2 focus:ring-red-400 bg-white"
+                  value={bankCode}
+                  onChange={(e) => setBankCode(e.target.value)}
+                >
+                  <option value="">-- Pilih Bank/E-Wallet --</option>
+                  {BANK_OPTIONS.map(b => <option key={b.code} value={b.code}>{b.name}</option>)}
+                </select>
+              </div>
+
+              <div>
+                <label className="block text-sm font-bold text-gray-700 mb-2">Nomor Rekening / HP <span className="text-red-500">*</span></label>
+                <input
+                  type="text"
+                  className="w-full border border-gray-200 rounded-xl p-3 text-sm outline-none focus:ring-2 focus:ring-red-400"
+                  placeholder="Contoh: 081234567890 atau 1234567890"
+                  value={accountNumber}
+                  onChange={(e) => setAccountNumber(e.target.value)}
+                />
+              </div>
+
+              <div>
+                <label className="block text-sm font-bold text-gray-700 mb-2">Nama Pemilik Rekening</label>
+                <input
+                  type="text"
+                  className="w-full border border-gray-200 rounded-xl p-3 text-sm outline-none focus:ring-2 focus:ring-red-400"
+                  placeholder="Nama sesuai rekening (opsional)"
+                  value={accountName}
+                  onChange={(e) => setAccountName(e.target.value)}
+                />
+              </div>
+
+              {complaintError && (
+                <div className="bg-red-50 border border-red-200 text-red-700 p-3 rounded-xl text-sm flex gap-2">
+                  <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />{complaintError}
+                </div>
+              )}
+            </div>
+
+            <div className="p-5 border-t shrink-0">
+              <button
+                onClick={handleSubmitComplaint}
+                disabled={isSubmittingComplaint}
+                className="w-full btn py-3 bg-red-600 text-white rounded-xl font-bold hover:bg-red-700 flex items-center justify-center gap-2"
+              >
+                {isSubmittingComplaint ? <Loader2 className="w-5 h-5 animate-spin" /> : <RefreshCw className="w-5 h-5" />}
+                Kirim Pengajuan Pengembalian
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   )
 }

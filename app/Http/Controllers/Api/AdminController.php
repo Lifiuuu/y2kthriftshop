@@ -8,19 +8,25 @@ use App\Models\Category;
 use App\Models\Order;
 use App\Models\OrderItem;
 use App\Models\Profile;
+use App\Models\Refund;
 use App\Models\Store;
 use App\Models\Unit;
 use App\Services\NotificationService;
+use App\Services\XenditService;
 use Illuminate\Http\Request;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Support\Str;
 
 class AdminController extends Controller
 {
-    public function __construct(private NotificationService $notifications) {}
+    public function __construct(
+        private NotificationService $notifications,
+        private XenditService $xendit,
+    ) {}
 
     /**
      * GET /api/admin/dashboard
@@ -60,9 +66,34 @@ class AdminController extends Controller
      */
     public function verifyStore(string $id): JsonResponse
     {
-        $store = Store::findOrFail($id);
+        $store = Store::with('owner')->findOrFail($id);
 
         $store->update(['verified' => true]);
+
+        // Attempt to create Xendit Sub-Account (xenPlatform onboarding)
+        // If this fails, verification still succeeds — log the error
+        try {
+            if (!$store->xendit_sub_account_id && $store->owner) {
+                $subAccount = $this->xendit->createSubAccount([
+                    'email'         => $store->owner->email,
+                    'full_name'     => $store->owner->full_name,
+                    'business_name' => $store->store_name,
+                ]);
+
+                if ($subAccount && isset($subAccount['id'])) {
+                    $store->update(['xendit_sub_account_id' => $subAccount['id']]);
+                    Log::info('Xendit Sub-Account created for store', [
+                        'store_id'        => $store->id,
+                        'sub_account_id'  => $subAccount['id'],
+                    ]);
+                }
+            }
+        } catch (\Throwable $e) {
+            Log::error('Failed to create Xendit Sub-Account on store verify', [
+                'store_id' => $store->id,
+                'error'    => $e->getMessage(),
+            ]);
+        }
 
         $this->notifications->send(
             $store->owner_id,
@@ -71,7 +102,7 @@ class AdminController extends Controller
             $store->id
         );
 
-        return response()->json(['message' => 'Toko berhasil diverifikasi.', 'store' => $store]);
+        return response()->json(['message' => 'Toko berhasil diverifikasi.', 'store' => $store->fresh()]);
     }
 
     /**
@@ -272,4 +303,20 @@ class AdminController extends Controller
 
     // ── Master Data ─────────────────────────────────────────────────────────
     // Category and Unit CRUD are handled by CategoryController and UnitController
+
+    // ── Dispute Management ───────────────────────────────────────────────────
+
+    /**
+     * GET /api/admin/disputes
+     * Paginated list of pending refund complaints for Admin review.
+     */
+    public function disputes(Request $request): JsonResponse
+    {
+        $refunds = Refund::where('status', 'pending')
+            ->with(['order.customer', 'order.store'])
+            ->latest()
+            ->paginate(20);
+
+        return response()->json($refunds);
+    }
 }

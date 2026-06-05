@@ -1,0 +1,160 @@
+<?php
+
+namespace App\Services;
+
+use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Log;
+
+class XenditService
+{
+    private string $secretKey;
+    private string $baseUrl;
+
+    public function __construct()
+    {
+        $this->secretKey = config('xendit.secret_key');
+        $this->baseUrl   = config('xendit.base_url', 'https://api.xendit.co');
+    }
+
+    /**
+     * Create a Xendit xenPlatform Sub-Account for a Supplier.
+     *
+     * @param  array{email: string, full_name: string}  $data
+     * @return array{id: string, ...}|null
+     */
+    public function createSubAccount(array $data): ?array
+    {
+        try {
+            $response = Http::withBasicAuth($this->secretKey, '')
+                ->post("{$this->baseUrl}/v2/accounts", [
+                    'email'       => $data['email'],
+                    'type'        => 'OWNED',
+                    'public_profile' => [
+                        'business_name' => $data['business_name'] ?? $data['full_name'],
+                    ],
+                ]);
+
+            if ($response->successful()) {
+                return $response->json();
+            }
+
+            Log::error('XenditService::createSubAccount failed', [
+                'status'   => $response->status(),
+                'response' => $response->json(),
+                'data'     => $data,
+            ]);
+
+            return null;
+        } catch (\Throwable $e) {
+            Log::error('XenditService::createSubAccount exception', [
+                'message' => $e->getMessage(),
+                'data'    => $data,
+            ]);
+
+            return null;
+        }
+    }
+
+    /**
+     * Create a Xendit Invoice for an order (escrow via xenPlatform).
+     *
+     * @param  array  $data  Invoice payload
+     * @param  string $subAccountId  Supplier xenPlatform Sub-Account ID
+     * @return array|null
+     */
+    public function createInvoice(array $data, string $subAccountId): ?array
+    {
+        try {
+            $platformFee = config('xendit.platform_fee', 10000);
+
+            $payload = array_merge([
+                'external_id'      => $data['external_id'],
+                'amount'           => $data['amount'],
+                'payer_email'      => $data['payer_email'],
+                'description'      => $data['description'],
+                'invoice_duration' => 86400, // 24 jam
+                'currency'         => 'IDR',
+                'fees'             => [
+                    [
+                        'type'  => 'PLATFORM',
+                        'value' => $platformFee,
+                    ],
+                ],
+                'success_redirect_url' => $data['success_redirect_url'] ?? config('app.url'),
+                'failure_redirect_url' => $data['failure_redirect_url'] ?? config('app.url'),
+            ], $data);
+
+            // Remove keys we managed explicitly
+            unset($payload['external_id'], $payload['amount'], $payload['payer_email'], $payload['description']);
+            $payload['external_id']  = $data['external_id'];
+            $payload['amount']       = $data['amount'];
+            $payload['payer_email']  = $data['payer_email'];
+            $payload['description']  = $data['description'];
+
+            $response = Http::withBasicAuth($this->secretKey, '')
+                ->withHeaders(['for-user-id' => $subAccountId])
+                ->post("{$this->baseUrl}/v2/invoices", $payload);
+
+            if ($response->successful()) {
+                return $response->json();
+            }
+
+            Log::error('XenditService::createInvoice failed', [
+                'status'        => $response->status(),
+                'response'      => $response->json(),
+                'subAccountId'  => $subAccountId,
+            ]);
+
+            return null;
+        } catch (\Throwable $e) {
+            Log::error('XenditService::createInvoice exception', [
+                'message'      => $e->getMessage(),
+                'subAccountId' => $subAccountId,
+            ]);
+
+            return null;
+        }
+    }
+
+    /**
+     * Create a Xendit Disbursement (for refund to customer).
+     *
+     * @param  array  $data  Disbursement payload
+     * @return array|null
+     */
+    public function createDisbursement(array $data): ?array
+    {
+        try {
+            $response = Http::withBasicAuth($this->secretKey, '')
+                ->withHeaders(['Idempotency-key' => $data['idempotency_key'] ?? uniqid('disb_', true)])
+                ->post("{$this->baseUrl}/disbursements", [
+                    'external_id'        => $data['external_id'],
+                    'bank_code'          => $data['bank_code'],
+                    'account_holder_name'=> $data['account_holder_name'] ?? 'Customer',
+                    'account_number'     => $data['account_number'],
+                    'description'        => $data['description'],
+                    'amount'             => $data['amount'],
+                    'email_to'           => $data['email_to'] ?? [],
+                ]);
+
+            if ($response->successful()) {
+                return $response->json();
+            }
+
+            Log::error('XenditService::createDisbursement failed', [
+                'status'   => $response->status(),
+                'response' => $response->json(),
+                'data'     => $data,
+            ]);
+
+            return null;
+        } catch (\Throwable $e) {
+            Log::error('XenditService::createDisbursement exception', [
+                'message' => $e->getMessage(),
+                'data'    => $data,
+            ]);
+
+            return null;
+        }
+    }
+}

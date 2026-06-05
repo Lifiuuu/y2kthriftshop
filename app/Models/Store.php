@@ -29,13 +29,19 @@ class Store extends Model
         'account_owner',
         'delivery_fee_per_km',
         'delivery_time_slots',
+        // Xendit xenPlatform fields
+        'xendit_sub_account_id',
+        'active_balance',
+        'escrow_balance',
     ];
 
     protected $casts = [
-        'verified' => 'boolean',
-        'location_lat' => 'decimal:8',
-        'location_long' => 'decimal:8',
+        'verified'       => 'boolean',
+        'location_lat'   => 'decimal:8',
+        'location_long'  => 'decimal:8',
         'delivery_fee_per_km' => 'decimal:2',
+        'active_balance' => 'decimal:2',
+        'escrow_balance' => 'decimal:2',
     ];
 
     protected function deliveryTimeSlots(): Attribute
@@ -109,5 +115,10 @@ class Store extends Model
     public function bids(): HasMany
     {
         return $this->hasMany(Bid::class);
+    }
+
+    public function penalties(): HasMany
+    {
+        return $this->hasMany(StorePenalty::class);
     }
 }

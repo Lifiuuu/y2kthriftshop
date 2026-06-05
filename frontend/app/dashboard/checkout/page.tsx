@@ -36,7 +36,9 @@ export default function CheckoutPage() {
     deliveryTimeSlots, selectedDeliveryTime, setSelectedDeliveryTime,
     isLoading, isSubmitting, error,
     getDeliveryFee,
-    localTotalPrice, totalDeliveryFee, grandTotal,
+    localTotalPrice, totalDeliveryFee,
+    adminFee, serviceFee, platformFeeTotal,
+    grandTotal,
     handleCheckout,
     // Address modal
     isAddressModalOpen, setIsAddressModalOpen,
@@ -199,6 +201,18 @@ export default function CheckoutPage() {
               <div className="flex justify-between text-sm font-semibold text-slate-600">
                 <span>Total Ongkos Kirim</span><span className="text-slate-800">Rp{totalDeliveryFee.toLocaleString('id-ID')}</span>
               </div>
+              {paymentMethod !== 'cod' && (
+                <>
+                  <div className="flex justify-between text-sm font-semibold text-slate-600">
+                    <span className="flex items-center gap-1">Biaya Admin <span className="text-xs text-gray-400">(Xendit)</span></span>
+                    <span className="text-slate-800">Rp{adminFee.toLocaleString('id-ID')}</span>
+                  </div>
+                  <div className="flex justify-between text-sm font-semibold text-slate-600">
+                    <span>Biaya Layanan</span>
+                    <span className="text-slate-800">Rp{serviceFee.toLocaleString('id-ID')}</span>
+                  </div>
+                </>
+              )}
             </div>
 
             <div className={styles.totalSection}>

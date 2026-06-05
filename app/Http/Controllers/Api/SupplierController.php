@@ -27,7 +27,6 @@ class SupplierController extends Controller
             return response()->json(['months' => [], 'total_revenue' => 0, 'total_orders' => 0]);
         }
 
-        // Aggregate per-month totals from orders belonging to this supplier's store
         $rows = DB::table('orders')
             ->join('order_items', 'orders.id', '=', 'order_items.order_id')
             ->join('products', 'order_items.product_id', '=', 'products.id')
@@ -45,6 +44,28 @@ class SupplierController extends Controller
             'months'        => $rows,
             'total_revenue' => $rows->sum('revenue'),
             'total_orders'  => $rows->sum('order_count'),
+        ]);
+    }
+
+    /**
+     * GET /api/supplier/balance
+     * Returns the supplier's financial balance: escrow, active, and recent penalties.
+     */
+    public function balance(Request $request): JsonResponse
+    {
+        $profile = $request->get('auth_profile');
+        $store   = Store::where('owner_id', $profile->id)->firstOrFail();
+
+        $penalties = $store->penalties()
+            ->with('order')
+            ->latest()
+            ->take(20)
+            ->get();
+
+        return response()->json([
+            'escrow_balance' => $store->escrow_balance,
+            'active_balance' => $store->active_balance,
+            'penalties'      => $penalties,
         ]);
     }
 }

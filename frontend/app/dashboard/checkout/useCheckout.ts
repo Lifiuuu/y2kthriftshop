@@ -214,7 +214,14 @@ export function useCheckout() {
 
   const localTotalPrice = checkoutItems.reduce((sum, item) => sum + item.product.price * item.quantity, 0)
   const totalDeliveryFee = Object.keys(groupedItems).reduce((sum, sId) => sum + getDeliveryFee(sId), 0)
-  const grandTotal = localTotalPrice + totalDeliveryFee
+
+  // Xendit platform fees (applied per-order for non-COD)
+  const ADMIN_FEE   = 8000  // Rp8.000
+  const SERVICE_FEE = 2000  // Rp2.000
+  const adminFee    = paymentMethod === 'cod' ? 0 : ADMIN_FEE
+  const serviceFee  = SERVICE_FEE // always Rp2.000 (for display)
+  const platformFeeTotal = paymentMethod === 'cod' ? 0 : (ADMIN_FEE + SERVICE_FEE)
+  const grandTotal = localTotalPrice + totalDeliveryFee + platformFeeTotal
 
   const handleCheckout = async () => {
     if (!address.trim()) { setError('Alamat pengiriman wajib diisi'); return }
@@ -249,11 +256,16 @@ export function useCheckout() {
       router.refresh()
 
       if (results.length === 1 && results[0].order?.id) {
-        const orderId = results[0].order.id
+        const order = results[0].order
         if (paymentMethod === 'cod') {
-          router.push(`/dashboard/pesanan/${orderId}`)
+          // COD: go directly to order detail
+          router.push(`/dashboard/pesanan/${order.id}`)
+        } else if (order.payment_url) {
+          // Non-COD: redirect to Xendit payment URL
+          window.location.href = order.payment_url
         } else {
-          router.push(`/dashboard/pesanan/${orderId}/bayar`)
+          // Fallback if payment_url is missing
+          router.push(`/dashboard/pesanan/${order.id}`)
         }
       } else {
         router.push('/dashboard/pesanan')
@@ -372,6 +384,9 @@ export function useCheckout() {
     getDeliveryFee,
     localTotalPrice,
     totalDeliveryFee,
+    adminFee,
+    serviceFee,
+    platformFeeTotal,
     grandTotal,
     handleCheckout,
     updateDeliveryLocation,
