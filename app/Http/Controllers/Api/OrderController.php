@@ -47,7 +47,7 @@ class OrderController extends Controller
 
         // Calculate geospatial delivery fee
         $distanceKm = null;
-        $deliveryFee = GeospatialService::MIN_DELIVERY_FEE ?? 5000;
+        $deliveryFee = $store->delivery_fee_per_km !== null ? 0 : (GeospatialService::MIN_DELIVERY_FEE ?? 5000);
 
         if ($request->consumer_lat && $request->consumer_lng && $store->location_lat && $store->location_long) {
             $distanceKm = GeospatialService::haversineDistance(
@@ -56,7 +56,7 @@ class OrderController extends Controller
                 (float) $store->location_lat,
                 (float) $store->location_long,
             );
-            $deliveryFee = GeospatialService::deliveryFee($distanceKm);
+            $deliveryFee = GeospatialService::deliveryFee($distanceKm, (float)$store->delivery_fee_per_km);
         }
 
         return DB::transaction(function () use ($request, $profile, $store, $distanceKm, $deliveryFee) {
@@ -127,6 +127,38 @@ class OrderController extends Controller
             return response()->json(['order' => $order->load('items')], 201);
         });
     }
+    /**
+     * PUT /api/orders/{id}/receipt
+     * Save the uploaded payment receipt URL.
+     */
+    public function uploadReceipt(Request $request, string $id): JsonResponse
+    {
+        $profile = $request->get('auth_profile');
+        $order = Order::where('id', $id)
+            ->where('customer_id', $profile->id)
+            ->firstOrFail();
+
+        $validator = Validator::make($request->all(), [
+            'payment_receipt_url' => 'required|url',
+        ]);
+
+        if ($validator->fails()) {
+            return response()->json(['errors' => $validator->errors()], 422);
+        }
+
+        $order->update([
+            'payment_receipt_url' => $request->payment_receipt_url,
+        ]);
+
+        $this->notifications->send(
+            $order->store->owner_id,
+            'payment_uploaded',
+            "Pembeli telah mengunggah bukti pembayaran untuk pesanan #{$order->id}. Silakan periksa dan konfirmasi pembayaran.",
+            $order->id
+        );
+
+        return response()->json(['order' => $order]);
+    }
 
     /**
      * POST /api/orders/{id}/confirm-payment
@@ -157,6 +189,47 @@ class OrderController extends Controller
             $order->store->owner_id,
             'order_processing',
             "Pembayaran dikonfirmasi untuk pesanan #{$order->id}. Silakan siapkan barang.",
+            $order->id
+        );
+
+        return response()->json(['order' => $order]);
+    }
+
+    /**
+     * POST /api/supplier/orders/{id}/confirm-payment
+     * Supplier manually confirms the payment after checking the uploaded receipt.
+     */
+    public function supplierConfirmPayment(Request $request, string $id): JsonResponse
+    {
+        $profile = $request->get('auth_profile');
+        $store = Store::where('owner_id', $profile->id)->firstOrFail();
+
+        $order = Order::where('id', $id)
+            ->where('store_id', $store->id)
+            ->where('payment_method', '!=', 'cod')
+            ->firstOrFail();
+
+        if ($order->payment_status === 'paid') {
+            return response()->json(['error' => 'Pembayaran sudah dikonfirmasi sebelumnya.'], 409);
+        }
+
+        if (!$order->payment_receipt_url) {
+            return response()->json(['error' => 'Pembeli belum mengunggah bukti pembayaran.'], 422);
+        }
+
+        if (!$order->canTransitionTo('processing')) {
+            return response()->json(['error' => 'Status pesanan tidak valid untuk konfirmasi pembayaran.'], 422);
+        }
+
+        $order->update([
+            'payment_status' => 'paid',
+            'status'         => 'processing',
+        ]);
+
+        $this->notifications->send(
+            $order->customer_id,
+            'order_processing',
+            "Pembayaran pesanan #{$order->id} telah dikonfirmasi oleh penjual. Pesanan Anda sedang diproses.",
             $order->id
         );
 
@@ -245,14 +318,17 @@ class OrderController extends Controller
                 'payment_status' => 'paid', // marks COD as settled too
             ]);
 
-            // Release funds: increment store wallet
-            $order->store()->increment('wallet_balance', $order->total_price);
+            // No platform wallet increment needed anymore.
         });
+
+        $message = $order->payment_method === 'cod' 
+            ? "Pesanan telah dikonfirmasi diterima oleh konsumen. Pembayaran tunai (COD) telah diselesaikan." 
+            : "Pesanan telah dikonfirmasi diterima oleh konsumen. Transaksi selesai.";
 
         $this->notifications->send(
             $order->store->owner_id,
             'order_completed',
-            "Pesanan telah dikonfirmasi diterima oleh konsumen. Dana telah dirilis ke dompet Anda.",
+            $message,
             $order->id
         );
 

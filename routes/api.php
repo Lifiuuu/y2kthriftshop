@@ -63,6 +63,7 @@ Route::middleware('jwt:customer')->group(function () {
     // Orders - Spot Market
     Route::post('/orders', [OrderController::class, 'store']);
     Route::post('/orders/{id}/confirm-payment', [OrderController::class, 'confirmPayment']);
+    Route::put('/orders/{id}/receipt', [OrderController::class, 'uploadReceipt']);
     Route::put('/orders/{id}/cancel', [OrderController::class, 'cancel']);
     Route::post('/orders/scan-barcode', [OrderController::class, 'scanBarcode']);
     Route::get('/orders', [OrderController::class, 'index']);
@@ -89,6 +90,7 @@ Route::middleware('jwt:supplier')->group(function () {
 
     // Orders - Supplier side
     Route::get('/supplier/orders', [OrderController::class, 'supplierIndex']);
+    Route::put('/supplier/orders/{id}/confirm-payment', [OrderController::class, 'supplierConfirmPayment']);
     Route::put('/supplier/orders/{id}/ship', [OrderController::class, 'ship']);
 
     // Bidding - Supplier side (RFQ board + bid submission)
@@ -97,6 +99,7 @@ Route::middleware('jwt:supplier')->group(function () {
 
     // Sales analytics
     Route::get('/supplier/sales-summary', [SupplierController::class, 'salesSummary']);
+    Route::get('/supplier/sales-recap', [SupplierController::class, 'salesRecap']);
 });
 
 // ── Admin routes ───────────────────────────────────────────────────────────

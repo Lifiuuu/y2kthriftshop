@@ -26,6 +26,8 @@ export default function OrderDetailPage() {
   const [isScanning, setIsScanning] = useState(false)
   const [scanError, setScanError] = useState<string | null>(null)
   const [scannerInstance, setScannerInstance] = useState<Html5Qrcode | null>(null)
+  const [cameras, setCameras] = useState<{ id: string, label: string }[]>([])
+  const [selectedCameraId, setSelectedCameraId] = useState<string>("")
   
   const [timeLeft, setTimeLeft] = useState<string | null>(null)
   const [isExpired, setIsExpired] = useState(false)
@@ -69,12 +71,24 @@ export default function OrderDetailPage() {
     if (isScanning) {
       const initScanner = async () => {
         try {
+          let currentCamId = selectedCameraId
+          if (!currentCamId) {
+            const devices = await Html5Qrcode.getCameras()
+            if (devices && devices.length > 0) {
+              setCameras(devices.map(d => ({ id: d.id, label: d.label })))
+              currentCamId = devices.length > 1 ? devices[devices.length - 1].id : devices[0].id
+              setSelectedCameraId(currentCamId)
+            }
+          }
+
           const html5QrCode = new Html5Qrcode("reader")
           instance = html5QrCode
           setScannerInstance(html5QrCode)
           
+          const cameraConfig = currentCamId ? { deviceId: { exact: currentCamId } } : { facingMode: "environment" }
+          
           await html5QrCode.start(
-            { facingMode: "environment" },
+            cameraConfig,
             { fps: 10, qrbox: { width: 250, height: 250 } },
             async (decodedText) => {
               // Success callback
@@ -105,7 +119,7 @@ export default function OrderDetailPage() {
         instance.stop().then(() => instance!.clear()).catch(console.error)
       }
     }
-  }, [isScanning])
+  }, [isScanning, selectedCameraId])
 
   const handleScanDelivery = () => {
     setScanError(null)
@@ -205,11 +219,13 @@ export default function OrderDetailPage() {
                 <div className="w-10 h-10 rounded-full bg-emerald-500 text-white flex items-center justify-center shadow-lg shadow-emerald-500/30 z-10">
                   <ShoppingBag className="w-5 h-5" />
                 </div>
-                {!isPaid && !isCancelled && <div className="absolute inset-0 rounded-full border-2 border-emerald-500 animate-ping opacity-20"></div>}
+                {!isPaid && !isCancelled && !order.payment_receipt_url && <div className="absolute inset-0 rounded-full border-2 border-emerald-500 animate-ping opacity-20"></div>}
               </div>
               <div className="pt-1">
                 <span className="text-sm font-extrabold text-slate-900 block">Pesanan Dibuat</span>
-                <span className="text-xs font-semibold text-gray-500">Menunggu pembayaran</span>
+                <span className="text-xs font-semibold text-gray-500">
+                  {order.payment_receipt_url ? 'Bukti pembayaran terkirim' : 'Menunggu pembayaran'}
+                </span>
               </div>
             </div>
 
@@ -281,6 +297,20 @@ export default function OrderDetailPage() {
           {isScanning ? (
             <div className="w-full max-w-sm mx-auto">
               <div id="reader" className="w-full rounded-xl overflow-hidden mb-4 bg-black"></div>
+              {cameras.length > 1 && (
+                <div className="mb-4 text-left">
+                  <label className="block text-sm font-medium text-gray-700 mb-1">Pilih Kamera</label>
+                  <select 
+                    value={selectedCameraId}
+                    onChange={(e) => setSelectedCameraId(e.target.value)}
+                    className="w-full border border-gray-300 rounded-lg p-2.5 text-sm focus:ring-[var(--green-nature)] focus:border-[var(--green-nature)] outline-none"
+                  >
+                    {cameras.map(cam => (
+                      <option key={cam.id} value={cam.id}>{cam.label || `Kamera ${cam.id.substring(0, 5)}...`}</option>
+                    ))}
+                  </select>
+                </div>
+              )}
               {scanError && (
                 <div className="bg-red-50 border border-red-200 text-red-700 p-3 rounded-xl flex gap-2 mb-4 text-sm text-left">
                   <AlertCircle className="w-5 h-5 shrink-0" />
@@ -342,7 +372,7 @@ export default function OrderDetailPage() {
             <div key={item.id} className="flex justify-between items-center border-b border-gray-50 pb-4 last:border-0 last:pb-0">
               <div>
                 <p className="font-semibold text-gray-900">{item.product_name}</p>
-                <p className="text-sm text-gray-500">{item.quantity} x Rp {new Intl.NumberFormat('id-ID', { maximumFractionDigits: 0 }).format(item.unit_price)} / {item.unit}</p>
+                <p className="text-sm text-gray-500">{Number(item.quantity)} x Rp {new Intl.NumberFormat('id-ID', { maximumFractionDigits: 0 }).format(item.unit_price)} / {item.unit}</p>
               </div>
               <p className="font-semibold text-gray-700">Rp {new Intl.NumberFormat('id-ID', { maximumFractionDigits: 0 }).format(item.quantity * item.unit_price)}</p>
             </div>
@@ -356,7 +386,13 @@ export default function OrderDetailPage() {
         <div className="space-y-3 text-sm text-gray-600 border-b border-gray-100 pb-4 mb-4">
           <div className="flex justify-between">
             <span>Metode Pembayaran</span>
-            <span className="font-semibold uppercase text-gray-900">{order.payment_method}</span>
+            <span className="font-semibold uppercase text-gray-900">{order.payment_method === 'cod' ? 'Bayar di Tempat (COD)' : order.payment_method}</span>
+          </div>
+          <div className="flex justify-between">
+            <span>Status Pembayaran</span>
+            <span className={`font-semibold uppercase ${order.payment_status === 'paid' ? 'text-emerald-600' : 'text-amber-600'}`}>
+              {order.payment_status === 'paid' ? 'Lunas (Completed)' : 'Belum Lunas (Pending)'}
+            </span>
           </div>
           {order.delivery_time && (
             <div className="flex justify-between">
@@ -379,7 +415,7 @@ export default function OrderDetailPage() {
           <span className="text-[var(--amber-sun)]">Rp {new Intl.NumberFormat('id-ID', { maximumFractionDigits: 0 }).format(order.total_price)}</span>
         </div>
         
-        {timeLeft && order.status === 'pending' && order.payment_method !== 'cod' && (
+        {timeLeft && order.status === 'pending' && order.payment_method !== 'cod' && !order.payment_receipt_url && (
           <div className={`mt-4 pt-4 border-t border-gray-100 text-center font-bold text-sm ${isExpired ? 'text-red-600' : 'text-orange-600'}`}>
             {isExpired ? 'Waktu pembayaran telah kedaluwarsa' : `Selesaikan pembayaran dalam: ${timeLeft}`}
           </div>
@@ -389,7 +425,11 @@ export default function OrderDetailPage() {
       {!isCancelled && (
         <div className="sticky bottom-4 left-0 right-0 max-w-3xl mx-auto z-10">
           {(order.status === 'pending' && order.payment_method !== 'cod') ? (
-            isExpired ? (
+            order.payment_receipt_url ? (
+              <div className="w-full bg-amber-100 text-amber-700 font-bold text-center py-4 rounded-xl shadow-lg border border-amber-200">
+                Menunggu Konfirmasi Toko
+              </div>
+            ) : isExpired ? (
               <button 
                 disabled
                 className="w-full btn bg-gray-300 text-gray-500 cursor-not-allowed py-4 text-lg shadow-lg flex items-center justify-center rounded-xl font-bold"

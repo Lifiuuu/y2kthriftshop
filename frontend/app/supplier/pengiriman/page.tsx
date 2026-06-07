@@ -54,7 +54,7 @@ export default function SupplierShippingPage() {
                   <div className={styles.itemList}>
                     <p className="font-bold mb-1">Item Pesanan:</p>
                     <ul className="list-disc list-inside text-gray-600 space-y-1">
-                      {order.items?.map(item => <li key={item.id}>{item.quantity} {item.unit} - {item.product_name}</li>)}
+                      {order.items?.map(item => <li key={item.id}>{Number(item.quantity)} {item.unit} - {item.product_name}</li>)}
                     </ul>
                   </div>
                 </div>

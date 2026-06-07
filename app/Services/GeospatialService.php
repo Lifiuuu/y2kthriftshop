@@ -54,11 +54,17 @@ class GeospatialService
 
     /**
      * Calculate the delivery fee in IDR.
-     * Formula: max(distance_km × RATE_PER_KM, MIN_DELIVERY_FEE)
+     * Formula: ceil(distance_km) × store_delivery_fee_per_km
      */
-    public static function deliveryFee(float $distanceKm): float
+    public static function deliveryFee(float $distanceKm, float $feePerKm = null): float
     {
-        return max($distanceKm * self::RATE_PER_KM, self::MIN_DELIVERY_FEE);
+        $rate = $feePerKm !== null ? $feePerKm : self::RATE_PER_KM;
+        // If the store explicitly set a fee per km, use it (even if 0 means free).
+        // For fallback when $feePerKm is not provided, we apply the MIN_DELIVERY_FEE.
+        if ($feePerKm !== null) {
+            return max(ceil($distanceKm) * $rate, 0);
+        }
+        return max(ceil($distanceKm) * $rate, self::MIN_DELIVERY_FEE);
     }
 
     /**

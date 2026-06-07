@@ -30,21 +30,86 @@ class SupplierController extends Controller
         // Aggregate per-month totals from orders belonging to this supplier's store
         $rows = DB::table('orders')
             ->join('order_items', 'orders.id', '=', 'order_items.order_id')
-            ->join('products', 'order_items.product_id', '=', 'products.id')
-            ->where('products.store_id', $store->id)
-            ->whereNotIn('orders.status', ['cancelled'])
+            ->where('orders.store_id', $store->id)
+            ->where('orders.status', 'completed')
             ->where('orders.created_at', '>=', now()->subMonths($months)->startOfMonth())
             ->selectRaw("TO_CHAR(DATE_TRUNC('month', orders.created_at), 'YYYY-MM') as month")
             ->selectRaw("COUNT(DISTINCT orders.id) as order_count")
-            ->selectRaw("SUM(order_items.subtotal) as revenue")
+            ->selectRaw("SUM(order_items.quantity * order_items.unit_price) as revenue")
             ->groupByRaw("DATE_TRUNC('month', orders.created_at)")
             ->orderByRaw("DATE_TRUNC('month', orders.created_at) ASC")
             ->get();
 
+        $activeOrders = DB::table('orders')
+            ->where('store_id', $store->id)
+            ->whereIn('status', ['pending', 'processing'])
+            ->count();
+
+        $totalProducts = DB::table('products')
+            ->where('store_id', $store->id)
+            ->where('is_active', true)
+            ->count();
+
         return response()->json([
-            'months'        => $rows,
-            'total_revenue' => $rows->sum('revenue'),
-            'total_orders'  => $rows->sum('order_count'),
+            'months'         => $rows,
+            'total_revenue'  => $rows->sum('revenue'),
+            'total_orders'   => $rows->sum('order_count'),
+            'active_orders'  => $activeOrders,
+            'total_products' => $totalProducts,
+        ]);
+    }
+    /**
+     * GET /api/supplier/sales-recap
+     * Returns a summary and list of orders for the sales recap report.
+     */
+    public function salesRecap(Request $request): JsonResponse
+    {
+        $profile = $request->get('auth_profile');
+        $store = Store::where('owner_id', $profile->id)->first();
+
+        if (!$store) {
+            return response()->json(['orders' => [], 'summary' => ['total_revenue' => 0, 'total_orders' => 0]]);
+        }
+
+        $startDate = $request->input('start_date', $store->created_at->format('Y-m-d'));
+        $endDate = $request->input('end_date', now()->format('Y-m-d'));
+        $status = $request->input('status', 'completed');
+        $paymentMethod = $request->input('payment_method', 'all');
+
+        $query = Order::with(['customer', 'items'])
+            ->where('store_id', $store->id)
+            ->whereBetween('created_at', [$startDate . ' 00:00:00', $endDate . ' 23:59:59']);
+
+        if ($status !== 'all') {
+            $query->where('status', $status);
+        } else {
+            $query->whereNotIn('status', ['cancelled']);
+        }
+
+        if ($paymentMethod !== 'all') {
+            $query->where('payment_method', $paymentMethod);
+        }
+
+        $orders = $query->orderBy('created_at', 'desc')->get();
+
+        $totalRevenue = 0;
+        $totalDeliveryFee = 0;
+        foreach ($orders as $order) {
+            foreach ($order->items as $item) {
+                $totalRevenue += ($item->quantity * $item->unit_price);
+            }
+            $totalDeliveryFee += $order->delivery_fee;
+        }
+
+        return response()->json([
+            'summary' => [
+                'total_revenue' => $totalRevenue,
+                'total_delivery_fee' => $totalDeliveryFee,
+                'total_orders' => $orders->count(),
+                'start_date' => $startDate,
+                'end_date' => $endDate,
+            ],
+            'orders' => $orders
         ]);
     }
 }

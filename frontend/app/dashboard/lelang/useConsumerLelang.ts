@@ -40,13 +40,13 @@ export function useConsumerLelang() {
     }
   }
 
-  const acceptBid = async (bidId: string) => {
+  const acceptBid = async (bidId: string, paymentMethod: 'va' | 'qris') => {
     if (!evalRequestId) return
     setIsAccepting(bidId)
     try {
       const res = await api.bidding.acceptBid(evalRequestId, {
         bid_id: bidId,
-        payment_method: 'va',
+        payment_method: paymentMethod,
         delivery_address: 'Sesuai dengan alamat profil saya (Bidding System)',
       })
       alert('Penawaran diterima! Pesanan telah dibuat.')

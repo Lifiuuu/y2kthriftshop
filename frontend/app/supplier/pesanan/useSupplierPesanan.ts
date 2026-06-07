@@ -32,7 +32,10 @@ export function useSupplierPesanan() {
     }
   }
 
-  const getStatusBadge = (status: string) => {
+  const getStatusBadge = (order: Order) => {
+    if (order.status === 'pending' && order.payment_receipt_url) {
+      return { label: 'Menunggu Konfirmasi', cls: 'bg-orange-100 text-orange-800' }
+    }
     const map: Record<string, { label: string; cls: string }> = {
       pending: { label: 'Menunggu', cls: 'bg-slate-100 text-slate-800' },
       processing: { label: 'Dikemas', cls: 'bg-amber-100 text-amber-800' },
@@ -40,7 +43,7 @@ export function useSupplierPesanan() {
       completed: { label: 'Selesai', cls: 'bg-emerald-100 text-emerald-800' },
       cancelled: { label: 'Dibatalkan', cls: 'bg-red-100 text-red-800' },
     }
-    return map[status] || { label: status, cls: 'bg-gray-100 text-gray-800' }
+    return map[order.status] || { label: order.status, cls: 'bg-gray-100 text-gray-800' }
   }
 
   const filteredOrders = orders.filter(o => {

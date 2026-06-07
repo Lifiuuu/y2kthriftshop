@@ -221,6 +221,14 @@ export function useSupplierToko() {
   const onSubmit = async (data: StoreFormValues): Promise<boolean> => {
     setIsSaving(true)
     setToast(null)
+    
+    // Validasi Rekening VA Wajib
+    if (!bankName.trim() || !accountNumber.trim() || !accountOwner.trim()) {
+      setToast({ msg: 'Data rekening Bank (VA) wajib diisi lengkap untuk verifikasi dan pembayaran pesanan.', type: 'error' })
+      setIsSaving(false)
+      return false
+    }
+
     try {
       let proofUrl: string | null = null
       let qrisUrl: string | null = null

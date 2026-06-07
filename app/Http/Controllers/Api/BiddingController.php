@@ -271,7 +271,7 @@ class BiddingController extends Controller
                     (float)$rfq->location_lat, (float)$rfq->location_long,
                     (float)$store->location_lat, (float)$store->location_long,
                 );
-                $deliveryFee = GeospatialService::deliveryFee($distanceKm);
+                $deliveryFee = GeospatialService::deliveryFee($distanceKm, (float)$store->delivery_fee_per_km);
             }
 
             $totalPrice = ($acceptedBid->bid_price * $rfq->volume) + $deliveryFee;

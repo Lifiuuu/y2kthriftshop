@@ -27,6 +27,7 @@ class Order extends Model
         'delivery_fee',
         'delivery_address',
         'delivery_time',
+        'payment_receipt_url',
     ];
 
     protected $casts = [

@@ -156,6 +156,15 @@ export const api = {
     confirmPayment: (id: string) =>
       apiFetch(`/orders/${id}/confirm-payment`, { method: 'POST' }),
 
+    uploadReceipt: (id: string, url: string) =>
+      apiFetch<{ order: Order }>(`/orders/${id}/receipt`, {
+        method: 'PUT',
+        body: JSON.stringify({ payment_receipt_url: url }),
+      }),
+
+    supplierConfirmPayment: (id: string) =>
+      apiFetch<{ order: Order }>(`/supplier/orders/${id}/confirm-payment`, { method: 'PUT' }),
+
     cancel: (id: string) =>
       apiFetch<{ order: Order }>(`/orders/${id}/cancel`, { method: 'PUT' }),
 
@@ -241,6 +250,8 @@ export const api = {
 
   supplier: {
     salesSummary: (months = 12) => apiFetch<SalesSummaryResponse>(`/supplier/sales-summary?months=${months}`),
+    salesRecap: (params?: Record<string, string>) => 
+      apiFetch<SalesRecapResponse>('/supplier/sales-recap' + (params ? '?' + new URLSearchParams(params).toString() : '')),
   },
 }
 
@@ -311,6 +322,7 @@ export interface Order {
   store?: Store
   customer?: Profile
   created_at?: string
+  payment_receipt_url?: string
 }
 
 export interface OrderItem {
@@ -456,4 +468,17 @@ export interface SalesSummaryResponse {
   months: SalesMonth[]
   total_revenue: number
   total_orders: number
+  active_orders?: number
+  total_products?: number
+}
+
+export interface SalesRecapResponse {
+  summary: {
+    total_revenue: number
+    total_delivery_fee: number
+    total_orders: number
+    start_date: string
+    end_date: string
+  }
+  orders: Order[]
 }

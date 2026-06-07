@@ -88,8 +88,9 @@ export function useCheckout() {
   // ── Grouped checkout items ────────────────────────────────────────────────
   const groupedItems = useMemo(() => {
     return checkoutItems.reduce((acc, item) => {
-      const sId = item.product.store_id || 'unknown'
-      if (!acc[sId]) acc[sId] = { storeName: item.product.store_name || 'Toko', items: [] }
+      const sId = (item.product as any).store_id || item.product.store_id || 'unknown'
+      const sName = (item.product as any).store?.store_name || (item.product as any).store_name || item.product.store_name || 'Toko'
+      if (!acc[sId]) acc[sId] = { storeName: sName, items: [] }
       acc[sId].items.push(item)
       return acc
     }, {} as Record<string, { storeName: string; items: typeof checkoutItems }>)
@@ -209,7 +210,9 @@ export function useCheckout() {
   const getDeliveryFee = (sId: string) => {
     const dist = storeDistances[sId]
     if (dist === undefined) return 0
-    return Math.max(Math.ceil(dist) * 2000, 5000)
+    const store = storesCache[sId]
+    const feePerKm = Number(store?.delivery_fee_per_km) || 0
+    return Math.max(Math.ceil(dist) * feePerKm, 0)
   }
 
   const localTotalPrice = checkoutItems.reduce((sum, item) => sum + item.product.price * item.quantity, 0)
@@ -219,8 +222,8 @@ export function useCheckout() {
   const handleCheckout = async () => {
     if (!address.trim()) { setError('Alamat pengiriman wajib diisi'); return }
 
-    if (paymentMethod === 'cod' && deliveryTimeSlots.length > 0 && !selectedDeliveryTime) {
-      setError('Silakan pilih waktu pengiriman')
+    if (deliveryTimeSlots.length > 0 && !selectedDeliveryTime) {
+      setError('Silakan pilih jam pengiriman')
       return
     }
 
@@ -232,7 +235,7 @@ export function useCheckout() {
           store_id: storeId,
           payment_method: paymentMethod,
           delivery_address: address,
-          delivery_time: paymentMethod === 'cod' ? selectedDeliveryTime : null,
+          delivery_time: selectedDeliveryTime,
           consumer_lat: userLoc?.lat,
           consumer_lng: userLoc?.lng,
           items: storeData.items.map(i => ({
@@ -358,9 +361,9 @@ export function useCheckout() {
   }
 
   return {
-    // Checkout core
     checkoutItems,
     groupedItems,
+    storesCache,
     storeDistances,
     address, setAddress,
     paymentMethod, setPaymentMethod,
