@@ -25,25 +25,25 @@ function ActionDropdown({ user, onBan, onReset, isProcessing }: { user: Profile,
 
   return (
     <div className="relative inline-block text-left" ref={menuRef}>
-      <button onClick={() => setIsOpen(!isOpen)} className="p-2 rounded-xl text-slate-400 hover:text-slate-600 hover:bg-slate-100 transition-colors">
+      <button onClick={() => setIsOpen(!isOpen)} className="p-2 rounded-full text-[#1A3626]/40 hover:text-amber-600 hover:bg-[#F4EFE6] transition-colors">
         <MoreVertical className="w-5 h-5" />
       </button>
       
       {isOpen && (
-        <div className="absolute right-0 mt-2 w-48 rounded-2xl bg-white shadow-xl ring-1 ring-black ring-opacity-5 z-50 border border-slate-100 overflow-hidden">
+        <div className="absolute right-0 mt-2 w-48 rounded-2xl bg-white shadow-xl ring-1 ring-black ring-opacity-5 z-50 border border-[#EAE5D9] overflow-hidden">
           <div className="py-1">
             <button
               onClick={() => { setIsOpen(false); onReset(user.id) }}
               disabled={isProcessing === user.id}
-              className="w-full text-left px-4 py-2.5 text-sm text-slate-700 hover:bg-slate-50 flex items-center gap-2"
+              className="w-full text-left px-4 py-3 text-sm font-bold text-[#1A3626]/80 hover:bg-[#F4EFE6]/50 flex items-center gap-3 transition-colors"
             >
-              <Mail className="w-4 h-4 text-slate-400" /> Reset Password
+              <Mail className="w-4 h-4 text-amber-600" /> Reset Password
             </button>
             <button
               onClick={() => { setIsOpen(false); onBan(user.id, isBanned) }}
               disabled={isProcessing === user.id || user.role === 'admin'}
-              className={`w-full text-left px-4 py-2.5 text-sm flex items-center gap-2 ${
-                isBanned ? 'text-emerald-600 hover:bg-emerald-50' : 'text-red-600 hover:bg-red-50'
+              className={`w-full text-left px-4 py-3 text-sm font-bold flex items-center gap-3 transition-colors ${
+                isBanned ? 'text-[#1A3626] hover:bg-[#1A3626]/5' : 'text-red-600 hover:bg-red-50'
               } ${user.role === 'admin' ? 'opacity-50 cursor-not-allowed' : ''}`}
             >
               {isBanned ? (
@@ -65,84 +65,84 @@ export default function AdminUsersPage() {
   const { users, isLoading, search, setSearch, isProcessing, toggleBan, resetPassword, toast } = useAdminUsers()
 
   return (
-    <div>
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-8">
+    <div className="font-sans">
+      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-10">
         <div>
-          <h1 className="text-3xl font-black text-slate-900 tracking-tight">Manajemen Pengguna</h1>
-          <p className="text-slate-500 mt-2">Kelola akun pelanggan, pemasok, dan admin dalam ekosistem.</p>
+          <h1 className="text-4xl font-serif font-bold text-[#1A3626] tracking-tight mb-3">Manajemen Pengguna</h1>
+          <p className="text-[#1A3626]/60 font-medium text-lg">Kelola akun pelanggan, pemasok, dan admin dalam ekosistem.</p>
         </div>
       </div>
 
-      <div className="bg-white p-4 rounded-3xl mb-6 shadow-sm border border-slate-100">
+      <div className="bg-white p-4 rounded-[2rem] mb-8 shadow-sm border border-[#EAE5D9]">
         <div className="relative max-w-md">
-          <Search className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400 w-5 h-5 pointer-events-none" />
+          <Search className="absolute left-5 top-1/2 -translate-y-1/2 text-amber-600 w-5 h-5 pointer-events-none" />
           <input 
             type="text" 
             placeholder="Cari nama atau email..." 
-            className="w-full pl-12 pr-4 py-3 bg-slate-50 border-none rounded-2xl text-slate-800 placeholder:text-slate-400 focus:ring-2 focus:ring-emerald-500/20 outline-none transition-all"
+            className="w-full pl-14 pr-6 py-4 bg-[#FAFAF8] border border-[#EAE5D9] rounded-2xl text-[#1A3626] placeholder:text-[#1A3626]/30 focus:ring-2 focus:ring-amber-600/20 focus:border-amber-600 outline-none transition-all font-medium"
             value={search} 
             onChange={(e) => setSearch(e.target.value)} 
           />
         </div>
       </div>
 
-      <div className="bg-white rounded-3xl border border-slate-100 shadow-[0_8px_30px_rgb(0,0,0,0.04)] overflow-hidden min-h-[400px]">
+      <div className="bg-white rounded-[2rem] border border-[#EAE5D9] shadow-sm overflow-hidden min-h-[400px]">
         {isLoading && users.length === 0 ? (
-          <div className="flex justify-center py-20"><Loader2 className="w-10 h-10 animate-spin text-emerald-600" /></div>
+          <div className="flex justify-center py-24"><Loader2 className="w-10 h-10 animate-spin text-amber-600" /></div>
         ) : users.length === 0 ? (
-          <div className="flex flex-col items-center justify-center py-20 text-center">
-            <div className="w-20 h-20 bg-slate-50 rounded-full flex items-center justify-center mb-4">
-              <Users className="w-8 h-8 text-slate-300" />
+          <div className="flex flex-col items-center justify-center py-24 text-center">
+            <div className="w-24 h-24 bg-[#FAFAF8] rounded-full flex items-center justify-center mb-6 border border-[#EAE5D9]">
+              <Users className="w-10 h-10 text-amber-600/50" />
             </div>
-            <h3 className="text-xl font-bold text-slate-800 tracking-tight mb-2">Tidak ada pengguna</h3>
-            <p className="text-slate-500 max-w-md">Coba gunakan kata kunci pencarian lain.</p>
+            <h3 className="text-2xl font-serif font-bold text-[#1A3626] tracking-tight mb-3">Tidak ada pengguna</h3>
+            <p className="text-[#1A3626]/60 font-medium max-w-md leading-relaxed">Coba gunakan kata kunci pencarian lain.</p>
           </div>
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full text-left border-collapse">
               <thead>
-                <tr className="bg-slate-50/50 border-b border-slate-100">
-                  <th className="px-6 py-4 text-xs font-bold text-slate-500 uppercase tracking-wider">Pengguna</th>
-                  <th className="px-6 py-4 text-xs font-bold text-slate-500 uppercase tracking-wider">Peran</th>
-                  <th className="px-6 py-4 text-xs font-bold text-slate-500 uppercase tracking-wider">Bergabung</th>
-                  <th className="px-6 py-4 text-xs font-bold text-slate-500 uppercase tracking-wider">Status</th>
-                  <th className="px-6 py-4 text-xs font-bold text-slate-500 uppercase tracking-wider text-right">Aksi</th>
+                <tr className="bg-[#FAFAF8] border-b border-[#EAE5D9]">
+                  <th className="px-8 py-5 text-[10px] font-bold text-[#1A3626]/50 uppercase tracking-[0.2em]">Pengguna</th>
+                  <th className="px-8 py-5 text-[10px] font-bold text-[#1A3626]/50 uppercase tracking-[0.2em]">Peran</th>
+                  <th className="px-8 py-5 text-[10px] font-bold text-[#1A3626]/50 uppercase tracking-[0.2em]">Bergabung</th>
+                  <th className="px-8 py-5 text-[10px] font-bold text-[#1A3626]/50 uppercase tracking-[0.2em]">Status</th>
+                  <th className="px-8 py-5 text-[10px] font-bold text-[#1A3626]/50 uppercase tracking-[0.2em] text-right">Aksi</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-100">
+              <tbody className="divide-y divide-[#EAE5D9]">
                 {users.map(user => {
                   const isBanned = !!user.banned_at
                   return (
-                    <tr key={user.id} className="hover:bg-slate-50/50 transition-colors group">
-                      <td className="px-6 py-4">
-                        <div className="flex items-center gap-3">
-                          <div className="w-10 h-10 rounded-full bg-gradient-to-br from-indigo-100 to-indigo-200 flex items-center justify-center text-indigo-700 font-bold shrink-0">
+                    <tr key={user.id} className="hover:bg-[#F4EFE6]/30 transition-colors group">
+                      <td className="px-8 py-6">
+                        <div className="flex items-center gap-4">
+                          <div className="w-12 h-12 rounded-full bg-[#1A3626] flex items-center justify-center text-[#F4EFE6] font-serif font-bold text-xl shrink-0 shadow-sm border border-[#EAE5D9]">
                             {user.full_name?.charAt(0).toUpperCase()}
                           </div>
                           <div>
-                            <p className="font-bold text-slate-800">{user.full_name}</p>
-                            <p className="text-xs text-slate-500">{user.email}</p>
+                            <p className="font-bold text-[#1A3626] text-base group-hover:text-amber-600 transition-colors">{user.full_name}</p>
+                            <p className="text-sm font-medium text-[#1A3626]/50">{user.email}</p>
                           </div>
                         </div>
                       </td>
-                      <td className="px-6 py-4">
-                        <span className="px-3 py-1 bg-slate-100 text-slate-600 rounded-lg text-xs font-bold uppercase tracking-wider">
+                      <td className="px-8 py-6">
+                        <span className="px-4 py-1.5 bg-[#FAFAF8] border border-[#EAE5D9] text-[#1A3626]/70 rounded-full text-[10px] font-bold uppercase tracking-widest shadow-sm">
                           {user.role}
                         </span>
                       </td>
-                      <td className="px-6 py-4">
-                        <span className="text-sm text-slate-500">
+                      <td className="px-8 py-6">
+                        <span className="text-sm font-medium text-[#1A3626]/60">
                           {format(new Date(user.created_at || new Date()), 'dd MMM yyyy', { locale: localeId })}
                         </span>
                       </td>
-                      <td className="px-6 py-4">
-                        <span className={`px-3 py-1 rounded-full text-xs font-bold uppercase tracking-widest shadow-sm ${
-                          isBanned ? 'bg-red-50 text-red-600 border border-red-200/50' : 'bg-emerald-50 text-emerald-600 border border-emerald-200/50'
+                      <td className="px-8 py-6">
+                        <span className={`inline-flex px-4 py-1.5 rounded-full text-[10px] font-bold uppercase tracking-widest shadow-sm ${
+                          isBanned ? 'bg-red-50 text-red-600 border border-red-200/50' : 'bg-[#FAFAF8] text-[#1A3626] border border-[#1A3626]/20'
                         }`}>
                           {isBanned ? 'Diblokir' : 'Aktif'}
                         </span>
                       </td>
-                      <td className="px-6 py-4 text-right">
+                      <td className="px-8 py-6 text-right">
                         <ActionDropdown user={user} onBan={toggleBan} onReset={resetPassword} isProcessing={isProcessing} />
                       </td>
                     </tr>
@@ -154,7 +154,7 @@ export default function AdminUsersPage() {
         )}
       </div>
 
-      {toast && <div className={`toast ${toast.type === 'success' ? 'toast-success' : 'toast-error'}`}>{toast.msg}</div>}
+      {toast && <div className={`fixed bottom-4 right-4 px-6 py-4 rounded-2xl shadow-xl font-bold text-sm z-50 ${toast.type === 'success' ? 'bg-[#1A3626] text-[#F4EFE6] border border-[#2A4A38]' : 'bg-red-600 text-white border border-red-700'}`}>{toast.msg}</div>}
     </div>
   )
 }

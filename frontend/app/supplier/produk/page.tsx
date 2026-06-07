@@ -6,16 +6,18 @@ import { useSupplierProduk } from './useSupplierProduk'
 // ── Styles ────────────────────────────────────────────────────────────────────
 
 const styles = {
-  unverifiedBanner: 'empty-state bg-white rounded-3xl border border-amber-200 shadow-sm',
-  productCard: 'group flex flex-col bg-white/70 backdrop-blur-md rounded-3xl overflow-hidden border border-white/40 shadow-[0_4px_20px_rgb(0,0,0,0.03)] hover:shadow-[0_8px_30px_rgb(10,77,38,0.08)] transition-all duration-300 hover:-translate-y-1',
-  imageWrapper: 'relative pb-[75%] bg-slate-100 overflow-hidden',
+  unverifiedBanner: 'bg-white rounded-[2rem] border border-amber-200 shadow-sm flex flex-col items-center justify-center py-20 text-center px-4',
+  productCard: 'group flex flex-col bg-white rounded-3xl overflow-hidden border border-[#EAE5D9] shadow-sm hover:shadow-xl hover:border-amber-200 transition-all duration-300 hover:-translate-y-1',
+  imageWrapper: 'relative pb-[75%] bg-[#F4EFE6] overflow-hidden border-b border-[#EAE5D9]',
   productImg: 'absolute inset-0 w-full h-full object-cover group-hover:scale-105 transition-transform duration-500',
-  imageFallback: 'absolute inset-0 flex items-center justify-center bg-slate-100 skeleton',
-  uploadZone: 'mt-2 flex justify-center rounded-2xl border-2 border-dashed border-emerald-200 px-6 py-8 hover:bg-emerald-50/50 transition-colors bg-slate-50/50',
-  uploadLabel: 'relative cursor-pointer rounded-md bg-transparent font-semibold text-emerald-600 focus-within:outline-none hover:text-emerald-700',
-  deleteIconWrap: 'w-16 h-16 rounded-3xl bg-red-50 text-red-500 flex items-center justify-center mx-auto mb-4',
-  modalBox: 'modal max-h-[90vh] overflow-y-auto w-full max-w-lg bg-white/95 backdrop-blur-xl border border-white/50',
-  modalFooter: 'pt-6 mt-6 flex justify-end gap-3',
+  imageFallback: 'absolute inset-0 flex items-center justify-center bg-[#F4EFE6]',
+  uploadZone: 'mt-2 flex justify-center rounded-2xl border-2 border-dashed border-[#EAE5D9] px-6 py-8 hover:bg-[#FAFAF8] hover:border-amber-400 transition-colors bg-white',
+  uploadLabel: 'relative cursor-pointer rounded-md bg-transparent font-bold text-amber-600 focus-within:outline-none hover:text-amber-700',
+  deleteIconWrap: 'w-16 h-16 rounded-full bg-red-50 text-red-500 flex items-center justify-center mx-auto mb-4 border border-red-100',
+  modalBox: 'modal max-h-[90vh] overflow-y-auto w-full max-w-lg bg-white rounded-[2rem] border border-[#EAE5D9] p-8 shadow-2xl',
+  modalFooter: 'pt-6 mt-6 flex justify-end gap-3 border-t border-[#EAE5D9]',
+  inputCapsule: 'w-full min-h-[52px] px-5 py-3.5 rounded-xl bg-[#FAFAF8] border border-[#EAE5D9] text-[#1A3626] font-medium placeholder:text-[#1A3626]/30 focus:bg-white focus:border-amber-500 focus:ring-4 focus:ring-amber-500/10 transition-all outline-none',
+  inputLabel: 'block mb-2 text-xs font-bold text-[#1A3626]/70 uppercase tracking-widest',
 }
 
 // ── Page ──────────────────────────────────────────────────────────────────────
@@ -31,81 +33,86 @@ export default function SupplierProductsPage() {
     openModal, closeModal, onImageChange, onSubmit, handleDelete,
   } = useSupplierProduk()
 
-  if (isLoading) return <div className="flex justify-center py-12"><Loader2 className="w-8 h-8 animate-spin text-[var(--green-nature)]" /></div>
+  if (isLoading) return <div className="flex justify-center py-12"><Loader2 className="w-8 h-8 animate-spin text-amber-600" /></div>
 
   if (!store || !store.verified) {
     return (
       <div className={styles.unverifiedBanner}>
-        <div className="text-amber-500 mb-4"><PackagePlus className="w-16 h-16 opacity-50 mx-auto" /></div>
-        <h3 className="text-xl font-bold text-gray-900">Toko Belum Terverifikasi</h3>
-        <p className="mt-2 text-gray-500 max-w-md">Anda harus melengkapi profil toko dan menunggu verifikasi admin sebelum dapat menambahkan produk.</p>
+        <div className="w-20 h-20 bg-amber-50 rounded-full flex items-center justify-center mb-6 border border-amber-100">
+          <PackagePlus className="w-8 h-8 text-amber-600" />
+        </div>
+        <h3 className="text-2xl font-serif font-bold text-[#1A3626]">Akses Belum Tersedia</h3>
+        <p className="mt-3 text-[#1A3626]/60 max-w-md font-medium text-sm leading-relaxed">Profil usaha Anda harus terverifikasi sebelum dapat mendaftarkan komoditas ke katalog publik.</p>
       </div>
     )
   }
 
   return (
-    <div>
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-6">
+    <div className="font-sans">
+      <div className="flex flex-col md:flex-row md:items-center justify-between gap-6 mb-8">
         <div>
-          <h1 className="text-2xl font-bold text-gray-900">Katalog Produk</h1>
-          <p className="text-gray-500 mt-1 text-sm">Kelola daftar hasil panen atau ternak Anda.</p>
+          <h1 className="text-3xl font-serif font-bold text-[#1A3626]">Katalog Komoditas</h1>
+          <p className="text-[#1A3626]/60 mt-2 font-medium">Kelola daftar hasil panen, ternak, atau tangkapan Anda.</p>
         </div>
-        <button onClick={() => openModal()} className="btn btn-primary">
-          <PackagePlus className="w-5 h-5" /> Tambah Produk
+        <button onClick={() => openModal()} className="px-6 py-3 bg-[#1A3626] text-[#F4EFE6] rounded-full font-bold shadow-md hover:bg-amber-600 transition-all flex items-center gap-2 text-sm tracking-wide">
+          <PackagePlus className="w-5 h-5" /> Tambah Komoditas
         </button>
       </div>
 
-      <div className="card p-4 mb-6">
+      <div className="bg-white rounded-[2rem] p-6 mb-8 border border-[#EAE5D9] shadow-sm">
         <div className="relative max-w-md">
-          <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 text-gray-400 w-5 h-5 pointer-events-none" />
-          <input type="text" placeholder="Cari produk..." className="input !pl-11"
+          <Search className="absolute left-4 top-1/2 -translate-y-1/2 text-[#1A3626]/40 w-5 h-5 pointer-events-none" />
+          <input type="text" placeholder="Cari nama komoditas..." className={`${styles.inputCapsule} pl-12`}
             value={search} onChange={(e) => setSearch(e.target.value)} />
         </div>
       </div>
 
       {products.length === 0 ? (
-        <div className="empty-state card">
-          <div className="empty-state-icon">📦</div>
-          <h3 className="text-lg font-bold">Belum ada produk</h3>
-          <p className="mt-2 mb-4">Mulai tambahkan hasil bumi Anda untuk dijual.</p>
-          <button onClick={() => openModal()} className="btn btn-outline">Tambah Produk Pertama</button>
+        <div className="bg-white rounded-[2rem] border border-[#EAE5D9] shadow-sm p-16 text-center flex flex-col items-center">
+          <div className="w-24 h-24 bg-[#F4EFE6] rounded-full flex items-center justify-center mb-6">
+            <PackagePlus className="w-10 h-10 text-amber-600" />
+          </div>
+          <h3 className="text-2xl font-serif font-bold text-[#1A3626]">Etalase Kosong</h3>
+          <p className="mt-3 mb-8 text-[#1A3626]/60 font-medium">Mulai daftarkan hasil bumi Anda agar dapat ditemukan oleh mitra dan pembeli.</p>
+          <button onClick={() => openModal()} className="px-8 py-3 bg-[#FAFAF8] border border-[#EAE5D9] text-[#1A3626] font-bold rounded-full hover:border-amber-400 hover:text-amber-600 transition-colors shadow-sm">
+            Tambah Komoditas Pertama
+          </button>
         </div>
       ) : (
-        <div className="grid-products">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
           {filteredProducts.map(product => (
             <div key={product.id} className={styles.productCard}>
               <div className={styles.imageWrapper}>
                 {product.image_url
                   ? <img src={product.image_url} alt={product.name} className={styles.productImg} />
-                  : <div className={styles.imageFallback}><ImageIcon className="w-8 h-8 opacity-20 text-slate-400 mix-blend-multiply" /></div>}
-                <div className="absolute top-3 right-3">
-                  <span className={`px-3 py-1 rounded-full text-xs font-bold shadow-sm backdrop-blur-md border ${product.is_active ? 'bg-emerald-500/90 text-white border-emerald-400' : 'bg-slate-500/90 text-white border-slate-400'}`}>
-                    {product.is_active ? '● AKTIF' : '● HABIS'}
+                  : <div className={styles.imageFallback}><ImageIcon className="w-8 h-8 opacity-20 text-[#1A3626]" /></div>}
+                <div className="absolute top-4 right-4">
+                  <span className={`px-3 py-1.5 rounded-full text-[10px] font-bold tracking-[0.2em] uppercase shadow-sm backdrop-blur-md border ${product.is_active ? 'bg-[#1A3626]/90 text-[#F4EFE6] border-[#1A3626]' : 'bg-[#FAFAF8]/90 text-[#1A3626]/50 border-[#EAE5D9]'}`}>
+                    {product.is_active ? 'TERSEDIA' : 'HABIS'}
                   </span>
                 </div>
               </div>
-              <div className="p-5 flex-1 flex flex-col bg-gradient-to-b from-transparent to-white/50">
-                <span className="text-[10px] font-bold text-emerald-600 uppercase tracking-wider mb-1">{product.category}</span>
-                <h3 className="font-bold text-slate-800 text-lg leading-tight mb-2 line-clamp-2">{product.name}</h3>
+              <div className="p-5 flex-1 flex flex-col bg-[#FAFAF8]">
+                <span className="text-[10px] font-bold text-[#1A3626]/40 uppercase tracking-widest mb-1.5">{product.category}</span>
+                <h3 className="font-serif font-bold text-[#1A3626] text-xl leading-snug mb-3 line-clamp-2">{product.name}</h3>
                 <div className="mt-auto">
-                  <div className="flex justify-between items-end mb-5">
+                  <div className="flex justify-between items-end mb-6">
                     <div>
-                      <p className="text-amber-500 font-extrabold text-xl tracking-tight">
+                      <p className="text-amber-600 font-serif font-bold text-2xl tracking-tight leading-none mb-1">
                         Rp {new Intl.NumberFormat('id-ID', { maximumFractionDigits: 0 }).format(Number(product.price))}
-                        <span className="text-sm text-gray-500 font-medium ml-1">/ {product.unit}</span>
                       </p>
+                      <span className="text-xs text-[#1A3626]/50 font-medium">per {product.unit}</span>
                     </div>
                     <div className="text-right">
-                      <p className="text-xs text-slate-500 mb-0.5">Sisa Stok</p>
-                      <p className="text-sm font-bold text-slate-700 bg-slate-100 px-2 py-0.5 rounded-lg inline-block">{product.stock}</p>
+                      <p className="text-[10px] uppercase tracking-widest text-[#1A3626]/40 font-bold mb-1">Sisa Stok</p>
+                      <p className="text-sm font-bold text-[#1A3626] bg-white border border-[#EAE5D9] px-2.5 py-1 rounded-lg inline-block shadow-sm">{product.stock}</p>
                     </div>
                   </div>
-                  {/* Bottom Button Split Utility Tray */}
-                  <div className="flex gap-2">
-                    <button onClick={() => openModal(product)} className="flex-1 py-2.5 rounded-xl bg-slate-100 hover:bg-emerald-50 text-slate-600 hover:text-emerald-700 font-semibold text-sm transition-colors flex items-center justify-center gap-2">
-                      <Edit2 className="w-4 h-4" /> Edit
+                  <div className="flex gap-3">
+                    <button onClick={() => openModal(product)} className="flex-1 py-3 rounded-xl bg-white border border-[#EAE5D9] hover:border-amber-400 text-[#1A3626] font-bold text-sm transition-all flex items-center justify-center gap-2 shadow-sm">
+                      <Edit2 className="w-4 h-4" /> Sunting
                     </button>
-                    <button onClick={() => setDeleteConfirmId(product.id)} className="flex-1 py-2.5 rounded-xl bg-slate-100 hover:bg-red-50 text-slate-600 hover:text-red-600 font-semibold text-sm transition-colors flex items-center justify-center gap-2">
+                    <button onClick={() => setDeleteConfirmId(product.id)} className="flex-1 py-3 rounded-xl bg-white border border-red-100 hover:border-red-300 hover:bg-red-50 text-red-600 font-bold text-sm transition-all flex items-center justify-center gap-2 shadow-sm">
                       <Trash2 className="w-4 h-4" /> Hapus
                     </button>
                   </div>
@@ -118,82 +125,82 @@ export default function SupplierProductsPage() {
 
       {/* Product Modal */}
       {isModalOpen && (
-        <div className="modal-overlay">
+        <div className="fixed inset-0 z-[200] flex items-center justify-center bg-black/60 backdrop-blur-sm p-4">
           <div className={styles.modalBox}>
-            <div className="flex justify-between items-center mb-6">
-              <h2 className="text-xl font-bold">{editingProduct ? 'Edit Produk' : 'Tambah Produk'}</h2>
-              <button onClick={closeModal} className="p-2 text-gray-400 hover:bg-gray-100 rounded-full"><X className="w-5 h-5" /></button>
+            <div className="flex justify-between items-center mb-8 border-b border-[#EAE5D9] pb-6">
+              <h2 className="text-2xl font-serif font-bold text-[#1A3626]">{editingProduct ? 'Sunting Komoditas' : 'Tambah Komoditas'}</h2>
+              <button onClick={closeModal} className="p-2 text-[#1A3626]/40 hover:bg-[#F4EFE6] rounded-full transition-colors"><X className="w-6 h-6" /></button>
             </div>
-            <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
+            <form onSubmit={handleSubmit(onSubmit)} className="space-y-6">
               {/* Image Upload */}
               <div>
-                <label className="input-label">Foto Produk</label>
+                <label className={styles.inputLabel}>Foto Komoditas</label>
                 <div className={styles.uploadZone}>
                   <div className="text-center">
                     {imagePreview
-                      ? <div className="mb-4 relative inline-block"><img src={imagePreview} className="max-h-40 rounded-lg object-contain" alt="Preview" /></div>
-                      : <ImageIcon className="mx-auto h-12 w-12 text-gray-300" aria-hidden="true" />}
-                    <div className="mt-4 flex text-sm leading-6 text-gray-600 justify-center">
+                      ? <div className="mb-4 relative inline-block"><img src={imagePreview} className="max-h-48 rounded-xl object-contain border border-[#EAE5D9] shadow-sm" alt="Preview" /></div>
+                      : <div className="w-16 h-16 mx-auto bg-[#F4EFE6] rounded-full flex items-center justify-center mb-4"><ImageIcon className="h-8 w-8 text-amber-600" aria-hidden="true" /></div>}
+                    <div className="mt-4 flex text-sm justify-center">
                       <label className={styles.uploadLabel}>
-                        <span>Upload file gambar</span>
+                        <span className="bg-[#1A3626] text-[#F4EFE6] px-4 py-2 rounded-full shadow-sm hover:bg-amber-600 transition-colors">Pilih Foto</span>
                         <input type="file" className="sr-only" accept="image/*" onChange={onImageChange} />
                       </label>
                     </div>
-                    <p className="text-xs leading-5 text-gray-500">PNG, JPG up to 2MB</p>
+                    <p className="text-xs text-[#1A3626]/40 mt-3 font-medium">Format JPG/PNG, Maksimal 2MB</p>
                   </div>
                 </div>
               </div>
 
               <div>
-                <label className="input-label">Nama Produk</label>
-                <input type="text" className={`input ${errors.name ? 'error' : ''}`} placeholder="Misal: Tomat Ceri Organik" {...register('name')} />
-                {errors.name && <p className="input-error">{errors.name.message}</p>}
+                <label className={styles.inputLabel}>Nama Komoditas <span className="text-red-500">*</span></label>
+                <input type="text" className={`${styles.inputCapsule} ${errors.name ? 'border-red-500' : ''}`} placeholder="Misal: Tomat Ceri Organik" {...register('name')} />
+                {errors.name && <p className="text-xs font-bold text-red-500 mt-2">{errors.name.message}</p>}
               </div>
               
               <div>
-                <label className="input-label">Deskripsi Produk (Opsional)</label>
-                <textarea className="input min-h-[80px]" placeholder="Deskripsikan kualitas, ukuran, atau informasi tambahan produk..." {...register('description')} />
-                {errors.description && <p className="input-error">{errors.description.message}</p>}
+                <label className={styles.inputLabel}>Deskripsi Detail (Opsional)</label>
+                <textarea className={`${styles.inputCapsule} min-h-[100px] resize-none`} placeholder="Jelaskan kualitas, ukuran, masa panen, atau keunggulan komoditas Anda..." {...register('description')} />
+                {errors.description && <p className="text-xs font-bold text-red-500 mt-2">{errors.description.message}</p>}
               </div>
 
               <div>
-                <label className="input-label">Kategori</label>
-                <select className={`input ${errors.category ? 'error' : ''}`} {...register('category')}>
-                  <option value="">-- Pilih Kategori --</option>
+                <label className={styles.inputLabel}>Kategori <span className="text-red-500">*</span></label>
+                <select className={`${styles.inputCapsule} ${errors.category ? 'border-red-500' : ''}`} {...register('category')}>
+                  <option value="">-- Pilih Jenis Komoditas --</option>
                   {categories.map(cat => (
                     <option key={cat.id} value={cat.slug}>{cat.name}</option>
                   ))}
                 </select>
-                {errors.category && <p className="input-error">{errors.category.message}</p>}
+                {errors.category && <p className="text-xs font-bold text-red-500 mt-2">{errors.category.message}</p>}
               </div>
 
-              <div className="grid grid-cols-2 gap-4">
+              <div className="grid grid-cols-2 gap-6">
                 <div>
-                  <label className="input-label">Harga per Satuan (Rp)</label>
-                  <input type="number" className={`input ${errors.price ? 'error' : ''}`} {...register('price', { valueAsNumber: true })} />
-                  {errors.price && <p className="input-error">{errors.price.message}</p>}
+                  <label className={styles.inputLabel}>Harga Jual (Rp) <span className="text-red-500">*</span></label>
+                  <input type="number" className={`${styles.inputCapsule} font-mono font-bold ${errors.price ? 'border-red-500' : ''}`} placeholder="0" {...register('price', { valueAsNumber: true })} />
+                  {errors.price && <p className="text-xs font-bold text-red-500 mt-2">{errors.price.message}</p>}
                 </div>
                 <div>
-                  <label className="input-label">Satuan</label>
-                  <select className={`input ${errors.unit ? 'error' : ''}`} {...register('unit')}>
+                  <label className={styles.inputLabel}>Satuan <span className="text-red-500">*</span></label>
+                  <select className={`${styles.inputCapsule} ${errors.unit ? 'border-red-500' : ''}`} {...register('unit')}>
                     {units.map(u => (
                       <option key={u.id} value={u.symbol}>{u.name} ({u.symbol})</option>
                     ))}
                   </select>
-                  {errors.unit && <p className="input-error">{errors.unit.message}</p>}
+                  {errors.unit && <p className="text-xs font-bold text-red-500 mt-2">{errors.unit.message}</p>}
                 </div>
               </div>
 
               <div>
-                <label className="input-label">Stok Tersedia</label>
-                <input type="number" className={`input ${errors.stock ? 'error' : ''}`} {...register('stock', { valueAsNumber: true })} />
-                {errors.stock && <p className="input-error">{errors.stock.message}</p>}
+                <label className={styles.inputLabel}>Stok Tersedia <span className="text-red-500">*</span></label>
+                <input type="number" className={`${styles.inputCapsule} font-mono font-bold ${errors.stock ? 'border-red-500' : ''}`} placeholder="0" {...register('stock', { valueAsNumber: true })} />
+                {errors.stock && <p className="text-xs font-bold text-red-500 mt-2">{errors.stock.message}</p>}
               </div>
 
               <div className={styles.modalFooter}>
-                <button type="button" onClick={closeModal} className="btn btn-ghost">Batal</button>
-                <button type="submit" className="btn btn-primary" disabled={isSaving}>
-                  {isSaving && <Loader2 className="w-4 h-4 animate-spin mr-2" />} Simpan Produk
+                <button type="button" onClick={closeModal} className="px-6 py-3 rounded-full font-bold text-[#1A3626] bg-[#FAFAF8] border border-[#EAE5D9] hover:bg-[#F4EFE6] transition-colors">Batal</button>
+                <button type="submit" className="px-8 py-3 rounded-full font-bold text-[#F4EFE6] bg-[#1A3626] hover:bg-amber-600 transition-colors shadow-md flex items-center gap-2" disabled={isSaving}>
+                  {isSaving && <Loader2 className="w-4 h-4 animate-spin" />} {editingProduct ? 'Simpan Perubahan' : 'Tambahkan ke Katalog'}
                 </button>
               </div>
             </form>
@@ -203,22 +210,28 @@ export default function SupplierProductsPage() {
 
       {/* Delete Confirm Dialog */}
       {deleteConfirmId && (
-        <div className="modal-overlay">
-          <div className="modal max-w-sm text-center">
-            <div className={styles.deleteIconWrap}><Trash2 className="w-6 h-6" /></div>
-            <h3 className="text-lg font-bold mb-2">Hapus Produk?</h3>
-            <p className="text-gray-500 text-sm mb-6">Tindakan ini tidak dapat dibatalkan. Produk akan dihapus dari katalog Anda.</p>
-            <div className="flex gap-3">
-              <button onClick={() => setDeleteConfirmId(null)} className="flex-1 btn btn-ghost" disabled={isDeleting}>Batal</button>
-              <button onClick={handleDelete} className="flex-1 btn btn-danger" disabled={isDeleting}>
-                {isDeleting ? <Loader2 className="w-4 h-4 animate-spin" /> : 'Ya, Hapus'}
+        <div className="fixed inset-0 z-[200] flex items-center justify-center bg-black/60 backdrop-blur-sm p-4">
+          <div className="bg-white rounded-[2rem] border border-[#EAE5D9] p-8 max-w-sm w-full text-center shadow-2xl">
+            <div className={styles.deleteIconWrap}><Trash2 className="w-8 h-8" /></div>
+            <h3 className="text-2xl font-serif font-bold text-[#1A3626] mb-3">Hapus Komoditas?</h3>
+            <p className="text-[#1A3626]/60 font-medium text-sm mb-8 leading-relaxed">Komoditas ini akan dihapus secara permanen dari etalase Anda. Tindakan ini tidak dapat dibatalkan.</p>
+            <div className="flex flex-col gap-3">
+              <button onClick={handleDelete} className="w-full py-3.5 bg-red-600 hover:bg-red-700 text-white font-bold rounded-full shadow-md transition-colors flex justify-center items-center gap-2" disabled={isDeleting}>
+                {isDeleting ? <Loader2 className="w-5 h-5 animate-spin" /> : 'Ya, Hapus Permanen'}
+              </button>
+              <button onClick={() => setDeleteConfirmId(null)} className="w-full py-3.5 bg-[#FAFAF8] border border-[#EAE5D9] text-[#1A3626] font-bold rounded-full hover:bg-[#F4EFE6] transition-colors" disabled={isDeleting}>
+                Batalkan
               </button>
             </div>
           </div>
         </div>
       )}
 
-      {toast && <div className={`toast ${toast.type === 'success' ? 'toast-success' : 'toast-error'}`}>{toast.msg}</div>}
+      {toast && (
+        <div className={`fixed bottom-6 right-6 z-[200] p-4 rounded-xl border font-bold text-sm shadow-xl flex items-center gap-3 animate-slideUp ${toast.type === 'success' ? 'bg-[#1A3626] border-[#2A4A38] text-[#F4EFE6]' : 'bg-red-50 border-red-200 text-red-600'}`}>
+          {toast.msg}
+        </div>
+      )}
     </div>
   )
 }

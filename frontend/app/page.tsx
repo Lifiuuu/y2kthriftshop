@@ -7,8 +7,9 @@ export default function LandingPage() {
       {/* ── Navbar ──────────────────────────────────────────────────────── */}
       <nav className="sticky top-0 z-[100] bg-white/80 backdrop-blur-md border-b border-white/20 shadow-sm">
         <div className="navbar-inner">
-          <Link href="/" className="logo">
-            Agri<span>Direct</span>
+          <Link href="/" className="logo text-xl flex items-center gap-1.5 font-serif font-bold text-[#1A3626]">
+            <Leaf className="w-5 h-5 text-amber-500" />
+            Agri<span className="text-amber-600 italic">Direct</span>
           </Link>
           <div className="flex items-center gap-4">
             <Link href="/auth" className="btn btn-ghost">Masuk</Link>
@@ -24,7 +25,7 @@ export default function LandingPage() {
             <span className="inline-block px-4 py-1.5 rounded-full bg-white/20 backdrop-blur-md text-sm font-bold text-white border border-white/30">
               #1 Platform Pengadaan Pangan Hibrida
             </span>
-            <h1 className="text-4xl md:text-5xl lg:text-6xl font-black leading-tight text-white drop-shadow-md tracking-tight">
+            <h1 className="text-4xl md:text-5xl lg:text-6xl font-black leading-tight !text-[#FAFAF8] drop-shadow-md tracking-tight">
               Dari Tangan Pertama Langsung ke <span className="text-[var(--amber-sun)] drop-shadow-lg">Meja Anda.</span>
             </h1>
             <p className="text-lg md:text-xl text-green-50 leading-relaxed max-w-lg opacity-90">

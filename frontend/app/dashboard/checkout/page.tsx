@@ -9,24 +9,6 @@ import { useCheckout } from './useCheckout'
 
 const MapPicker = dynamic(() => import('@/components/MapPicker'), { ssr: false })
 
-// ── Styles ────────────────────────────────────────────────────────────────────
-
-const styles = {
-  paymentLabel: (active: boolean) =>
-    `flex items-center gap-4 p-5 border-2 rounded-2xl cursor-pointer transition-all duration-300 ${
-      active
-        ? 'border-emerald-500 bg-emerald-50/50 shadow-md shadow-emerald-500/10'
-        : 'border-gray-100 bg-white hover:border-emerald-200 hover:bg-gray-50'
-    }`,
-  storeBlock: 'glass-card border-0 rounded-2xl p-4 mb-4 shadow-sm',
-  storeBlockHeader: 'flex items-center gap-2 font-extrabold text-emerald-900 mb-4 pb-3 border-b border-gray-100',
-  deliveryRow: 'mt-4 pt-4 border-t border-dashed border-gray-200 flex justify-between text-sm font-semibold text-gray-600 bg-gray-50/50 -mx-4 -mb-4 p-4 rounded-b-2xl',
-  totalSection: 'bg-emerald-50/50 p-5 rounded-2xl mb-6',
-  grandTotal: 'text-2xl font-black text-amber-500',
-  errorBox: 'mb-4 p-4 bg-red-50 text-red-600 rounded-xl text-sm font-bold border border-red-100 shadow-sm flex items-center gap-2',
-  stickyCard: 'glass-panel p-6 sticky top-24 rounded-3xl',
-}
-
 // ── Page ──────────────────────────────────────────────────────────────────────
 
 export default function CheckoutPage() {
@@ -57,55 +39,55 @@ export default function CheckoutPage() {
   } = useCheckout()
 
   if (isLoading) {
-    return <div className="flex justify-center py-12"><Loader2 className="w-8 h-8 animate-spin text-[var(--green-nature)]" /></div>
+    return <div className="flex justify-center py-12"><Loader2 className="w-8 h-8 animate-spin text-amber-600" /></div>
   }
 
   return (
-    <div className="max-w-6xl mx-auto pb-10">
-      <div className="flex items-center gap-3 mb-6">
-        <Link href="/dashboard/keranjang" className="p-2 -ml-2 rounded-full hover:bg-gray-100 text-gray-500">
+    <div className="max-w-6xl mx-auto pb-10 font-sans">
+      <div className="flex items-center gap-3 mb-8">
+        <Link href="/dashboard/keranjang" className="p-2 -ml-2 rounded-full hover:bg-[#F4EFE6] text-[#1A3626]/60 transition-colors">
           <ArrowLeft className="w-5 h-5" />
         </Link>
-        <h1 className="text-2xl font-bold text-gray-900">Checkout</h1>
+        <h1 className="text-3xl font-serif font-bold text-[#1A3626]">Checkout</h1>
       </div>
 
       <div className="flex flex-col gap-6">
 
         {/* ── Delivery Address Card ────────────────────────────────────── */}
-        <div className="bg-white rounded-xl shadow-sm border border-gray-100 overflow-hidden relative">
-          <div className="absolute top-0 left-0 right-0 h-1 bg-[repeating-linear-gradient(45deg,transparent,transparent_10px,#34d399_10px,#34d399_20px,transparent_20px,transparent_30px,#f87171_30px,#f87171_40px)]"></div>
-          <div className="p-6 md:p-8">
-            <h2 className="text-lg font-bold flex items-center gap-2 mb-4 text-emerald-600">
-              <MapPin className="w-5 h-5" />
+        <div className="bg-white rounded-2xl shadow-sm border border-[#EAE5D9] overflow-hidden relative">
+          <div className="absolute top-0 left-0 right-0 h-1.5 bg-[repeating-linear-gradient(45deg,#1A3626,#1A3626_10px,#F4EFE6_10px,#F4EFE6_20px,transparent_20px,transparent_30px,transparent_30px,transparent_40px)]"></div>
+          <div className="p-6 md:p-8 pt-8">
+            <h2 className="text-lg font-serif font-bold flex items-center gap-2.5 mb-4 text-[#1A3626]">
+              <MapPin className="w-5 h-5 text-amber-500" />
               Alamat Pengiriman
             </h2>
             
             <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
               {selectedAddress ? (
-                <div className="flex-1 flex flex-col md:flex-row gap-2 md:gap-4 text-slate-800">
-                  <span className="font-bold whitespace-nowrap">{selectedAddress.label}</span>
-                  <span className="text-slate-600">{selectedAddress.full_address}</span>
+                <div className="flex-1 flex flex-col md:flex-row gap-2 md:gap-4 text-[#1A3626]">
+                  <span className="font-bold whitespace-nowrap bg-[#F4EFE6] px-3 py-1 rounded-full text-xs self-start md:self-auto">{selectedAddress.label}</span>
+                  <span className="text-[#1A3626]/70 leading-relaxed text-sm">{selectedAddress.full_address}</span>
                 </div>
               ) : (
-                <div className="flex-1 text-gray-500 font-medium">Anda belum memilih alamat tujuan pengiriman.</div>
+                <div className="flex-1 text-[#1A3626]/50 font-medium text-sm">Anda belum memilih lokasi tujuan.</div>
               )}
               
-              <button onClick={openModal} className="text-sm font-bold text-emerald-600 hover:text-emerald-700 whitespace-nowrap">
-                {selectedAddress ? 'Ubah' : 'Pilih Alamat'}
+              <button onClick={openModal} className="text-sm font-bold text-[#1A3626] hover:text-amber-600 whitespace-nowrap border border-[#EAE5D9] hover:border-amber-200 px-4 py-2 rounded-full transition-colors self-start md:self-auto">
+                {selectedAddress ? 'Ubah Lokasi' : 'Pilih Lokasi'}
               </button>
             </div>
-            {error && !address.trim() && <p className="text-red-500 text-sm font-bold mt-2">Pilih alamat pengiriman terlebih dahulu</p>}
+            {error && !address.trim() && <p className="text-red-500 text-sm font-bold mt-3 bg-red-50 px-3 py-2 rounded-lg inline-block">Pilih alamat pengiriman terlebih dahulu</p>}
           </div>
         </div>
 
         {/* ── Product List ─────────────────────────────────────────────── */}
         <div className="space-y-6">
           {/* Global Header for Products */}
-          <div className="hidden md:flex bg-white rounded-xl p-4 shadow-sm border border-gray-100 text-sm font-bold text-slate-500">
-            <div className="flex-1">Produk Dipesan</div>
-            <div className="w-32 text-center">Harga Satuan</div>
-            <div className="w-24 text-center">Jumlah</div>
-            <div className="w-32 text-right pr-4">Subtotal Produk</div>
+          <div className="hidden md:flex bg-white rounded-2xl p-4 shadow-sm border border-[#EAE5D9] text-xs font-bold text-[#1A3626]/50 uppercase tracking-widest">
+            <div className="flex-1 pl-2">Komoditas Dipesan</div>
+            <div className="w-32 text-center">Estimasi Harga</div>
+            <div className="w-24 text-center">Kuantitas</div>
+            <div className="w-32 text-right pr-6">Subtotal</div>
           </div>
 
           {Object.entries(groupedItems).map(([storeId, storeData]) => {
@@ -113,46 +95,48 @@ export default function CheckoutPage() {
             const storeItemTotal = storeData.items.reduce((sum, item) => sum + (item.product.price * item.quantity), 0);
             
             return (
-              <div key={storeId} className="bg-white rounded-xl shadow-sm border border-gray-100 overflow-hidden">
+              <div key={storeId} className="bg-white rounded-2xl shadow-sm border border-[#EAE5D9] overflow-hidden">
                 {/* Store Header */}
-                <div className="flex items-center gap-2 font-bold text-slate-800 p-4 border-b border-gray-100 bg-slate-50/50">
-                  <StoreIcon className="w-5 h-5 text-emerald-600" />
+                <div className="flex items-center gap-3 font-serif font-bold text-[#1A3626] text-lg p-5 border-b border-[#EAE5D9] bg-[#FAFAF8]">
+                  <div className="w-8 h-8 rounded-full bg-[#1A3626] flex items-center justify-center border border-[#2A4A38]">
+                    <StoreIcon className="w-4 h-4 text-[#F4EFE6]" />
+                  </div>
                   <span>{storeData.storeName}</span>
                 </div>
                 
                 {/* Product Rows */}
-                <div className="p-4 space-y-4">
+                <div className="p-5 space-y-5">
                   {storeData.items.map((item, index) => (
-                    <div key={item.product.id || index} className="flex flex-col md:flex-row gap-4 items-start md:items-center py-2 border-b border-gray-50 last:border-0">
+                    <div key={item.product.id || index} className="flex flex-col md:flex-row gap-5 items-start md:items-center pb-5 border-b border-[#EAE5D9]/50 last:border-0 last:pb-0">
                       
                       {/* Product Image & Name */}
-                      <div className="flex-1 flex gap-4 w-full">
-                        <div className="w-16 h-16 rounded-lg overflow-hidden border border-gray-100 shrink-0">
+                      <div className="flex-1 flex gap-5 w-full">
+                        <div className="w-20 h-20 rounded-xl overflow-hidden border border-[#EAE5D9] shrink-0 bg-[#F4EFE6]">
                           {item.product.image_url ? (
                             <img src={item.product.image_url} alt={item.product.name} className="w-full h-full object-cover" />
                           ) : (
-                            <div className="w-full h-full flex items-center justify-center bg-gray-50 text-gray-300"><ImageIcon className="w-6 h-6" /></div>
+                            <div className="w-full h-full flex items-center justify-center text-[#1A3626]/20 font-serif font-bold text-xs">Img</div>
                           )}
                         </div>
-                        <div className="flex-1">
-                          <h3 className="text-sm font-medium text-slate-800 line-clamp-2 leading-snug">{item.product.name}</h3>
-                          <span className="text-xs text-slate-500 mt-1 inline-block">Varian: {item.product.unit}</span>
+                        <div className="flex-1 py-1">
+                          <h3 className="font-serif font-bold text-[#1A3626] text-lg line-clamp-2 leading-snug">{item.product.name}</h3>
+                          <span className="text-[10px] text-[#1A3626]/50 uppercase tracking-[0.1em] font-bold mt-1.5 inline-block bg-[#FAFAF8] px-2 py-0.5 rounded-md border border-[#EAE5D9]">Satuan: {item.product.unit}</span>
                         </div>
                       </div>
 
-                      {/* Mobile view overrides (Harga, Jumlah, Subtotal) */}
-                      <div className="flex w-full md:w-auto justify-between md:justify-end items-center gap-4 text-sm mt-2 md:mt-0">
-                        <div className="w-auto md:w-32 text-left md:text-center text-slate-600">
-                          <span className="md:hidden text-xs text-gray-400 block mb-1">Harga Satuan</span>
-                          Rp{Number(item.product.price).toLocaleString('id-ID', { maximumFractionDigits: 0 })}
+                      {/* Mobile view overrides */}
+                      <div className="flex w-full md:w-auto justify-between md:justify-end items-center gap-5 text-sm mt-3 md:mt-0 bg-[#FAFAF8] md:bg-transparent p-3 md:p-0 rounded-xl md:rounded-none border md:border-none border-[#EAE5D9]">
+                        <div className="w-auto md:w-32 text-left md:text-center text-[#1A3626]">
+                          <span className="md:hidden text-[10px] text-[#1A3626]/40 uppercase tracking-widest font-bold block mb-1">Harga</span>
+                          <span className="font-medium">Rp{Number(item.product.price).toLocaleString('id-ID', { maximumFractionDigits: 0 })}</span>
                         </div>
-                        <div className="w-auto md:w-24 text-left md:text-center text-slate-600">
-                          <span className="md:hidden text-xs text-gray-400 block mb-1">Jumlah</span>
-                          {Number(item.quantity)}
+                        <div className="w-auto md:w-24 text-center">
+                          <span className="md:hidden text-[10px] text-[#1A3626]/40 uppercase tracking-widest font-bold block mb-1">Jml</span>
+                          <span className="font-serif font-bold text-lg text-[#1A3626] bg-white md:bg-transparent px-3 py-1 rounded-lg border md:border-none border-[#EAE5D9]">{Number(item.quantity)}</span>
                         </div>
-                        <div className="w-auto md:w-32 text-right font-medium text-slate-800 md:pr-4">
-                          <span className="md:hidden text-xs text-gray-400 block mb-1 text-right">Subtotal</span>
-                          Rp{Number(item.product.price * item.quantity).toLocaleString('id-ID', { maximumFractionDigits: 0 })}
+                        <div className="w-auto md:w-32 text-right md:pr-4">
+                          <span className="md:hidden text-[10px] text-[#1A3626]/40 uppercase tracking-widest font-bold block mb-1 text-right">Subtotal</span>
+                          <span className="font-serif font-bold text-amber-600 text-lg">Rp{Number(item.product.price * item.quantity).toLocaleString('id-ID', { maximumFractionDigits: 0 })}</span>
                         </div>
                       </div>
                     </div>
@@ -160,36 +144,36 @@ export default function CheckoutPage() {
                 </div>
 
                 {/* Delivery Time and Store Summary Footer */}
-                <div className="bg-emerald-50/30 border-t border-emerald-50">
-                  <div className="flex flex-col md:flex-row items-end md:items-center justify-between p-4 md:p-6 border-b border-dashed border-emerald-100 gap-4">
-                    <div className="flex items-center gap-2 text-sm text-emerald-800 font-medium whitespace-nowrap">
+                <div className="bg-[#F4EFE6]/50 border-t border-[#EAE5D9]">
+                  <div className="flex flex-col md:flex-row items-end md:items-center justify-between p-5 md:p-6 border-b border-dashed border-[#EAE5D9] gap-4">
+                    <div className="flex items-center gap-2 text-xs font-bold text-[#1A3626]/60 uppercase tracking-widest whitespace-nowrap">
                       Opsi Pengiriman:
                     </div>
                     
                     <div className="flex-1 w-full md:w-auto md:max-w-md flex flex-col md:flex-row items-end md:items-center gap-4 justify-end">
                       <select
-                        className="w-full md:w-64 bg-white px-3 py-2 border border-emerald-200 rounded-lg focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 shadow-sm outline-none text-sm font-medium text-slate-700 transition-all"
+                        className="w-full md:w-64 bg-white px-4 py-2.5 border border-[#EAE5D9] rounded-xl focus:ring-2 focus:ring-amber-500/20 focus:border-amber-500 shadow-sm outline-none text-sm font-medium text-[#1A3626] transition-all cursor-pointer"
                         value={selectedDeliveryTime}
                         onChange={(e) => setSelectedDeliveryTime(e.target.value)}
                       >
                         {deliveryTimeSlots.length === 0 ? (
-                          <option value="" disabled>Jam tidak tersedia</option>
+                          <option value="" disabled>Jadwal belum tersedia</option>
                         ) : (
-                          <option value="" disabled>-- Pilih Jam Pengiriman --</option>
+                          <option value="" disabled>-- Tentukan Jadwal --</option>
                         )}
                         {deliveryTimeSlots.map((slot, idx) => (
                           <option key={idx} value={slot}>{slot}</option>
                         ))}
                       </select>
-                      <div className="font-bold text-slate-800 text-sm whitespace-nowrap w-32 text-right pr-4">
+                      <div className="font-serif font-bold text-[#1A3626] text-lg whitespace-nowrap w-32 text-right pr-4">
                         Rp{Number(storeDeliveryFee).toLocaleString('id-ID', { maximumFractionDigits: 0 })}
                       </div>
                     </div>
                   </div>
                   
-                  <div className="p-4 md:p-6 flex justify-end items-center gap-4 text-sm pr-10">
-                    <span className="text-slate-500 font-medium">Total Pesanan ({storeData.items.length} Produk):</span>
-                    <span className="text-xl font-bold text-emerald-600">Rp{Number(storeItemTotal + storeDeliveryFee).toLocaleString('id-ID', { maximumFractionDigits: 0 })}</span>
+                  <div className="p-5 md:p-6 flex justify-end items-center gap-4 pr-10">
+                    <span className="text-[10px] font-bold text-[#1A3626]/50 uppercase tracking-widest">Total Tagihan ({storeData.items.length} Komoditas)</span>
+                    <span className="text-2xl font-serif font-bold text-amber-600">Rp{Number(storeItemTotal + storeDeliveryFee).toLocaleString('id-ID', { maximumFractionDigits: 0 })}</span>
                   </div>
                 </div>
 
@@ -199,19 +183,19 @@ export default function CheckoutPage() {
         </div>
 
         {/* ── Payment Method ─────────────────────────────────────────── */}
-        <div className="bg-white rounded-xl shadow-sm border border-gray-100 p-6 md:p-8">
+        <div className="bg-white rounded-2xl shadow-sm border border-[#EAE5D9] p-6 md:p-8">
           <div className="flex flex-col md:flex-row md:items-start gap-6">
-            <h2 className="text-base font-bold text-slate-800 w-48 shrink-0">
-              Metode Pembayaran
+            <h2 className="text-lg font-serif font-bold text-[#1A3626] w-48 shrink-0">
+              Opsi Pembayaran
             </h2>
             
             <div className="flex-1">
-              <div className="flex flex-wrap gap-3">
+              <div className="flex flex-wrap gap-4">
                 {(['cod', 'va', 'qris'] as const).map((method) => {
                   const labels: Record<string, string> = {
-                    cod: 'Bayar di Tempat (COD)',
+                    cod: 'Tunai di Tempat (COD)',
                     va: 'Transfer Bank (VA)',
-                    qris: 'QRIS',
+                    qris: 'E-Wallet (QRIS)',
                   }
                   
                   const storeIdsInCart = Object.keys(groupedItems)
@@ -220,10 +204,10 @@ export default function CheckoutPage() {
                   
                   if (method === 'va') {
                     isDisabled = !storeIdsInCart.every(id => storesCache[id]?.account_number)
-                    if (isDisabled) disableReason = 'Ada toko yang belum mendukung transfer bank'
+                    if (isDisabled) disableReason = 'Transfer bank belum didukung oleh produsen ini'
                   } else if (method === 'qris') {
                     isDisabled = !storeIdsInCart.every(id => storesCache[id]?.qris_image)
-                    if (isDisabled) disableReason = 'Ada toko yang belum mendukung pembayaran QRIS'
+                    if (isDisabled) disableReason = 'QRIS belum didukung oleh produsen ini'
                   }
 
                   const isActive = paymentMethod === method;
@@ -232,23 +216,23 @@ export default function CheckoutPage() {
                       <button
                         onClick={() => !isDisabled && setPaymentMethod(method)}
                         disabled={isDisabled}
-                        className={`px-6 py-2.5 rounded-lg border text-sm font-bold transition-all relative overflow-hidden ${
+                        className={`px-6 py-3 rounded-xl border-2 text-sm font-bold transition-all relative overflow-hidden ${
                           isDisabled
-                            ? 'border-gray-200 text-gray-400 bg-gray-50 opacity-60 cursor-not-allowed'
+                            ? 'border-[#EAE5D9] text-[#1A3626]/30 bg-[#FAFAF8] cursor-not-allowed'
                             : isActive 
-                              ? 'border-emerald-600 text-emerald-700 bg-emerald-50' 
-                              : 'border-gray-200 text-slate-600 hover:border-emerald-300 hover:bg-gray-50'
+                              ? 'border-[#1A3626] text-[#1A3626] bg-[#F4EFE6]/50 shadow-sm' 
+                              : 'border-[#EAE5D9] text-[#1A3626]/70 hover:border-amber-300 hover:bg-[#FAFAF8]'
                         }`}
                       >
                         {labels[method]}
                         {isActive && !isDisabled && (
-                          <div className="absolute bottom-0 right-0 w-0 h-0 border-l-[16px] border-b-[16px] border-l-transparent border-b-emerald-600">
-                            <CheckCircle2 className="w-2.5 h-2.5 text-white absolute right-[-14px] bottom-[-15px]" />
+                          <div className="absolute bottom-0 right-0 w-0 h-0 border-l-[20px] border-b-[20px] border-l-transparent border-b-[#1A3626]">
+                            <CheckCircle2 className="w-3 h-3 text-[#F4EFE6] absolute right-[-18px] bottom-[-18px]" />
                           </div>
                         )}
                       </button>
                       {isDisabled && (
-                        <div className="absolute top-full left-1/2 -translate-x-1/2 mt-2 w-max px-3 py-1.5 bg-gray-800 text-white text-xs font-medium rounded opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none z-10">
+                        <div className="absolute top-full left-1/2 -translate-x-1/2 mt-2 w-max max-w-[200px] text-center px-3 py-2 bg-[#1A3626] text-[#F4EFE6] text-[10px] font-bold uppercase tracking-widest rounded-lg opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none z-10 shadow-xl">
                           {disableReason}
                         </div>
                       )}
@@ -257,48 +241,47 @@ export default function CheckoutPage() {
                 })}
               </div>
               
-              {/* Description of payment method */}
-              <div className="mt-6 p-4 bg-slate-50 rounded-lg border border-slate-100 text-sm text-slate-600">
-                {paymentMethod === 'cod' && 'Bayar tunai kepada penjual saat pesanan tiba di lokasi Anda.'}
-                {paymentMethod === 'va' && 'Verifikasi otomatis, pesanan langsung diproses setelah transfer berhasil.'}
-                {paymentMethod === 'qris' && 'Bayar praktis menggunakan e-wallet (GoPay, OVO, Dana) atau Mobile Banking.'}
+              <div className="mt-6 p-5 bg-[#FAFAF8] rounded-xl border border-[#EAE5D9] text-sm text-[#1A3626]/70 leading-relaxed font-medium">
+                {paymentMethod === 'cod' && 'Selesaikan pembayaran secara tunai langsung kepada produsen saat komoditas tiba di lokasi Anda.'}
+                {paymentMethod === 'va' && 'Proses cepat dengan verifikasi otomatis. Komoditas segera disiapkan setelah pembayaran diterima.'}
+                {paymentMethod === 'qris' && 'Pembayaran digital aman dan praktis menggunakan aplikasi E-Wallet atau Mobile Banking pilihan Anda.'}
               </div>
             </div>
           </div>
         </div>
 
         {/* ── Final Summary & Checkout ───────────────────────────────── */}
-        <div className="bg-white rounded-xl shadow-sm border border-gray-100 overflow-hidden">
-          {error && <div className="p-4 mx-6 mt-6 bg-red-50 text-red-600 rounded-lg text-sm font-bold border border-red-100 shadow-sm flex items-center gap-2"><AlertCircle className="w-5 h-5 shrink-0" /> {error}</div>}
+        <div className="bg-white rounded-2xl shadow-sm border border-[#EAE5D9] overflow-hidden">
+          {error && <div className="p-4 mx-6 mt-6 bg-red-50 text-red-700 rounded-xl text-sm font-bold border border-red-200 shadow-sm flex items-center gap-3"><AlertCircle className="w-5 h-5 shrink-0" /> {error}</div>}
           
-          <div className="p-6 md:p-8 flex flex-col items-end border-b border-gray-100">
-            <div className="w-full md:w-80 space-y-3 text-sm">
-              <div className="flex justify-between text-slate-600">
-                <span>Subtotal Pesanan</span>
-                <span>Rp{Number(localTotalPrice).toLocaleString('id-ID', { maximumFractionDigits: 0 })}</span>
+          <div className="p-6 md:p-8 flex flex-col items-end border-b border-[#EAE5D9]">
+            <div className="w-full md:w-96 space-y-3.5 text-sm">
+              <div className="flex justify-between text-[#1A3626]/70 font-medium">
+                <span>Total Estimasi Komoditas</span>
+                <span className="font-serif font-bold text-[#1A3626]">Rp{Number(localTotalPrice).toLocaleString('id-ID', { maximumFractionDigits: 0 })}</span>
               </div>
-              <div className="flex justify-between text-slate-600">
-                <span>Subtotal Pengiriman</span>
-                <span>Rp{Number(totalDeliveryFee).toLocaleString('id-ID', { maximumFractionDigits: 0 })}</span>
+              <div className="flex justify-between text-[#1A3626]/70 font-medium">
+                <span>Total Estimasi Logistik</span>
+                <span className="font-serif font-bold text-[#1A3626]">Rp{Number(totalDeliveryFee).toLocaleString('id-ID', { maximumFractionDigits: 0 })}</span>
               </div>
-              <div className="flex justify-between text-slate-600">
-                <span>Biaya Layanan</span>
-                <span>Rp0</span>
+              <div className="flex justify-between text-[#1A3626]/70 font-medium">
+                <span>Biaya Layanan Platform</span>
+                <span className="font-serif font-bold text-[#1A3626]">Rp0</span>
               </div>
-              <div className="flex justify-between items-end pt-4 mt-2 border-t border-gray-100">
-                <span className="font-bold text-slate-700">Total Pembayaran</span>
-                <span className="text-2xl font-black text-emerald-600">Rp{Number(grandTotal).toLocaleString('id-ID', { maximumFractionDigits: 0 })}</span>
+              <div className="flex justify-between items-end pt-5 mt-3 border-t border-[#EAE5D9]">
+                <span className="text-[10px] font-bold text-[#1A3626]/50 uppercase tracking-[0.2em] mb-1">Total Pembayaran</span>
+                <span className="text-3xl font-serif font-bold text-amber-600 leading-none">Rp{Number(grandTotal).toLocaleString('id-ID', { maximumFractionDigits: 0 })}</span>
               </div>
             </div>
           </div>
           
-          <div className="bg-slate-50/80 p-6 flex justify-end">
+          <div className="bg-[#F4EFE6] p-6 flex justify-end">
             <button 
               onClick={handleCheckout} 
               disabled={isSubmitting} 
-              className="px-10 py-3.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg shadow-md shadow-emerald-600/20 transition-all font-bold text-base flex items-center justify-center gap-2 min-w-[200px]"
+              className="px-12 py-4 bg-[#1A3626] hover:bg-amber-600 text-[#F4EFE6] rounded-full shadow-lg transition-all font-bold text-sm tracking-wide flex items-center justify-center gap-2 min-w-[240px]"
             >
-              {isSubmitting ? <Loader2 className="w-5 h-5 animate-spin" /> : 'Buat Pesanan'}
+              {isSubmitting ? <Loader2 className="w-5 h-5 animate-spin" /> : 'Selesaikan Transaksi'}
             </button>
           </div>
         </div>
@@ -308,63 +291,63 @@ export default function CheckoutPage() {
       {/* ══ Address Modal ══════════════════════════════════════════════════ */}
       {isAddressModalOpen && (
         <div
-          className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/50 backdrop-blur-sm p-4"
+          className="fixed inset-0 z-[200] flex items-end sm:items-center justify-center bg-black/60 backdrop-blur-sm p-4"
           onClick={(e) => { if (e.target === e.currentTarget) setIsAddressModalOpen(false) }}
         >
-          <div className="bg-white rounded-2xl shadow-2xl w-full max-w-lg max-h-[90vh] flex flex-col">
+          <div className="bg-white rounded-[2rem] shadow-2xl w-full max-w-xl max-h-[90vh] flex flex-col border border-[#EAE5D9]">
 
             {/* Modal Header */}
-            <div className="flex items-center justify-between p-5 border-b shrink-0">
-              <h3 className="text-lg font-bold text-gray-900">Alamat Pengiriman</h3>
+            <div className="flex items-center justify-between p-6 border-b border-[#EAE5D9] bg-[#FAFAF8] rounded-t-[2rem] shrink-0">
+              <h3 className="text-xl font-serif font-bold text-[#1A3626]">Pilih Lokasi Tujuan</h3>
               <button
                 onClick={() => setIsAddressModalOpen(false)}
-                className="p-2 rounded-full hover:bg-gray-100 text-gray-500 transition-colors"
+                className="p-2 rounded-full hover:bg-[#EAE5D9] text-[#1A3626]/50 transition-colors"
               >
                 <X className="w-5 h-5" />
               </button>
             </div>
 
             {/* Modal Tabs */}
-            <div className="flex border-b shrink-0 px-5 pt-2">
+            <div className="flex border-b border-[#EAE5D9] shrink-0 px-6 pt-2 bg-white">
               <button
                 onClick={() => setAddressModalTab('list')}
-                className={`pb-3 px-1 mr-6 text-sm font-semibold border-b-2 transition-colors ${addressModalTab === 'list'
-                  ? 'border-[var(--green-nature)] text-[var(--green-nature)]'
-                  : 'border-transparent text-gray-500 hover:text-gray-700'
+                className={`pb-4 px-2 mr-8 text-xs uppercase tracking-widest font-bold border-b-2 transition-colors ${addressModalTab === 'list'
+                  ? 'border-[#1A3626] text-[#1A3626]'
+                  : 'border-transparent text-[#1A3626]/40 hover:text-[#1A3626]/70'
                 }`}
               >
-                Pilih Alamat
+                Daftar Lokasi
               </button>
               <button
                 onClick={() => setAddressModalTab('add')}
-                className={`pb-3 px-1 text-sm font-semibold border-b-2 transition-colors ${addressModalTab === 'add'
-                  ? 'border-[var(--green-nature)] text-[var(--green-nature)]'
-                  : 'border-transparent text-gray-500 hover:text-gray-700'
+                className={`pb-4 px-2 text-xs uppercase tracking-widest font-bold border-b-2 transition-colors ${addressModalTab === 'add'
+                  ? 'border-[#1A3626] text-[#1A3626]'
+                  : 'border-transparent text-[#1A3626]/40 hover:text-[#1A3626]/70'
                 }`}
               >
-                Tambah Alamat Baru
+                Lokasi Baru
               </button>
             </div>
 
             {/* Modal Body */}
-            <div className="overflow-y-auto flex-1 p-5">
+            <div className="overflow-y-auto flex-1 p-6 bg-white">
 
               {/* ── Tab: Pilih Alamat ─────────────────────────────────── */}
               {addressModalTab === 'list' && (
-                <div className="space-y-3">
+                <div className="space-y-4">
                   {allAddresses.length === 0 ? (
-                    <div className="text-center py-10">
-                      <div className="w-12 h-12 rounded-full bg-gray-100 flex items-center justify-center mx-auto mb-3">
-                        <MapPin className="w-6 h-6 text-gray-400" />
+                    <div className="text-center py-12">
+                      <div className="w-16 h-16 rounded-full bg-[#F4EFE6] flex items-center justify-center mx-auto mb-4 border border-[#EAE5D9]">
+                        <MapPin className="w-8 h-8 text-amber-600" />
                       </div>
-                      <p className="text-gray-600 font-semibold mb-1">Belum ada alamat.</p>
-                      <p className="text-sm text-gray-400 mb-4">Tambah alamat baru di tab sebelah.</p>
+                      <p className="font-serif text-lg font-bold text-[#1A3626] mb-1">Belum ada lokasi tersimpan</p>
+                      <p className="text-sm text-[#1A3626]/60 mb-6">Daftarkan lokasi tujuan agar proses pemesanan lebih cepat.</p>
                       <button
                         onClick={() => setAddressModalTab('add')}
-                        className="btn btn-primary text-sm"
+                        className="px-6 py-2.5 bg-[#1A3626] text-[#F4EFE6] rounded-full text-sm font-bold tracking-wide hover:bg-amber-600 transition-colors shadow-md"
                       >
-                        <Plus className="w-4 h-4" />
-                        Tambah Alamat Baru
+                        <Plus className="w-4 h-4 inline-block mr-1.5" />
+                        Tambah Lokasi Baru
                       </button>
                     </div>
                   ) : (
@@ -374,27 +357,27 @@ export default function CheckoutPage() {
                         <button
                           key={addr.id}
                           onClick={() => handleSelectAddress(addr)}
-                          className={`w-full text-left p-4 rounded-xl border-2 transition-all ${isActive
-                            ? 'border-[var(--green-nature)] bg-[var(--green-mist)]'
-                            : 'border-gray-200 hover:border-gray-300 hover:bg-gray-50'
+                          className={`w-full text-left p-5 rounded-2xl border-2 transition-all ${isActive
+                            ? 'border-[#1A3626] bg-[#F4EFE6]/30'
+                            : 'border-[#EAE5D9] hover:border-amber-200 hover:bg-[#FAFAF8]'
                           }`}
                         >
-                          <div className="flex items-start justify-between gap-3">
+                          <div className="flex items-start justify-between gap-4">
                             <div className="flex-1 min-w-0">
-                              <span className={`inline-block text-xs font-bold px-2 py-0.5 rounded-full mb-1.5 ${isActive
-                                ? 'bg-[var(--green-nature)] text-white'
-                                : 'bg-gray-100 text-gray-600'
+                              <span className={`inline-block text-[10px] font-bold uppercase tracking-widest px-3 py-1 rounded-full mb-2 ${isActive
+                                ? 'bg-[#1A3626] text-[#F4EFE6]'
+                                : 'bg-[#EAE5D9] text-[#1A3626]'
                               }`}>
                                 {addr.label}
                               </span>
                               {addr.is_default && (
-                                <span className="ml-2 inline-block text-xs font-semibold px-2 py-0.5 rounded-full bg-amber-100 text-amber-700">
-                                  Default
+                                <span className="ml-2 inline-block text-[10px] font-bold uppercase tracking-widest px-3 py-1 rounded-full bg-amber-100 text-amber-800">
+                                  Utama
                                 </span>
                               )}
-                              <p className="text-sm text-gray-700 leading-relaxed">{addr.full_address}</p>
+                              <p className="text-sm font-medium text-[#1A3626]/80 leading-relaxed">{addr.full_address}</p>
                             </div>
-                            {isActive && <CheckCircle2 className="w-5 h-5 text-[var(--green-nature)] shrink-0 mt-0.5" />}
+                            {isActive && <CheckCircle2 className="w-6 h-6 text-[#1A3626] shrink-0 mt-1" />}
                           </div>
                         </button>
                       )
@@ -405,14 +388,14 @@ export default function CheckoutPage() {
 
               {/* ── Tab: Tambah Alamat Baru ───────────────────────────── */}
               {addressModalTab === 'add' && (
-                <div className="space-y-4">
+                <div className="space-y-5">
                   {/* Label Input */}
                   <div>
-                    <label className="input-label">Label Alamat <span className="text-red-500">*</span></label>
+                    <label className="block text-xs font-bold text-[#1A3626]/50 uppercase tracking-widest mb-2">Penanda Lokasi <span className="text-red-500">*</span></label>
                     <input
                       type="text"
-                      className="input"
-                      placeholder="contoh: Rumah, Kantor, Kos"
+                      className="w-full px-4 py-3 bg-[#FAFAF8] border border-[#EAE5D9] rounded-xl focus:outline-none focus:ring-2 focus:ring-amber-500/20 focus:border-amber-500 transition-all text-sm font-medium text-[#1A3626] placeholder:text-[#1A3626]/30"
+                      placeholder="contoh: Rumah, Gudang, Restoran"
                       value={newLabel}
                       onChange={(e) => setNewLabel(e.target.value)}
                     />
@@ -423,17 +406,17 @@ export default function CheckoutPage() {
                     type="button"
                     onClick={handleGetCurrentLocation}
                     disabled={isGeoLoading}
-                    className="btn w-full flex items-center justify-center gap-2 border border-[var(--green-nature)] text-[var(--green-nature)] hover:bg-[var(--green-mist)] py-2.5 rounded-xl font-semibold text-sm transition-colors"
+                    className="w-full flex items-center justify-center gap-2 border-2 border-[#1A3626] text-[#1A3626] hover:bg-[#F4EFE6] py-3 rounded-full font-bold text-sm tracking-wide transition-colors"
                   >
                     {isGeoLoading
                       ? <Loader2 className="w-4 h-4 animate-spin" />
                       : <Navigation className="w-4 h-4" />
                     }
-                    Gunakan Lokasi Saat Ini
+                    Lacak Titik Saat Ini
                   </button>
 
                   {/* Map */}
-                  <div className="rounded-xl overflow-hidden border-2 border-gray-200">
+                  <div className="rounded-xl overflow-hidden border-2 border-[#EAE5D9]">
                     <MapPicker
                       lat={newLat}
                       lng={newLng}
@@ -441,14 +424,14 @@ export default function CheckoutPage() {
                     />
                   </div>
 
-                  <p className="text-xs text-gray-400 -mt-2 text-center">Klik atau seret penanda pada peta untuk menentukan lokasi</p>
+                  <p className="text-[10px] text-[#1A3626]/40 uppercase tracking-widest text-center font-bold">Geser penanda merah pada peta untuk titik presisi</p>
 
                   {/* Full Address (auto-populated) */}
                   <div>
-                    <label className="input-label">Alamat Lengkap</label>
+                    <label className="block text-xs font-bold text-[#1A3626]/50 uppercase tracking-widest mb-2">Detail Alamat</label>
                     <textarea
-                      className="input min-h-[80px]"
-                      placeholder="Alamat akan terisi otomatis setelah memilih lokasi..."
+                      className="w-full px-4 py-3 bg-[#FAFAF8] border border-[#EAE5D9] rounded-xl focus:outline-none focus:ring-2 focus:ring-amber-500/20 focus:border-amber-500 transition-all text-sm font-medium text-[#1A3626] min-h-[100px] resize-none"
+                      placeholder="Detail patokan atau nomor jalan..."
                       value={newFullAddress}
                       onChange={(e) => setNewFullAddress(e.target.value)}
                     />
@@ -456,8 +439,8 @@ export default function CheckoutPage() {
 
                   {/* Inline error */}
                   {newAddressError && (
-                    <p className="input-error flex items-center gap-1">
-                      <span>⚠️</span> {newAddressError}
+                    <p className="text-sm font-bold text-red-600 bg-red-50 px-3 py-2 rounded-lg flex items-center gap-2">
+                      <AlertCircle className="w-4 h-4" /> {newAddressError}
                     </p>
                   )}
 
@@ -465,9 +448,9 @@ export default function CheckoutPage() {
                   <button
                     onClick={handleSaveNewAddress}
                     disabled={isSavingAddress}
-                    className="btn btn-primary btn-full"
+                    className="w-full py-4 bg-[#1A3626] text-[#F4EFE6] rounded-full font-bold text-sm tracking-wide hover:bg-amber-600 transition-all shadow-md mt-2 flex justify-center"
                   >
-                    {isSavingAddress ? <Loader2 className="w-4 h-4 animate-spin" /> : 'Simpan Alamat'}
+                    {isSavingAddress ? <Loader2 className="w-5 h-5 animate-spin" /> : 'Simpan Lokasi'}
                   </button>
                 </div>
               )}
