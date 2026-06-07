@@ -8,7 +8,7 @@ import { NotificationDropdown } from '@/components/NotificationDropdown'
 import { FloatingChat } from '@/components/FloatingChat'
 import {
   ShoppingBag, MessageCircle, Bell, Menu, X, LogOut,
-  Loader2, ListOrdered, FileText, User, Search, ChevronDown
+  Loader2, ListOrdered, FileText, User, Search, ChevronDown, Leaf
 } from 'lucide-react'
 import Link from 'next/link'
 import { usePathname, useRouter, useSearchParams } from 'next/navigation'
@@ -74,8 +74,8 @@ function DashboardLayoutInner({ children }: { children: React.ReactNode }) {
 
   if (loading) {
     return (
-      <div className="min-h-screen flex items-center justify-center">
-        <Loader2 className="w-8 h-8 animate-spin text-[var(--green-nature)]" />
+      <div className="min-h-screen flex items-center justify-center bg-[#FAFAF8]">
+        <Loader2 className="w-8 h-8 animate-spin text-amber-600" />
       </div>
     )
   }
@@ -91,10 +91,10 @@ function DashboardLayoutInner({ children }: { children: React.ReactNode }) {
   ]
 
   return (
-    <div className="min-h-screen bg-gray-50 flex flex-col">
+    <div className="min-h-screen bg-[#FAFAF8] flex flex-col font-sans text-[#1A3626]">
 
       {/* ── Top Navbar ────────────────────────────────────────────────────── */}
-      <header className="sticky top-0 z-[100] bg-white border-b border-gray-100 shadow-sm">
+      <header className="sticky top-0 z-[100] bg-white border-b border-[#EAE5D9] shadow-sm">
         <div className="max-w-[1400px] mx-auto px-4 h-16 flex items-center justify-between relative">
 
           {/* Left Side */}
@@ -104,14 +104,15 @@ function DashboardLayoutInner({ children }: { children: React.ReactNode }) {
               id="customer-menu-btn"
               onClick={() => setDrawerOpen(true)}
               aria-label="Buka menu navigasi"
-              className="md:hidden p-2 rounded-xl hover:bg-gray-100 transition-colors shrink-0"
+              className="md:hidden p-2 rounded-xl hover:bg-[#F4EFE6] text-[#1A3626] transition-colors shrink-0"
             >
-              <Menu className="w-5 h-5 text-slate-700" />
+              <Menu className="w-5 h-5" />
             </button>
 
             {/* Logo */}
-            <Link href="/dashboard" className="logo text-lg shrink-0">
-              Agri<span>Direct</span>
+            <Link href="/dashboard" className="logo text-xl flex items-center gap-1.5 font-serif font-bold text-[#1A3626] shrink-0">
+              <Leaf className="w-5 h-5 text-amber-500" />
+              Agri<span className="text-amber-600 italic">Direct</span>
             </Link>
           </div>
 
@@ -120,33 +121,32 @@ function DashboardLayoutInner({ children }: { children: React.ReactNode }) {
             <div ref={searchRef} className="relative">
               <form onSubmit={handleSearch}>
                 <div className="relative">
-                  {/* Note: User wanted icon removed from inside search previously */}
                   <input
                     id="customer-search"
                     type="search"
                     value={searchQuery}
                     onChange={(e) => setSearchQuery(e.target.value)}
                     onFocus={() => setSearchFocused(true)}
-                    placeholder="Cari produk, sayur, buah..."
+                    placeholder="Cari hasil bumi..."
                     autoComplete="off"
-                    className="w-full px-4 py-2.5 text-sm bg-gray-50 border border-gray-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-[var(--green-nature)]/30 focus:border-[var(--green-nature)] transition-all"
+                    className="w-full px-4 py-2.5 text-sm bg-[#FAFAF8] border border-[#EAE5D9] rounded-xl focus:outline-none focus:ring-2 focus:ring-amber-500/20 focus:border-amber-500 transition-all font-medium placeholder:text-[#1A3626]/40"
                   />
                 </div>
               </form>
               
               {/* Category Dropdown */}
               {searchFocused && !pathname.startsWith('/dashboard/search') && (
-                <div className="absolute left-0 right-0 top-full mt-2 bg-white rounded-2xl shadow-xl border border-gray-100 py-3 z-[200] max-h-64 overflow-y-auto">
-                  <p className="px-4 text-xs font-bold text-gray-400 uppercase tracking-wider mb-2">Filter Kategori</p>
+                <div className="absolute left-0 right-0 top-full mt-2 bg-white rounded-2xl shadow-xl border border-[#EAE5D9] py-3 z-[200] max-h-64 overflow-y-auto">
+                  <p className="px-4 text-[10px] font-bold text-[#1A3626]/40 uppercase tracking-[0.2em] mb-2">Filter Komoditas</p>
                   <button
                     type="button"
                     onClick={() => {
                       setSearchFocused(false)
                       router.push('/dashboard/search?cat=Semua')
                     }}
-                    className="w-full text-left px-4 py-2 text-sm text-gray-700 hover:bg-emerald-50 hover:text-emerald-700 transition-colors"
+                    className="w-full text-left px-4 py-2.5 text-sm font-serif font-medium text-[#1A3626] hover:bg-[#F4EFE6] hover:text-amber-700 transition-colors"
                   >
-                    Semua Kategori
+                    Semua Komoditas
                   </button>
                   {categories.map(cat => (
                     <button
@@ -156,7 +156,7 @@ function DashboardLayoutInner({ children }: { children: React.ReactNode }) {
                         setSearchFocused(false)
                         router.push(`/dashboard/search?cat=${cat.slug}`)
                       }}
-                      className="w-full text-left px-4 py-2 text-sm text-gray-700 hover:bg-emerald-50 hover:text-emerald-700 transition-colors"
+                      className="w-full text-left px-4 py-2.5 text-sm font-serif font-medium text-[#1A3626] hover:bg-[#F4EFE6] hover:text-amber-700 transition-colors"
                     >
                       {cat.name}
                     </button>
@@ -178,7 +178,7 @@ function DashboardLayoutInner({ children }: { children: React.ReactNode }) {
               id="customer-cart-btn"
               href="/dashboard/keranjang"
               aria-label={`Keranjang (${totalItems} item)`}
-              className="relative p-2 text-slate-500 hover:bg-emerald-50 hover:text-emerald-600 rounded-xl transition-colors"
+              className="relative p-2 text-[#1A3626] hover:bg-[#F4EFE6] hover:text-amber-600 rounded-xl transition-colors"
             >
               <ShoppingBag className="w-5 h-5" />
               {totalItems > 0 && (
@@ -193,36 +193,36 @@ function DashboardLayoutInner({ children }: { children: React.ReactNode }) {
               <button
                 id="customer-profile-btn"
                 onClick={() => setProfileOpen((v) => !v)}
-                className="flex items-center gap-2 px-3 py-1.5 rounded-xl hover:bg-gray-50 border border-transparent hover:border-gray-200 transition-all"
+                className="flex items-center gap-2 px-3 py-1.5 rounded-xl hover:bg-[#F4EFE6] border border-transparent hover:border-[#EAE5D9] transition-all"
               >
-                <div className="w-8 h-8 rounded-full bg-gradient-to-br from-emerald-400 to-emerald-600 flex items-center justify-center text-white font-bold text-sm">
+                <div className="w-8 h-8 rounded-full bg-[#1A3626] flex items-center justify-center text-[#F4EFE6] font-bold text-sm shadow-sm border border-[#2A4A38]">
                   {profile?.full_name?.charAt(0).toUpperCase() ?? 'U'}
                 </div>
-                <span className="text-sm font-medium text-slate-700 max-w-[100px] truncate hidden lg:block">
+                <span className="text-sm font-medium text-[#1A3626] max-w-[100px] truncate hidden lg:block">
                   {profile?.full_name?.split(' ')[0]}
                 </span>
-                <ChevronDown className={`w-4 h-4 text-slate-400 transition-transform ${profileOpen ? 'rotate-180' : ''}`} />
+                <ChevronDown className={`w-4 h-4 text-[#1A3626]/50 transition-transform ${profileOpen ? 'rotate-180' : ''}`} />
               </button>
 
               {profileOpen && (
-                <div className="absolute right-0 top-full mt-2 w-64 bg-white rounded-2xl shadow-xl border border-gray-100 py-2 z-[200]">
-                  <div className="px-4 py-3 border-b border-gray-50">
-                    <p className="text-sm font-bold text-slate-900">{profile?.full_name}</p>
-                    <p className="text-xs text-slate-500 truncate">{profile?.email}</p>
+                <div className="absolute right-0 top-full mt-2 w-64 bg-white rounded-2xl shadow-xl border border-[#EAE5D9] py-2 z-[200]">
+                  <div className="px-4 py-4 border-b border-[#EAE5D9]">
+                    <p className="font-serif font-bold text-lg text-[#1A3626]">{profile?.full_name}</p>
+                    <p className="text-xs text-[#1A3626]/60 truncate mt-0.5">{profile?.email}</p>
                   </div>
-                  <div className="py-1">
+                  <div className="py-2">
                     <Link href="/dashboard/pesanan" onClick={() => setProfileOpen(false)}
-                      className="flex items-center gap-3 px-4 py-2.5 text-sm text-slate-700 hover:bg-gray-50 transition-colors">
-                      <ListOrdered className="w-4 h-4 text-slate-400" /> Pesanan Saya
+                      className="flex items-center gap-3 px-4 py-2.5 text-sm font-medium text-[#1A3626] hover:bg-[#F4EFE6] transition-colors">
+                      <ListOrdered className="w-4 h-4 text-[#1A3626]/50" /> Pesanan Saya
                     </Link>
                     <Link href="/dashboard/lelang" onClick={() => setProfileOpen(false)}
-                      className="flex items-center gap-3 px-4 py-2.5 text-sm text-slate-700 hover:bg-gray-50 transition-colors">
-                      <FileText className="w-4 h-4 text-slate-400" /> Lelang Saya
+                      className="flex items-center gap-3 px-4 py-2.5 text-sm font-medium text-[#1A3626] hover:bg-[#F4EFE6] transition-colors">
+                      <FileText className="w-4 h-4 text-[#1A3626]/50" /> Lelang Saya
                     </Link>
                   </div>
-                  <div className="border-t border-gray-50 pt-1">
+                  <div className="border-t border-[#EAE5D9] pt-2">
                     <button onClick={handleSignOut}
-                      className="flex items-center gap-3 px-4 py-2.5 text-sm text-red-500 hover:bg-red-50 w-full transition-colors">
+                      className="flex items-center gap-3 px-4 py-2.5 text-sm font-medium text-red-600 hover:bg-red-50 w-full transition-colors">
                       <LogOut className="w-4 h-4" /> Keluar Akun
                     </button>
                   </div>
@@ -236,48 +236,49 @@ function DashboardLayoutInner({ children }: { children: React.ReactNode }) {
       {/* ── Mobile Drawer ─────────────────────────────────────────────────── */}
       {drawerOpen && (
         <>
-          <div className="fixed inset-0 bg-black/40 z-[110] md:hidden" onClick={() => setDrawerOpen(false)} />
-          <aside className="fixed inset-y-0 left-0 w-72 bg-white z-[120] md:hidden flex flex-col shadow-2xl">
-            <div className="flex items-center justify-between px-5 py-4 border-b border-gray-100">
-              <Link href="/dashboard" className="logo text-lg" onClick={() => setDrawerOpen(false)}>
-                Agri<span>Direct</span>
+          <div className="fixed inset-0 bg-black/50 backdrop-blur-sm z-[110] md:hidden" onClick={() => setDrawerOpen(false)} />
+          <aside className="fixed inset-y-0 left-0 w-72 bg-[#FAFAF8] z-[120] md:hidden flex flex-col shadow-2xl border-r border-[#EAE5D9]">
+            <div className="flex items-center justify-between px-5 py-4 border-b border-[#EAE5D9] bg-white">
+              <Link href="/dashboard" className="logo text-xl flex items-center gap-1.5 font-serif font-bold text-[#1A3626]" onClick={() => setDrawerOpen(false)}>
+                <Leaf className="w-5 h-5 text-amber-500" />
+                Agri<span className="text-amber-600 italic">Direct</span>
               </Link>
-              <button onClick={() => setDrawerOpen(false)} className="p-2 rounded-xl hover:bg-gray-100 transition-colors">
+              <button onClick={() => setDrawerOpen(false)} className="p-2 rounded-xl hover:bg-[#F4EFE6] text-[#1A3626] transition-colors">
                 <X className="w-5 h-5" />
               </button>
             </div>
 
             {/* User info */}
-            <div className="px-5 py-4 border-b border-gray-50 flex items-center gap-3">
-              <div className="w-10 h-10 rounded-full bg-gradient-to-br from-emerald-400 to-emerald-600 flex items-center justify-center text-white font-bold">
+            <div className="px-5 py-5 border-b border-[#EAE5D9] bg-white flex items-center gap-3">
+              <div className="w-12 h-12 rounded-full bg-[#1A3626] flex items-center justify-center text-[#F4EFE6] font-bold text-lg shadow-sm border border-[#2A4A38]">
                 {profile?.full_name?.charAt(0).toUpperCase()}
               </div>
               <div className="overflow-hidden">
-                <p className="text-sm font-bold text-slate-900 truncate">{profile?.full_name}</p>
-                <p className="text-xs text-slate-500 truncate">{profile?.email}</p>
+                <p className="font-serif font-bold text-lg text-[#1A3626] truncate leading-tight">{profile?.full_name}</p>
+                <p className="text-xs text-[#1A3626]/60 truncate mt-0.5">{profile?.email}</p>
               </div>
             </div>
 
-            <nav className="flex-1 p-4 space-y-1 overflow-y-auto">
+            <nav className="flex-1 p-4 space-y-1.5 overflow-y-auto">
               {mobileNavLinks.map((link) => {
                 const Icon = link.icon
                 const isActive = link.exact ? pathname === link.href : pathname.startsWith(link.href)
                 return (
                   <Link key={link.href} href={link.href} onClick={() => setDrawerOpen(false)}
-                    className={`flex items-center gap-3 px-4 py-3 rounded-xl font-medium transition-all ${isActive
-                        ? 'bg-gradient-to-r from-emerald-500 to-emerald-600 text-white'
-                        : 'text-slate-600 hover:bg-gray-50'
+                    className={`flex items-center gap-3 px-4 py-3.5 rounded-xl font-medium transition-all ${isActive
+                        ? 'bg-[#1A3626] text-[#F4EFE6] shadow-md'
+                        : 'text-[#1A3626] hover:bg-white hover:shadow-sm border border-transparent hover:border-[#EAE5D9]'
                       }`}>
-                    <Icon className={`w-5 h-5 ${isActive ? 'text-white' : 'text-slate-400'}`} />
+                    <Icon className={`w-5 h-5 ${isActive ? 'text-amber-400' : 'text-[#1A3626]/50'}`} />
                     {link.label}
                   </Link>
                 )
               })}
             </nav>
 
-            <div className="p-4 border-t border-gray-100">
+            <div className="p-4 border-t border-[#EAE5D9] bg-white">
               <button onClick={handleSignOut}
-                className="flex items-center gap-2 w-full px-4 py-3 text-sm font-bold text-red-500 bg-red-50 hover:bg-red-100 rounded-xl transition-colors">
+                className="flex items-center gap-2 w-full px-4 py-3.5 text-sm font-bold text-red-600 bg-red-50 hover:bg-red-100 rounded-xl transition-colors">
                 <LogOut className="w-4 h-4" /> Keluar Akun
               </button>
             </div>
@@ -305,11 +306,10 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
   return (
     <NotificationProvider>
       <CartProvider>
-        <Suspense fallback={<div className="min-h-screen flex items-center justify-center"><Loader2 className="w-8 h-8 animate-spin text-[var(--green-nature)]" /></div>}>
+        <Suspense fallback={<div className="min-h-screen flex items-center justify-center bg-[#FAFAF8]"><Loader2 className="w-8 h-8 animate-spin text-amber-600" /></div>}>
           <DashboardLayoutInner>{children}</DashboardLayoutInner>
         </Suspense>
       </CartProvider>
     </NotificationProvider>
   )
 }
-

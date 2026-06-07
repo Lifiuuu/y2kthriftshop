@@ -6,12 +6,12 @@ import { useAdminDashboard } from './useAdminDashboard'
 // ── Styles ────────────────────────────────────────────────────────────────────
 
 const styles = {
-  statCard: 'relative bg-white/90 backdrop-blur-xl border border-slate-100 rounded-3xl p-6 overflow-hidden group hover:shadow-[0_8px_30px_rgb(0,0,0,0.06)] hover:-translate-y-1 transition-all duration-300',
-  statLabel: 'text-xs font-bold text-slate-400 uppercase tracking-widest',
-  statValue: 'text-5xl font-black text-slate-800 tracking-tighter mt-4 mb-2',
-  statSub: 'text-sm font-medium text-slate-500',
-  iconWrap: (glowColor: string, bgColor: string, textColor: string) => 
-    `p-3 rounded-2xl transition-all duration-300 group-hover:scale-110 shadow-lg ${bgColor} ${textColor} ${glowColor}`,
+  statCard: 'relative bg-white border border-[#EAE5D9] rounded-[2rem] p-8 overflow-hidden group hover:shadow-xl hover:-translate-y-1 transition-all duration-300',
+  statLabel: 'text-[10px] font-bold text-[#1A3626]/50 uppercase tracking-[0.2em]',
+  statValue: 'text-5xl font-serif font-bold text-[#1A3626] tracking-tight mt-6 mb-3',
+  statSub: 'text-sm font-medium text-[#1A3626]/60',
+  iconWrap: (bgColor: string, textColor: string) => 
+    `w-14 h-14 rounded-full flex items-center justify-center transition-all duration-300 group-hover:scale-110 shadow-sm border border-[#EAE5D9] ${bgColor} ${textColor}`,
 }
 
 // ── Page ──────────────────────────────────────────────────────────────────────
@@ -19,37 +19,39 @@ const styles = {
 export default function AdminDashboardPage() {
   const { data, isLoading } = useAdminDashboard()
 
-  if (isLoading) return <div className="flex justify-center py-20"><Loader2 className="w-10 h-10 animate-spin text-[var(--green-nature)]" /></div>
+  if (isLoading) return <div className="flex justify-center py-20"><Loader2 className="w-10 h-10 animate-spin text-amber-600" /></div>
   if (!data) return <p className="text-center text-red-500 py-12 font-medium">Gagal memuat data dashboard.</p>
 
   const totalOrders = Object.values(data.orders_by_status).reduce((acc, curr) => acc + curr, 0) || 1
 
   return (
-    <div>
-      <div className="mb-10">
-        <h1 className="text-3xl font-black text-slate-900 tracking-tight">Dashboard Admin</h1>
-        <p className="text-slate-500 mt-2 text-lg">Pusat kendali dan analitik platform AgriDirect.</p>
+    <div className="font-sans">
+      <div className="mb-12">
+        <h1 className="text-4xl font-serif font-bold text-[#1A3626] tracking-tight mb-3">Dashboard Admin</h1>
+        <p className="text-[#1A3626]/60 text-lg font-medium">Pusat kendali dan analitik ekosistem AgriDirect.</p>
       </div>
 
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-12">
         <div className={styles.statCard}>
-          <div className="flex justify-between items-start">
+          <div className="absolute top-0 right-0 w-32 h-32 bg-[#F4EFE6] rounded-bl-full -mr-10 -mt-10 opacity-50 pointer-events-none group-hover:scale-110 transition-transform"></div>
+          <div className="flex justify-between items-start relative z-10">
             <p className={styles.statLabel}>Total Pengguna</p>
-            <div className={styles.iconWrap('shadow-blue-500/20', 'bg-blue-50 group-hover:bg-blue-500', 'text-blue-500 group-hover:text-white')}>
+            <div className={styles.iconWrap('bg-[#FAFAF8]', 'text-amber-600')}>
               <Users className="w-6 h-6" />
             </div>
           </div>
           <h2 className={styles.statValue}>{data.total_customers + data.total_suppliers}</h2>
-          <div className="flex gap-2">
-            <span className="text-xs font-bold text-blue-600 bg-blue-50 px-2 py-1 rounded-md">{data.total_customers} Pembeli</span>
-            <span className="text-xs font-bold text-emerald-600 bg-emerald-50 px-2 py-1 rounded-md">{data.total_suppliers} Pemasok</span>
+          <div className="flex gap-2 relative z-10">
+            <span className="text-[10px] font-bold text-[#1A3626] bg-[#F4EFE6] px-3 py-1.5 rounded-full tracking-widest uppercase shadow-sm border border-[#EAE5D9]">{data.total_customers} Pembeli</span>
+            <span className="text-[10px] font-bold text-[#F4EFE6] bg-[#1A3626] px-3 py-1.5 rounded-full tracking-widest uppercase shadow-sm">{data.total_suppliers} Pemasok</span>
           </div>
         </div>
 
         <div className={styles.statCard}>
-          <div className="flex justify-between items-start">
+          <div className="absolute top-0 right-0 w-32 h-32 bg-[#FAFAF8] rounded-bl-full -mr-10 -mt-10 opacity-50 pointer-events-none group-hover:scale-110 transition-transform"></div>
+          <div className="flex justify-between items-start relative z-10">
             <p className={styles.statLabel}>Toko Terverifikasi</p>
-            <div className={styles.iconWrap('shadow-emerald-500/20', 'bg-emerald-50 group-hover:bg-emerald-500', 'text-emerald-500 group-hover:text-white')}>
+            <div className={styles.iconWrap('bg-[#1A3626]', 'text-[#F4EFE6]')}>
               <CheckCircle className="w-6 h-6" />
             </div>
           </div>
@@ -58,9 +60,10 @@ export default function AdminDashboardPage() {
         </div>
 
         <div className={styles.statCard}>
-          <div className="flex justify-between items-start">
+          <div className="absolute top-0 right-0 w-32 h-32 bg-amber-50 rounded-bl-full -mr-10 -mt-10 pointer-events-none group-hover:scale-110 transition-transform"></div>
+          <div className="flex justify-between items-start relative z-10">
             <p className={styles.statLabel}>Antrean Verifikasi</p>
-            <div className={styles.iconWrap('shadow-amber-500/20', 'bg-amber-50 group-hover:bg-amber-500', 'text-amber-500 group-hover:text-white')}>
+            <div className={styles.iconWrap('bg-amber-100', 'text-amber-600')}>
               <Clock className="w-6 h-6" />
             </div>
           </div>
@@ -71,9 +74,10 @@ export default function AdminDashboardPage() {
         </div>
 
         <div className={styles.statCard}>
-          <div className="flex justify-between items-start">
+          <div className="absolute top-0 right-0 w-32 h-32 bg-[#F4EFE6]/50 rounded-bl-full -mr-10 -mt-10 pointer-events-none group-hover:scale-110 transition-transform"></div>
+          <div className="flex justify-between items-start relative z-10">
             <p className={styles.statLabel}>Lelang Aktif</p>
-            <div className={styles.iconWrap('shadow-purple-500/20', 'bg-purple-50 group-hover:bg-purple-500', 'text-purple-500 group-hover:text-white')}>
+            <div className={styles.iconWrap('bg-[#FAFAF8]', 'text-[#1A3626]')}>
               <ListOrdered className="w-6 h-6" />
             </div>
           </div>
@@ -82,34 +86,34 @@ export default function AdminDashboardPage() {
         </div>
       </div>
 
-      <div className="bg-white rounded-3xl p-8 shadow-[0_4px_20px_rgb(0,0,0,0.03)] border border-slate-100 max-w-4xl">
-        <div className="flex items-center gap-3 mb-8">
-          <div className="p-3 bg-[#0A4D26]/10 text-[#0A4D26] rounded-2xl">
+      <div className="bg-white rounded-[2rem] p-10 shadow-sm border border-[#EAE5D9] max-w-4xl">
+        <div className="flex items-center gap-4 mb-10">
+          <div className="w-14 h-14 bg-[#1A3626] text-[#F4EFE6] rounded-full flex items-center justify-center border border-[#EAE5D9]">
             <ShoppingCart className="w-6 h-6" />
           </div>
           <div>
-            <h3 className="text-xl font-bold text-slate-800 tracking-tight">Status Pesanan (Spot Market)</h3>
-            <p className="text-sm font-medium text-slate-500">Pemantauan alur distribusi secara langsung</p>
+            <h3 className="text-2xl font-serif font-bold text-[#1A3626] tracking-tight mb-1">Status Pesanan (Logistik Spot)</h3>
+            <p className="text-sm font-medium text-[#1A3626]/60">Pemantauan alur distribusi secara langsung</p>
           </div>
         </div>
         
-        <div className="space-y-6">
+        <div className="space-y-8">
           {[
-            { label: 'Menunggu', key: 'pending', color: 'bg-amber-500', bgWrap: 'bg-amber-50' },
-            { label: 'Diproses Pemasok', key: 'processing', color: 'bg-blue-500', bgWrap: 'bg-blue-50' },
-            { label: 'Dalam Pengiriman', key: 'shipped', color: 'bg-indigo-500', bgWrap: 'bg-indigo-50' },
-            { label: 'Selesai', key: 'completed', color: 'bg-emerald-500', bgWrap: 'bg-emerald-50' },
+            { label: 'Menunggu Pembayaran', key: 'pending', color: 'bg-amber-500', bgWrap: 'bg-[#FAFAF8]' },
+            { label: 'Diproses Pemasok', key: 'processing', color: 'bg-orange-500', bgWrap: 'bg-[#FAFAF8]' },
+            { label: 'Dalam Pengiriman', key: 'shipped', color: 'bg-emerald-500', bgWrap: 'bg-[#FAFAF8]' },
+            { label: 'Selesai Diterima', key: 'completed', color: 'bg-[#1A3626]', bgWrap: 'bg-[#FAFAF8]' },
           ].map(({ label, key, color, bgWrap }) => {
             const count = data.orders_by_status[key] || 0
             const percentage = Math.round((count / totalOrders) * 100)
             
             return (
               <div key={key} className="group cursor-pointer">
-                <div className="flex justify-between items-center mb-2">
-                  <span className="text-sm font-bold text-slate-700">{label}</span>
-                  <span className="text-sm font-black text-slate-900">{count} <span className="text-slate-400 font-medium ml-1">({percentage}%)</span></span>
+                <div className="flex justify-between items-end mb-3">
+                  <span className="text-sm font-bold text-[#1A3626]/80">{label}</span>
+                  <span className="text-base font-bold text-[#1A3626]">{count} <span className="text-[#1A3626]/40 font-medium ml-1">({percentage}%)</span></span>
                 </div>
-                <div className={`w-full h-3 rounded-full overflow-hidden ${bgWrap}`}>
+                <div className={`w-full h-4 rounded-full overflow-hidden border border-[#EAE5D9] ${bgWrap}`}>
                   <div 
                     className={`h-full rounded-full ${color} transition-all duration-1000 ease-out group-hover:brightness-110`}
                     style={{ width: `${percentage}%` }}

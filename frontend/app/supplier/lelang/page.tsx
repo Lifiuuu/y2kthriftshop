@@ -1,17 +1,17 @@
 'use client'
 
-import { Loader2, Handshake } from 'lucide-react'
+import { Loader2, Handshake, ArrowLeft } from 'lucide-react'
 import Link from 'next/link'
 import { useSupplierLelang } from './useSupplierLelang'
 
 // ── Styles ────────────────────────────────────────────────────────────────────
 
 const styles = {
-  rfqCard: 'bg-white rounded-3xl p-6 border border-slate-100 shadow-[0_8px_30px_rgb(0,0,0,0.04)] flex flex-col relative overflow-hidden group hover:shadow-[0_8px_30px_rgb(10,77,38,0.08)] transition-all duration-300',
-  rfqNotes: 'bg-emerald-50/50 p-3 rounded-xl border border-emerald-100 text-sm text-emerald-800 italic mt-3 mb-4',
-  modalBox: 'modal max-w-md w-full bg-white/95 backdrop-blur-xl border border-white/50 rounded-3xl p-8 shadow-2xl',
-  bidErrorBox: 'input-error bg-red-50 p-3 rounded-xl text-red-600 font-medium text-sm',
-  modalFooter: 'flex gap-3 pt-6 border-t border-slate-100 mt-6',
+  rfqCard: 'bg-white rounded-[2rem] p-8 border border-[#EAE5D9] shadow-sm flex flex-col relative overflow-hidden group hover:shadow-xl hover:border-amber-200 transition-all duration-300',
+  rfqNotes: 'bg-[#FAFAF8] p-4 rounded-xl border border-[#EAE5D9] text-sm text-[#1A3626]/70 font-medium italic mt-4 mb-6',
+  modalBox: 'modal max-w-md w-full bg-white rounded-[2rem] border border-[#EAE5D9] p-8 shadow-2xl',
+  bidErrorBox: 'input-error bg-red-50 p-4 rounded-xl text-red-600 font-bold text-sm shadow-sm',
+  modalFooter: 'flex gap-3 pt-6 border-t border-[#EAE5D9] mt-8',
 }
 
 // ── Page ──────────────────────────────────────────────────────────────────────
@@ -26,79 +26,81 @@ export default function SupplierBiddingBoard() {
     openBidModal, submitBid,
   } = useSupplierLelang()
 
-  if (isLoading) return <div className="flex justify-center py-12"><Loader2 className="w-8 h-8 animate-spin text-[var(--green-nature)]" /></div>
+  if (isLoading) return <div className="flex justify-center py-12"><Loader2 className="w-8 h-8 animate-spin text-amber-600" /></div>
 
   if (!store || !store.verified) {
     return (
-      <div className="empty-state bg-white rounded-xl border border-amber-200">
-        <div className="text-amber-500 mb-4"><Handshake className="w-16 h-16 opacity-50 mx-auto" /></div>
-        <h3 className="text-xl font-bold text-gray-900">Akses Papan Lelang Terkunci</h3>
-        <p className="mt-2 text-gray-500 max-w-md">Toko Anda harus diverifikasi oleh admin sebelum dapat melihat dan berpartisipasi dalam lelang pengadaan pangan.</p>
+      <div className="bg-white rounded-[2rem] border border-[#EAE5D9] shadow-sm flex flex-col items-center justify-center py-20 px-4 text-center">
+        <div className="w-20 h-20 bg-amber-50 rounded-full flex items-center justify-center mb-6 border border-amber-100">
+          <Handshake className="w-8 h-8 text-amber-600" />
+        </div>
+        <h3 className="text-2xl font-serif font-bold text-[#1A3626]">Bursa Lelang Terkunci</h3>
+        <p className="mt-3 text-[#1A3626]/60 font-medium text-sm max-w-md leading-relaxed">Verifikasi profil usaha Anda diperlukan untuk mengakses permintaan pengadaan komoditas dari mitra bisnis.</p>
       </div>
     )
   }
 
   return (
-    <div>
-      <div className="mb-6 flex items-center gap-4">
-        <Link href="/supplier" className="p-2 bg-white rounded-xl border border-slate-200 text-slate-500 hover:text-emerald-600 hover:border-emerald-200 hover:bg-emerald-50 transition-colors">
-          <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M10 19l-7-7m0 0l7-7m-7 7h18" /></svg>
+    <div className="font-sans">
+      <div className="mb-8 flex items-center gap-4">
+        <Link href="/supplier/dashboard" className="p-3 bg-white rounded-full border border-[#EAE5D9] text-[#1A3626]/60 hover:text-amber-600 hover:border-amber-400 hover:bg-[#FAFAF8] transition-all shadow-sm">
+          <ArrowLeft className="w-5 h-5" />
         </Link>
         <div>
-          <h1 className="text-2xl font-bold text-gray-900">Papan Lelang</h1>
-          <p className="text-gray-500 mt-1">Berikan penawaran terbaik Anda untuk memenuhi permintaan konsumen.</p>
+          <h1 className="text-3xl font-serif font-bold text-[#1A3626]">Bursa Lelang Komoditas</h1>
+          <p className="text-[#1A3626]/60 mt-1 font-medium text-sm">Ajukan penawaran terbaik untuk memenangkan kontrak pengadaan hasil bumi.</p>
         </div>
       </div>
 
       {board.length === 0 ? (
-        <div className="bg-white rounded-3xl p-12 text-center border border-slate-100 shadow-[0_8px_30px_rgb(0,0,0,0.04)] relative overflow-hidden flex flex-col items-center justify-center min-h-[400px]">
-          <div className="absolute inset-0 bg-slate-50/50"></div>
+        <div className="bg-white rounded-[2rem] p-16 text-center border border-[#EAE5D9] shadow-sm relative overflow-hidden flex flex-col items-center justify-center min-h-[400px]">
+          <div className="absolute inset-0 bg-[#FAFAF8] opacity-50"></div>
           <div className="relative z-10 flex flex-col items-center">
             {/* Radar Animation */}
             <div className="relative w-32 h-32 mb-8">
-              <div className="absolute inset-0 border-2 border-emerald-500/20 rounded-full"></div>
-              <div className="absolute inset-2 border border-emerald-500/20 rounded-full"></div>
-              <div className="absolute inset-6 border border-emerald-500/20 rounded-full bg-emerald-500/5"></div>
-              <div className="absolute top-1/2 left-1/2 w-1/2 h-0.5 bg-gradient-to-r from-emerald-500 to-transparent origin-left animate-radar-sweep z-0"></div>
+              <div className="absolute inset-0 border-2 border-amber-500/20 rounded-full"></div>
+              <div className="absolute inset-2 border border-amber-500/20 rounded-full"></div>
+              <div className="absolute inset-6 border border-amber-500/20 rounded-full bg-amber-500/5"></div>
+              <div className="absolute top-1/2 left-1/2 w-1/2 h-0.5 bg-gradient-to-r from-amber-500 to-transparent origin-left animate-[spin_3s_linear_infinite] z-0"></div>
               <div className="absolute inset-0 flex items-center justify-center z-10">
-                <div className="bg-white p-3 rounded-full shadow-sm">
-                  <Handshake className="w-8 h-8 text-emerald-500" />
+                <div className="bg-white p-4 rounded-full shadow-md border border-[#EAE5D9]">
+                  <Handshake className="w-8 h-8 text-amber-600" />
                 </div>
               </div>
             </div>
-            <h3 className="text-2xl font-black text-slate-800 mb-2">Memindai Lelang...</h3>
-            <p className="text-slate-500 max-w-sm">Sistem kami sedang mencari permintaan pengadaan di sekitar lokasi Anda. Notifikasi akan muncul jika ada kecocokan.</p>
+            <h3 className="text-2xl font-serif font-bold text-[#1A3626] mb-3">Memindai Permintaan...</h3>
+            <p className="text-[#1A3626]/60 max-w-sm font-medium leading-relaxed">Sistem kami memantau permintaan komoditas secara real-time. Peluang baru akan otomatis muncul di sini.</p>
           </div>
         </div>
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
           {board.map(item => (
             <div key={item.id} className={styles.rfqCard}>
-              <div className="absolute top-0 right-0 p-4">
-                <div className="bg-amber-100 text-amber-800 text-xs font-bold px-3 py-1.5 rounded-full flex items-center gap-1.5 shadow-sm">
+              <div className="absolute top-0 right-0 p-5">
+                <div className="bg-[#FAFAF8] text-[#1A3626] border border-[#EAE5D9] text-[10px] font-bold px-3 py-1.5 rounded-full flex items-center gap-1.5 shadow-sm uppercase tracking-widest">
                   <div className="w-2 h-2 bg-amber-500 rounded-full animate-pulse"></div>
-                  Sisa Waktu: 2 Hari
+                  Sisa 2 Hari
                 </div>
               </div>
-              <span className="text-[10px] font-bold text-emerald-600 uppercase tracking-wider mb-2">{item.category}</span>
-              <h3 className="font-bold text-xl text-slate-800 pr-24 mb-4">{item.item_name}</h3>
+              <span className="text-[10px] font-bold text-[#1A3626]/40 uppercase tracking-widest mb-2">{item.category}</span>
+              <h3 className="font-serif font-bold text-2xl text-[#1A3626] pr-28 mb-5 leading-snug">{item.item_name}</h3>
               
-              <div className="grid grid-cols-2 gap-4 mb-4 bg-slate-50 p-4 rounded-2xl border border-slate-100">
+              <div className="grid grid-cols-2 gap-4 mb-2 bg-[#FAFAF8] p-5 rounded-xl border border-[#EAE5D9]">
                 <div>
-                  <p className="text-xs text-slate-500 mb-1">Kebutuhan</p>
-                  <p className="font-bold text-slate-800">{item.volume} unit</p>
+                  <p className="text-[10px] font-bold text-[#1A3626]/40 uppercase tracking-widest mb-1">Kebutuhan</p>
+                  <p className="font-bold text-[#1A3626] text-lg">{item.volume} <span className="text-sm font-medium text-[#1A3626]/60">unit</span></p>
                 </div>
                 <div>
-                  <p className="text-xs text-slate-500 mb-1">Budget Maksimal</p>
-                  <p className="font-bold text-[var(--amber-sun)]">Rp{Number(item.budget_limit).toLocaleString('id-ID')}</p>
+                  <p className="text-[10px] font-bold text-[#1A3626]/40 uppercase tracking-widest mb-1">Anggaran</p>
+                  <p className="font-serif font-bold text-amber-600 text-lg">Rp{Number(item.budget_limit).toLocaleString('id-ID')}</p>
                 </div>
               </div>
               
               {item.notes && <div className={styles.rfqNotes}>"{item.notes}"</div>}
               
-              <div className="mt-auto pt-2">
-                <button onClick={() => openBidModal(item)} className="w-full py-3.5 bg-[var(--green-nature)] hover:bg-[#11733a] text-white font-bold rounded-2xl shadow-lg shadow-green-900/20 transition-all active:scale-95 flex items-center justify-center gap-2">
-                  <Handshake className="w-5 h-5" /> Berikan Penawaran
+              <div className="mt-auto pt-4">
+                <button onClick={() => openBidModal(item)} className="w-full py-4 bg-[#1A3626] hover:bg-amber-600 text-[#F4EFE6] font-bold rounded-xl shadow-md transition-all active:scale-95 flex items-center justify-center gap-2">
+                  <Handshake className="w-5 h-5" /> Ajukan Penawaran
                 </button>
               </div>
             </div>
@@ -108,42 +110,42 @@ export default function SupplierBiddingBoard() {
 
       {/* Bid Submission Modal */}
       {activeRfq && (
-        <div className="modal-overlay">
+        <div className="fixed inset-0 z-[200] flex items-center justify-center bg-black/60 backdrop-blur-sm p-4">
           <div className={styles.modalBox}>
-            <h2 className="text-2xl font-black text-slate-800 mb-1">Ajukan Penawaran</h2>
-            <p className="text-sm text-slate-500 mb-8 font-medium">Lelang: {activeRfq.item_name} ({activeRfq.volume} unit)</p>
-            <form onSubmit={submitBid} className="space-y-6">
+            <h2 className="text-2xl font-serif font-bold text-[#1A3626] mb-2">Penawaran Harga</h2>
+            <p className="text-sm text-[#1A3626]/60 mb-8 font-medium">Bursa: <span className="font-bold text-[#1A3626]">{activeRfq.item_name}</span> ({activeRfq.volume} unit)</p>
+            <form onSubmit={submitBid} className="space-y-8">
               <div>
-                <label className="block mb-2 text-sm font-semibold text-slate-700">Harga Penawaran / Satuan</label>
-                <div className="bg-slate-50 p-6 rounded-2xl border border-slate-200 shadow-inner">
-                  <div className="text-center mb-6">
-                    <span className="text-4xl font-black text-emerald-600">Rp{(bidPrice || 0).toLocaleString('id-ID')}</span>
+                <label className="block mb-3 text-xs font-bold text-[#1A3626]/70 uppercase tracking-widest">Harga Jual per Satuan</label>
+                <div className="bg-[#FAFAF8] p-8 rounded-2xl border border-[#EAE5D9] shadow-inner">
+                  <div className="text-center mb-8">
+                    <span className="text-4xl font-serif font-bold text-[#1A3626]">Rp{(bidPrice || 0).toLocaleString('id-ID')}</span>
                   </div>
                   <input 
                     type="range" 
                     min="100" 
                     max={activeRfq.budget_limit} 
                     step="100"
-                    className="w-full h-2 bg-slate-300 rounded-lg appearance-none cursor-pointer accent-[var(--green-nature)]"
+                    className="w-full h-2 bg-[#EAE5D9] rounded-lg appearance-none cursor-pointer accent-[#1A3626]"
                     value={bidPrice || 0}
                     onChange={(e) => setBidPrice(Number(e.target.value))}
                   />
-                  <div className="flex justify-between text-xs text-slate-500 mt-3 font-semibold uppercase tracking-wider">
-                    <span>Rp 100</span>
+                  <div className="flex justify-between text-[10px] text-[#1A3626]/50 mt-4 font-bold uppercase tracking-widest">
+                    <span>Min: Rp 100</span>
                     <span>Max: Rp {activeRfq.budget_limit.toLocaleString('id-ID')}</span>
                   </div>
                 </div>
               </div>
               <div>
-                <label className="block mb-2 text-sm font-semibold text-slate-700">Pesan untuk Konsumen (Opsional)</label>
-                <textarea className="w-full min-h-[100px] px-4 py-3 rounded-2xl bg-slate-50 border border-slate-200 text-slate-800 focus:bg-white focus:border-emerald-500 focus:ring-4 focus:ring-emerald-500/10 transition-all outline-none" placeholder="Beri tahu konsumen keunggulan produk Anda..."
+                <label className="block mb-3 text-xs font-bold text-[#1A3626]/70 uppercase tracking-widest">Catatan Penawaran (Opsional)</label>
+                <textarea className="w-full min-h-[120px] px-5 py-4 rounded-xl bg-[#FAFAF8] border border-[#EAE5D9] text-[#1A3626] font-medium focus:bg-white focus:border-amber-500 focus:ring-4 focus:ring-amber-500/10 transition-all outline-none resize-none" placeholder="Deskripsikan keunggulan kualitas komoditas, kesiapan stok, atau layanan pengiriman Anda..."
                   value={bidNotes} onChange={(e) => setBidNotes(e.target.value)} />
               </div>
               {bidError && <p className={styles.bidErrorBox}>{bidError}</p>}
               <div className={styles.modalFooter}>
-                <button type="button" onClick={() => setActiveRfq(null)} className="flex-1 py-3.5 rounded-2xl bg-slate-100 hover:bg-slate-200 text-slate-600 font-bold transition-colors" disabled={isSubmitting}>Batal</button>
-                <button type="submit" className="flex-1 py-3.5 rounded-2xl bg-[var(--green-nature)] hover:bg-[#11733a] text-white font-bold shadow-lg shadow-green-900/20 transition-all active:scale-95 flex items-center justify-center" disabled={isSubmitting || !bidPrice}>
-                  {isSubmitting ? <Loader2 className="w-5 h-5 animate-spin" /> : 'Kirim Tawaran'}
+                <button type="button" onClick={() => setActiveRfq(null)} className="flex-1 py-4 rounded-full bg-[#FAFAF8] border border-[#EAE5D9] hover:bg-[#F4EFE6] text-[#1A3626] font-bold transition-colors" disabled={isSubmitting}>Batalkan</button>
+                <button type="submit" className="flex-1 py-4 rounded-full bg-[#1A3626] hover:bg-amber-600 text-[#F4EFE6] font-bold shadow-md transition-all active:scale-95 flex items-center justify-center" disabled={isSubmitting || !bidPrice}>
+                  {isSubmitting ? <Loader2 className="w-5 h-5 animate-spin" /> : 'Kirim Penawaran'}
                 </button>
               </div>
             </form>
