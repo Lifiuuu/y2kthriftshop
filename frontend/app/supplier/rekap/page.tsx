@@ -1,5 +1,6 @@
 'use client'
 
+import { formatPaymentMethod, getProductSubtotal, getSupplierGrossIncome } from '@/lib/orderPricing'
 import { useSupplierRekap } from './useSupplierRekap'
 import { FileSpreadsheet, Download, Search, Calendar, ArrowLeft, Loader2 } from 'lucide-react'
 import { format } from 'date-fns'
@@ -36,15 +37,20 @@ export default function SupplierRekapPage() {
 
     // Create Data Rows
     const dataRows = data.orders.map((order: any) => {
-      const itemSubtotal = order.items.reduce((sum: number, item: any) => sum + (Number(item.quantity) * Number(item.unit_price)), 0)
+      const itemSubtotal = getProductSubtotal(order)
       const ongkir = Number(order.delivery_fee) || 0
-      const total = itemSubtotal + ongkir
+      const total = getSupplierGrossIncome(order)
       
       return [
         format(new Date(order.created_at), 'yyyy-MM-dd HH:mm'),
         order.id,
+<<<<<<< HEAD
+        order.customer?.full_name || 'Pelanggan',
+        formatPaymentMethod(order.payment_method, order.xendit_payment_channel),
+=======
         order.customer?.full_name || 'Mitra B2B',
         translatePayment(order.payment_method),
+>>>>>>> de06326254f3d5da67295d3f865c4cb4c73e0011
         translateStatus(order.status),
         itemSubtotal,
         ongkir,
@@ -102,6 +108,8 @@ export default function SupplierRekapPage() {
     return statusMap[s] || s
   }
 
+<<<<<<< HEAD
+=======
   const translatePayment = (s: string) => {
     const payMap: Record<string, string> = {
       cod: 'Bayar Tunai',
@@ -111,6 +119,7 @@ export default function SupplierRekapPage() {
     return payMap[s] || s
   }
 
+>>>>>>> de06326254f3d5da67295d3f865c4cb4c73e0011
   return (
     <div className="font-sans space-y-8">
       {/* Header */}
@@ -248,7 +257,8 @@ export default function SupplierRekapPage() {
                 <tbody className="divide-y divide-[#EAE5D9]">
                   {data.orders.length > 0 ? (
                     data.orders.map((order: any) => {
-                      const itemSubtotal = order.items.reduce((sum: number, item: any) => sum + (Number(item.quantity) * Number(item.unit_price)), 0)
+                      const itemSubtotal = getProductSubtotal(order)
+                      const grossIncome = getSupplierGrossIncome(order)
                       return (
                         <tr key={order.id} className="hover:bg-[#FAFAF8] transition-colors">
                           <td className="p-5 text-[#1A3626]/60 font-medium whitespace-nowrap">
@@ -260,8 +270,13 @@ export default function SupplierRekapPage() {
                           <td className="p-5 font-bold text-[#1A3626]">
                             {order.customer?.full_name || 'Mitra Anonim'}
                           </td>
+<<<<<<< HEAD
+                          <td className="p-4 text-slate-600">
+                            {formatPaymentMethod(order.payment_method, order.xendit_payment_channel)}
+=======
                           <td className="p-5 text-[#1A3626]/80 font-medium">
                             {translatePayment(order.payment_method)}
+>>>>>>> de06326254f3d5da67295d3f865c4cb4c73e0011
                           </td>
                           <td className="p-5 text-[#1A3626]/80 font-medium">
                             {translateStatus(order.status)}
@@ -272,8 +287,13 @@ export default function SupplierRekapPage() {
                           <td className="p-5 text-[#1A3626]/60 text-right font-medium">
                             {formatRupiah(Number(order.delivery_fee) || 0)}
                           </td>
+<<<<<<< HEAD
+                          <td className="p-4 font-black text-[var(--green-nature)] text-right">
+                            {formatRupiah(grossIncome)}
+=======
                           <td className="p-5 font-serif font-bold text-amber-600 text-right text-lg">
                             {formatRupiah(itemSubtotal + (Number(order.delivery_fee) || 0))}
+>>>>>>> de06326254f3d5da67295d3f865c4cb4c73e0011
                           </td>
                         </tr>
                       )

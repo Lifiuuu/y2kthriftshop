@@ -91,6 +91,11 @@ export function StoreSlideOver({ store, onClose, onVerify, onReject, isProcessin
               )}
             </div>
             
+<<<<<<< HEAD
+            <div className="p-4 bg-slate-50/50 rounded-2xl border border-slate-100">
+              <h4 className="text-xs font-bold text-slate-400 uppercase tracking-wider mb-2">Informasi Pembayaran</h4>
+              <div className="grid grid-cols-2 gap-4">
+=======
             <div className="p-6 bg-[#FAFAF8] rounded-2xl border border-[#EAE5D9]">
               <h4 className="text-[10px] font-bold text-[#1A3626]/40 uppercase tracking-widest mb-4">QRIS Pembayaran</h4>
               {store.qris_image ? (
@@ -110,6 +115,7 @@ export function StoreSlideOver({ store, onClose, onVerify, onReject, isProcessin
             <div className="p-6 bg-[#FAFAF8] rounded-2xl border border-[#EAE5D9]">
               <h4 className="text-[10px] font-bold text-[#1A3626]/40 uppercase tracking-widest mb-4">Informasi Pembayaran</h4>
               <div className="grid grid-cols-2 gap-y-6 gap-x-4">
+>>>>>>> de06326254f3d5da67295d3f865c4cb4c73e0011
                 <div>
                   <p className="text-[10px] font-bold text-[#1A3626]/40 uppercase tracking-widest mb-1">Bank</p>
                   <p className="text-sm font-bold text-[#1A3626]">{store.bank_name || '-'}</p>

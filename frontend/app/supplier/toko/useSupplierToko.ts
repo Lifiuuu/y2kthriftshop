@@ -31,7 +31,6 @@ export interface StorePreviewData {
   delivery_fee_per_km?: number
   delivery_time_slots?: string[]
   proof_of_land_image?: string
-  qris_image?: string
 }
 
 const STORE_PREVIEW_CACHE_KEY = 'agri-store-preview-v1'
@@ -80,7 +79,6 @@ export function useSupplierToko() {
 
   // File uploads
   const [proofOfLandImage, setProofOfLandImage] = useState<File | null>(null)
-  const [qrisImage, setQrisImage] = useState<File | null>(null)
 
   // Payment
   const [bankName, setBankName] = useState('')
@@ -231,9 +229,7 @@ export function useSupplierToko() {
 
     try {
       let proofUrl: string | null = null
-      let qrisUrl: string | null = null
       if (proofOfLandImage) proofUrl = await uploadImageToSupabase(proofOfLandImage, 'proofs')
-      if (qrisImage) qrisUrl = await uploadImageToSupabase(qrisImage, 'qris')
 
       const normalizedSlots = normalizeDeliveryTimeSlots(deliveryTimeSlots)
       const payload: any = {
@@ -245,7 +241,6 @@ export function useSupplierToko() {
         delivery_time_slots: normalizedSlots.filter(s => s.trim() !== '' && s !== ' - '),
       }
       if (proofUrl) payload.proof_of_land_image = proofUrl
-      if (qrisUrl) payload.qris_image = qrisUrl
 
       if (store) {
         const res = await api.stores.update(store.id, payload)
@@ -255,7 +250,6 @@ export function useSupplierToko() {
           ...payload,
           delivery_time_slots: normalizeDeliveryTimeSlots(payload.delivery_time_slots),
           proof_of_land_image: proofUrl || previewData?.proof_of_land_image,
-          qris_image: qrisUrl || previewData?.qris_image,
         }
         setPreviewData(mergedPreview)
         if (typeof window !== 'undefined') {
@@ -271,7 +265,6 @@ export function useSupplierToko() {
           ...payload,
           delivery_time_slots: normalizeDeliveryTimeSlots(payload.delivery_time_slots),
           proof_of_land_image: proofUrl || undefined,
-          qris_image: qrisUrl || undefined,
         }
         setPreviewData(mergedPreview)
         if (typeof window !== 'undefined') {
@@ -290,7 +283,7 @@ export function useSupplierToko() {
     }
   }
 
-  const hasChanges = isDirty || proofOfLandImage !== null || qrisImage !== null || bankName !== '' || deliveryFeePerKm !== ''
+  const hasChanges = isDirty || proofOfLandImage !== null || bankName !== '' || deliveryFeePerKm !== ''
 
   return {
     store, previewData, isLoading, isSaving, toast, hasChanges,
@@ -302,7 +295,6 @@ export function useSupplierToko() {
     register, handleSubmit, errors, reset,
     // File uploads
     proofOfLandImage, setProofOfLandImage,
-    qrisImage, setQrisImage,
     // Payment
     bankName, setBankName,
     accountNumber, setAccountNumber,

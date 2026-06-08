@@ -18,7 +18,9 @@ export default function CheckoutPage() {
     deliveryTimeSlots, selectedDeliveryTime, setSelectedDeliveryTime,
     isLoading, isSubmitting, error,
     getDeliveryFee,
-    localTotalPrice, totalDeliveryFee, grandTotal,
+    localTotalPrice, totalDeliveryFee,
+    adminFee, serviceFee, platformFeeTotal,
+    grandTotal,
     handleCheckout,
     // Address modal
     isAddressModalOpen, setIsAddressModalOpen,
@@ -191,30 +193,25 @@ export default function CheckoutPage() {
             
             <div className="flex-1">
               <div className="flex flex-wrap gap-4">
-                {(['cod', 'va', 'qris'] as const).map((method) => {
-                  const labels: Record<string, string> = {
-                    cod: 'Tunai di Tempat (COD)',
-                    va: 'Transfer Bank (VA)',
-                    qris: 'E-Wallet (QRIS)',
-                  }
-                  
+                {([
+                  { id: 'cod' as const, label: 'Tunai di Tempat (COD)' },
+                  { id: 'xendit' as const, label: 'Pembayaran Online (Xendit)' },
+                ]).map(({ id, label }) => {
                   const storeIdsInCart = Object.keys(groupedItems)
                   let isDisabled = false
                   let disableReason = ''
                   
-                  if (method === 'va') {
-                    isDisabled = !storeIdsInCart.every(id => storesCache[id]?.account_number)
-                    if (isDisabled) disableReason = 'Transfer bank belum didukung oleh produsen ini'
-                  } else if (method === 'qris') {
-                    isDisabled = !storeIdsInCart.every(id => storesCache[id]?.qris_image)
-                    if (isDisabled) disableReason = 'QRIS belum didukung oleh produsen ini'
+                  if (id === 'xendit') {
+                    isDisabled = !storeIdsInCart.every(sId => storesCache[sId]?.xendit_sub_account_id)
+                    if (isDisabled) disableReason = 'Pembayaran online belum didukung oleh produsen ini'
                   }
 
-                  const isActive = paymentMethod === method;
+                  const isActive = paymentMethod === id;
+
                   return (
-                    <div key={method} className="relative group">
+                    <div key={id} className="relative group">
                       <button
-                        onClick={() => !isDisabled && setPaymentMethod(method)}
+                        onClick={() => !isDisabled && setPaymentMethod(id)}
                         disabled={isDisabled}
                         className={`px-6 py-3 rounded-xl border-2 text-sm font-bold transition-all relative overflow-hidden ${
                           isDisabled
@@ -224,7 +221,7 @@ export default function CheckoutPage() {
                               : 'border-[#EAE5D9] text-[#1A3626]/70 hover:border-amber-300 hover:bg-[#FAFAF8]'
                         }`}
                       >
-                        {labels[method]}
+                        {label}
                         {isActive && !isDisabled && (
                           <div className="absolute bottom-0 right-0 w-0 h-0 border-l-[20px] border-b-[20px] border-l-transparent border-b-[#1A3626]">
                             <CheckCircle2 className="w-3 h-3 text-[#F4EFE6] absolute right-[-18px] bottom-[-18px]" />
@@ -243,8 +240,12 @@ export default function CheckoutPage() {
               
               <div className="mt-6 p-5 bg-[#FAFAF8] rounded-xl border border-[#EAE5D9] text-sm text-[#1A3626]/70 leading-relaxed font-medium">
                 {paymentMethod === 'cod' && 'Selesaikan pembayaran secara tunai langsung kepada produsen saat komoditas tiba di lokasi Anda.'}
-                {paymentMethod === 'va' && 'Proses cepat dengan verifikasi otomatis. Komoditas segera disiapkan setelah pembayaran diterima.'}
-                {paymentMethod === 'qris' && 'Pembayaran digital aman dan praktis menggunakan aplikasi E-Wallet atau Mobile Banking pilihan Anda.'}
+                {paymentMethod === 'xendit' && (
+                  <>
+                    Anda akan diarahkan ke halaman pembayaran Xendit. Pilih metode yang tersedia:
+                    <span className="font-semibold text-[#1A3626]"> Transfer Bank (VA), QRIS, atau E-Wallet</span> (GoPay, OVO, Dana, dll).
+                  </>
+                )}
               </div>
             </div>
           </div>
@@ -264,10 +265,18 @@ export default function CheckoutPage() {
                 <span>Total Estimasi Logistik</span>
                 <span className="font-serif font-bold text-[#1A3626]">Rp{Number(totalDeliveryFee).toLocaleString('id-ID', { maximumFractionDigits: 0 })}</span>
               </div>
+              
+              {adminFee > 0 && (
+                <div className="flex justify-between text-[#1A3626]/70 font-medium">
+                  <span className="flex items-center gap-1">Biaya Admin <span className="text-[10px] text-[#1A3626]/40 uppercase tracking-widest">(Gateway)</span></span>
+                  <span className="font-serif font-bold text-[#1A3626]">Rp{adminFee.toLocaleString('id-ID')}</span>
+                </div>
+              )}
               <div className="flex justify-between text-[#1A3626]/70 font-medium">
                 <span>Biaya Layanan Platform</span>
-                <span className="font-serif font-bold text-[#1A3626]">Rp0</span>
+                <span className="font-serif font-bold text-[#1A3626]">Rp{serviceFee.toLocaleString('id-ID')}</span>
               </div>
+
               <div className="flex justify-between items-end pt-5 mt-3 border-t border-[#EAE5D9]">
                 <span className="text-[10px] font-bold text-[#1A3626]/50 uppercase tracking-[0.2em] mb-1">Total Pembayaran</span>
                 <span className="text-3xl font-serif font-bold text-amber-600 leading-none">Rp{Number(grandTotal).toLocaleString('id-ID', { maximumFractionDigits: 0 })}</span>

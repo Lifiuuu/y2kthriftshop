@@ -10,6 +10,7 @@ use App\Http\Controllers\Api\AdminController;
 use App\Http\Controllers\Api\CategoryController;
 use App\Http\Controllers\Api\UnitController;
 use App\Http\Controllers\Api\SupplierController;
+use App\Http\Controllers\Api\XenditWebhookController;
 use Illuminate\Support\Facades\Route;
 
 /*
@@ -32,6 +33,9 @@ Route::get('/health', fn() => response()->json(['status' => 'ok', 'app' => 'Agri
 Route::post('/auth/register', [AuthController::class, 'register']);
 // Supabase auth webhooks (user created)
 Route::post('/supabase/webhook', [\App\Http\Controllers\Api\SupabaseWebhookController::class, 'handle']);
+
+// Xendit payment webhook (public — validated via x-callback-token header)
+Route::post('/webhooks/xendit', [XenditWebhookController::class, 'handle']);
 
 // Public product browsing (geo-filtered catalog)
 Route::get('/products', [ProductController::class, 'index']);
@@ -62,11 +66,13 @@ Route::middleware('jwt')->group(function () {
 Route::middleware('jwt:customer')->group(function () {
     // Orders - Spot Market
     Route::post('/orders', [OrderController::class, 'store']);
-    Route::post('/orders/{id}/confirm-payment', [OrderController::class, 'confirmPayment']);
-    Route::put('/orders/{id}/receipt', [OrderController::class, 'uploadReceipt']);
     Route::put('/orders/{id}/cancel', [OrderController::class, 'cancel']);
     Route::post('/orders/scan-barcode', [OrderController::class, 'scanBarcode']);
     Route::get('/orders', [OrderController::class, 'index']);
+
+    // Xendit payment flow
+    Route::post('/orders/{id}/release-funds', [OrderController::class, 'releaseFunds']);
+    Route::post('/orders/{id}/complaint', [OrderController::class, 'complaint']);
 
     // Bidding (RFQ) - Consumer side
     Route::post('/requests', [BiddingController::class, 'storeRequest']);
@@ -90,7 +96,6 @@ Route::middleware('jwt:supplier')->group(function () {
 
     // Orders - Supplier side
     Route::get('/supplier/orders', [OrderController::class, 'supplierIndex']);
-    Route::put('/supplier/orders/{id}/confirm-payment', [OrderController::class, 'supplierConfirmPayment']);
     Route::put('/supplier/orders/{id}/ship', [OrderController::class, 'ship']);
 
     // Bidding - Supplier side (RFQ board + bid submission)
@@ -100,6 +105,10 @@ Route::middleware('jwt:supplier')->group(function () {
     // Sales analytics
     Route::get('/supplier/sales-summary', [SupplierController::class, 'salesSummary']);
     Route::get('/supplier/sales-recap', [SupplierController::class, 'salesRecap']);
+
+    // Financial balance (Xendit escrow + active balance)
+    Route::get('/supplier/balance', [SupplierController::class, 'balance']);
+    Route::post('/supplier/withdraw', [StoreController::class, 'withdraw']);
 });
 
 // ── Admin routes ───────────────────────────────────────────────────────────
@@ -121,8 +130,16 @@ Route::middleware('jwt:admin')->prefix('admin')->group(function () {
     // B2B Registration
     Route::post('/b2b-register', [AdminController::class, 'b2bRegister']);
 
+    // Platform Finance
+    Route::get('/finance', [AdminController::class, 'finance']);
+    Route::post('/withdraw', [AdminController::class, 'withdraw']);
+
     // Transaction Ledger
     Route::get('/ledger', [AdminController::class, 'ledger']);
+
+    // Dispute management (Xendit refund approval)
+    Route::get('/disputes', [AdminController::class, 'disputes']);
+    Route::post('/orders/{id}/refund', [OrderController::class, 'processRefund']);
 
     // Master Data — Categories
     Route::post('/categories', [CategoryController::class, 'store']);

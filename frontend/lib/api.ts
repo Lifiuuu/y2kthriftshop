@@ -153,18 +153,6 @@ export const api = {
     supplierList: (status?: string) =>
       apiFetch<PaginatedResponse<Order>>('/supplier/orders' + (status ? `?status=${status}` : '')),
 
-    confirmPayment: (id: string) =>
-      apiFetch(`/orders/${id}/confirm-payment`, { method: 'POST' }),
-
-    uploadReceipt: (id: string, url: string) =>
-      apiFetch<{ order: Order }>(`/orders/${id}/receipt`, {
-        method: 'PUT',
-        body: JSON.stringify({ payment_receipt_url: url }),
-      }),
-
-    supplierConfirmPayment: (id: string) =>
-      apiFetch<{ order: Order }>(`/supplier/orders/${id}/confirm-payment`, { method: 'PUT' }),
-
     cancel: (id: string) =>
       apiFetch<{ order: Order }>(`/orders/${id}/cancel`, { method: 'PUT' }),
 
@@ -176,6 +164,16 @@ export const api = {
 
     get: (id: string) =>
       apiFetch<{ order: Order }>(`/orders/${id}`),
+
+    // Xendit payment flow
+    releaseFunds: (id: string) =>
+      apiFetch<{ message: string; order: Order }>(`/orders/${id}/release-funds`, { method: 'POST' }),
+
+    complaint: (id: string, data: ComplaintPayload) =>
+      apiFetch<{ message: string; order: Order }>(`/orders/${id}/complaint`, {
+        method: 'POST',
+        body: JSON.stringify(data),
+      }),
   },
 
   // ── Bidding ───────────────────────────────────────────────────────────────
@@ -232,6 +230,9 @@ export const api = {
       apiFetch('/admin/b2b-register', { method: 'POST', body: JSON.stringify(data) }),
     ledger: (granularity: 'monthly' | 'weekly' | 'daily' = 'monthly') =>
       apiFetch<LedgerResponse>(`/admin/ledger?granularity=${granularity}`),
+    finance: () => apiFetch<AdminFinanceResponse>('/admin/finance'),
+    withdraw: (payload: { amount: number; bank_code: string; account_number: string; account_owner: string }) =>
+      apiFetch('/admin/withdraw', { method: 'POST', body: JSON.stringify(payload) }),
     createCategory: (name: string) => apiFetch('/admin/categories', { method: 'POST', body: JSON.stringify({ name }) }),
     updateCategory: (id: string, name: string) => apiFetch(`/admin/categories/${id}`, { method: 'PUT', body: JSON.stringify({ name }) }),
     deleteCategory: (id: string) => apiFetch(`/admin/categories/${id}`, { method: 'DELETE' }),
@@ -250,8 +251,18 @@ export const api = {
 
   supplier: {
     salesSummary: (months = 12) => apiFetch<SalesSummaryResponse>(`/supplier/sales-summary?months=${months}`),
+    balance: () => apiFetch<BalanceResponse>('/supplier/balance'),
     salesRecap: (params?: Record<string, string>) => 
       apiFetch<SalesRecapResponse>('/supplier/sales-recap' + (params ? '?' + new URLSearchParams(params).toString() : '')),
+    withdraw: (amount: number) =>
+      apiFetch<{ message: string; active_balance: number }>('/supplier/withdraw', { method: 'POST', body: JSON.stringify({ amount }) }),
+  },
+
+  // Admin dispute management
+  disputes: {
+    list: () => apiFetch<PaginatedResponse<Refund>>('/admin/disputes'),
+    approve: (orderId: string) =>
+      apiFetch<{ message: string; order: Order }>(`/admin/orders/${orderId}/refund`, { method: 'POST' }),
   },
 }
 
@@ -279,10 +290,10 @@ export interface Store {
   location_long?: number
   verified: boolean
   proof_of_land_image?: string
-  qris_image?: string
   bank_name?: string
   account_number?: string
   account_owner?: string
+  xendit_sub_account_id?: string | null
   delivery_fee_per_km?: number
   delivery_time_slots?: string[]
   created_at?: string
@@ -311,16 +322,22 @@ export interface Order {
   source: 'catalog' | 'bidding'
   payment_method: 'va' | 'qris' | 'cod'
   payment_status: 'unpaid' | 'paid'
+  xendit_payment_channel?: string | null
   delivery_barcode: string
-  status: 'pending' | 'processing' | 'shipped' | 'completed' | 'cancelled'
+  status: 'pending' | 'processing' | 'shipped' | 'completed' | 'cancelled' | 'komplain' | 'refunded'
   total_price: number
   delivery_distance_km?: number
   delivery_fee: number
+  admin_fee?: number
+  service_fee?: number
+  payment_url?: string | null
+  xendit_invoice_id?: string | null
   delivery_address?: string
   delivery_time?: string | null
   items?: OrderItem[]
   store?: Store
   customer?: Profile
+  refund?: Refund
   created_at?: string
   payment_receipt_url?: string
 }
@@ -450,11 +467,12 @@ export interface LedgerRow {
   period: string
   total_orders: number
   total_revenue: number
+  platform_revenue: number
 }
 
 export interface LedgerResponse {
   granularity: string
-  summary: { total_orders: number; total_revenue: number }
+  summary: { total_orders: number; total_revenue: number; platform_revenue: number }
   rows: LedgerRow[]
 }
 
@@ -481,4 +499,47 @@ export interface SalesRecapResponse {
     end_date: string
   }
   orders: Order[]
+}
+
+export interface Refund {
+  id: string
+  order_id: string
+  reason: string
+  evidence_url?: string | null
+  bank_code: string
+  account_number: string
+  account_name?: string | null
+  amount: number
+  status: 'pending' | 'approved' | 'failed'
+  failure_reason?: string | null
+  order?: Order
+  created_at?: string
+}
+
+export interface StorePenalty {
+  id: string
+  store_id: string
+  order_id?: string | null
+  penalty_amount: number
+  reason: string
+  order?: Order
+  created_at?: string
+}
+
+export interface BalanceResponse {
+  escrow_balance: number
+  active_balance: number
+  penalties: StorePenalty[]
+}
+
+export interface ComplaintPayload {
+  reason: string
+  bank_code: string
+  account_number: string
+  account_name?: string
+  evidence_url?: string
+}
+
+export interface AdminFinanceResponse {
+  xendit_balance: number
 }

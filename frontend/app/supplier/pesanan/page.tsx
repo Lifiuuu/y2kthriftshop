@@ -2,6 +2,7 @@
 
 import { Loader2, PackageSearch, Store as StoreIcon, Eye, MapPin, ArrowLeft } from 'lucide-react'
 import Link from 'next/link'
+import { getSupplierGrossIncome } from '@/lib/orderPricing'
 import { useSupplierPesanan, TabKey } from './useSupplierPesanan'
 import { format } from 'date-fns'
 import { id } from 'date-fns/locale'
@@ -113,7 +114,7 @@ export default function SupplierOrdersPage() {
                         </div>
                       </td>
                       <td className="px-6 py-5">
-                        <div className="text-base font-serif font-bold text-amber-600">Rp {new Intl.NumberFormat('id-ID', { maximumFractionDigits: 0 }).format(order.total_price)}</div>
+                        <div className="text-base font-serif font-bold text-amber-600">Rp {new Intl.NumberFormat('id-ID', { maximumFractionDigits: 0 }).format(getSupplierGrossIncome(order))}</div>
                         <div className={`text-[10px] font-bold uppercase tracking-widest mt-1.5 ${order.payment_status === 'paid' ? 'text-[#1A3626]' : 'text-amber-600'}`}>
                           {order.payment_status === 'paid' ? '✔ LUNAS' : '⏳ TERTUNDA'}
                         </div>

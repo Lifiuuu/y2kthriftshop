@@ -27,7 +27,8 @@ class SupplierController extends Controller
             return response()->json(['months' => [], 'total_revenue' => 0, 'total_orders' => 0]);
         }
 
-        // Aggregate per-month totals from orders belonging to this supplier's store
+        // Revenue for supplier = subtotal_items + delivery_fee (what they actually receive)
+        // Platform fee (admin_fee + service_fee) is retained by AgriDirect — NOT supplier income
         $rows = DB::table('orders')
             ->join('order_items', 'orders.id', '=', 'order_items.order_id')
             ->where('orders.store_id', $store->id)
@@ -35,9 +36,21 @@ class SupplierController extends Controller
             ->where('orders.created_at', '>=', now()->subMonths($months)->startOfMonth())
             ->selectRaw("TO_CHAR(DATE_TRUNC('month', orders.created_at), 'YYYY-MM') as month")
             ->selectRaw("COUNT(DISTINCT orders.id) as order_count")
-            ->selectRaw("SUM(order_items.quantity * order_items.unit_price) as revenue")
-            ->groupByRaw("DATE_TRUNC('month', orders.created_at)")
+            ->selectRaw("SUM(order_items.quantity * order_items.unit_price) + MAX(orders.delivery_fee) as revenue")
+            ->groupByRaw("DATE_TRUNC('month', orders.created_at), orders.id")
             ->orderByRaw("DATE_TRUNC('month', orders.created_at) ASC")
+            ->get();
+
+        // Re-group by month to aggregate properly (subquery approach)
+        $monthly = DB::table('orders')
+            ->where('store_id', $store->id)
+            ->where('status', 'completed')
+            ->where('created_at', '>=', now()->subMonths($months)->startOfMonth())
+            ->selectRaw("TO_CHAR(DATE_TRUNC('month', created_at), 'YYYY-MM') as month")
+            ->selectRaw("COUNT(*) as order_count")
+            ->selectRaw("SUM(total_price - COALESCE(admin_fee, 0) - COALESCE(service_fee, 0)) as revenue")
+            ->groupByRaw("DATE_TRUNC('month', created_at)")
+            ->orderByRaw("DATE_TRUNC('month', created_at) ASC")
             ->get();
 
         $activeOrders = DB::table('orders')
@@ -51,9 +64,9 @@ class SupplierController extends Controller
             ->count();
 
         return response()->json([
-            'months'         => $rows,
-            'total_revenue'  => $rows->sum('revenue'),
-            'total_orders'   => $rows->sum('order_count'),
+            'months'         => $monthly,
+            'total_revenue'  => $monthly->sum('revenue'),
+            'total_orders'   => $monthly->sum('order_count'),
             'active_orders'  => $activeOrders,
             'total_products' => $totalProducts,
         ]);
@@ -110,6 +123,28 @@ class SupplierController extends Controller
                 'end_date' => $endDate,
             ],
             'orders' => $orders
+        ]);
+    }
+
+    /**
+     * GET /api/supplier/balance
+     * Returns the supplier's financial balance: escrow, active, and recent penalties.
+     */
+    public function balance(Request $request): JsonResponse
+    {
+        $profile = $request->get('auth_profile');
+        $store   = Store::where('owner_id', $profile->id)->firstOrFail();
+
+        $penalties = $store->penalties()
+            ->with('order')
+            ->latest()
+            ->take(20)
+            ->get();
+
+        return response()->json([
+            'escrow_balance' => $store->escrow_balance,
+            'active_balance' => $store->active_balance,
+            'penalties'      => $penalties,
         ]);
     }
 }

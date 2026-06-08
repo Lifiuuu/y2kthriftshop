@@ -3,6 +3,13 @@
 import { useState, useEffect } from 'react'
 import { useParams, useRouter } from 'next/navigation'
 import { api, Order } from '@/lib/api'
+import {
+  formatPaymentMethod,
+  getProductSubtotal,
+  getSupplierGrossIncome,
+  getSupplierNetIncome,
+  getSupplierPlatformFee,
+} from '@/lib/orderPricing'
 import { Loader2, ArrowLeft, PackageCheck, MapPin, AlertCircle, QrCode } from 'lucide-react'
 import Link from 'next/link'
 
@@ -49,20 +56,6 @@ export default function SupplierOrderDetailPage() {
     }
   }
 
-  const handleConfirmPayment = async () => {
-    setIsProcessing(true)
-    setError(null)
-    try {
-      await api.orders.supplierConfirmPayment(id as string)
-      alert('Pembayaran berhasil dikonfirmasi!')
-      await loadOrder()
-    } catch (err: any) {
-      setError(err.message || 'Gagal mengonfirmasi pembayaran.')
-    } finally {
-      setIsProcessing(false)
-    }
-  }
-
   if (isLoading) return <div className="flex justify-center py-12"><Loader2 className="w-8 h-8 animate-spin text-[var(--green-nature)]" /></div>
 
   if (error || !order) return (
@@ -75,18 +68,26 @@ export default function SupplierOrderDetailPage() {
   )
 
   const getStatusDisplay = (order: Order) => {
-    if (order.status === 'pending' && order.payment_receipt_url) {
-      return { text: 'Menunggu Konfirmasi', color: 'text-orange-800 bg-orange-100' }
-    }
     switch (order.status) {
-      case 'pending': return { text: 'Perlu Diproses', color: 'text-amber-800 bg-amber-100' }
+      case 'pending': return { text: 'Menunggu Pembayaran', color: 'text-amber-800 bg-amber-100' }
       case 'processing': return { text: 'Sedang Dikemas', color: 'text-blue-800 bg-blue-100' }
       case 'shipped': return { text: 'Siap Diambil / Dikirim', color: 'text-purple-800 bg-purple-100' }
       case 'completed': return { text: 'Selesai', color: 'text-green-800 bg-green-100' }
+      case 'komplain': return { text: 'Komplain Customer', color: 'text-red-800 bg-red-100' }
+      case 'refunded': return { text: 'Dikembalikan', color: 'text-gray-800 bg-gray-100' }
       default: return { text: order.status, color: 'text-gray-800 bg-gray-100' }
     }
   }
   const statusInfo = getStatusDisplay(order)
+
+  const deliveryFee = Number(order.delivery_fee) || 0
+  const adminFee = Number(order.admin_fee) || 0
+  const serviceFee = Number(order.service_fee) || 0
+
+  const subtotal = getProductSubtotal(order)
+  const grossIncome = getSupplierGrossIncome(order)
+  const supplierPlatformFee = getSupplierPlatformFee(order)
+  const netIncome = getSupplierNetIncome(order)
 
   return (
     <div className="max-w-4xl mx-auto pb-12">
@@ -166,7 +167,7 @@ export default function SupplierOrderDetailPage() {
             
             <div className="flex justify-between items-center pt-6 mt-4 border-t border-slate-100 print:border-black">
               <span className="text-sm font-medium text-slate-500 print:text-black">Metode Pembayaran</span>
-              <span className="font-bold text-slate-700 print:text-black uppercase">{order.payment_method === 'cod' ? 'Bayar di Tempat (COD)' : order.payment_method}</span>
+              <span className="font-bold text-slate-700 print:text-black">{formatPaymentMethod(order.payment_method, order.xendit_payment_channel)}</span>
             </div>
             
             <div className="flex justify-between items-center pt-3">
@@ -177,13 +178,49 @@ export default function SupplierOrderDetailPage() {
             </div>
 
             <div className="flex justify-between items-center pt-3">
-              <span className="text-sm font-medium text-slate-500 print:text-black">Ongkos Kirim</span>
-              <span className="font-bold text-slate-700 print:text-black">Rp {new Intl.NumberFormat('id-ID', { maximumFractionDigits: 0 }).format(order.delivery_fee || 0)}</span>
+              <span className="text-sm font-medium text-slate-500 print:text-black">Subtotal Produk</span>
+              <span className="font-bold text-slate-700 print:text-black">Rp {new Intl.NumberFormat('id-ID', { maximumFractionDigits: 0 }).format(subtotal)}</span>
             </div>
 
+            <div className="flex justify-between items-center pt-3">
+              <span className="text-sm font-medium text-slate-500 print:text-black">Ongkos Kirim</span>
+              <span className="font-bold text-slate-700 print:text-black">Rp {new Intl.NumberFormat('id-ID', { maximumFractionDigits: 0 }).format(deliveryFee)}</span>
+            </div>
+
+            {adminFee > 0 && (
+              <div className="flex justify-between items-center pt-3">
+                <span className="text-sm font-medium text-slate-500 print:text-black">Biaya Admin (Platform)</span>
+                <span className="font-bold text-slate-700 print:text-black">Rp {new Intl.NumberFormat('id-ID', { maximumFractionDigits: 0 }).format(adminFee)}</span>
+              </div>
+            )}
+
+            {serviceFee > 0 && (
+              <div className="flex justify-between items-center pt-3">
+                <span className="text-sm font-medium text-slate-500 print:text-black">Biaya Layanan</span>
+                <span className="font-bold text-slate-700 print:text-black">Rp {new Intl.NumberFormat('id-ID', { maximumFractionDigits: 0 }).format(serviceFee)}</span>
+              </div>
+            )}
+
+            <div className="flex justify-between items-center pt-4 mt-2 border-t border-slate-50 print:border-gray-200">
+              <span className="text-sm font-bold text-slate-600 print:text-black">Total Tagihan Customer</span>
+              <span className="font-bold text-slate-800 print:text-black">Rp {new Intl.NumberFormat('id-ID', { maximumFractionDigits: 0 }).format(order.total_price)}</span>
+            </div>
+
+            <div className="flex justify-between items-center pt-4 mt-2 border-t border-slate-50 print:border-gray-200">
+              <span className="text-sm font-bold text-slate-600 print:text-black">Pendapatan Kotor (Produk + Ongkir)</span>
+              <span className="font-bold text-slate-800 print:text-black">Rp {new Intl.NumberFormat('id-ID', { maximumFractionDigits: 0 }).format(grossIncome)}</span>
+            </div>
+
+            {supplierPlatformFee > 0 && (
+              <div className="flex justify-between items-center pt-2">
+                <span className="text-sm font-medium text-slate-500 print:text-black">Potongan Platform (1% Produk)</span>
+                <span className="font-bold text-red-600 print:text-black">- Rp {new Intl.NumberFormat('id-ID', { maximumFractionDigits: 0 }).format(supplierPlatformFee)}</span>
+              </div>
+            )}
+
             <div className="flex justify-between items-end pt-4 mt-4 border-t-2 border-slate-100 print:border-black">
-              <span className="text-sm font-bold text-slate-500 uppercase tracking-wider print:text-black">Total Tagihan</span>
-              <span className="text-3xl font-black text-[var(--green-nature)] print:text-black">Rp {new Intl.NumberFormat('id-ID', { maximumFractionDigits: 0 }).format(order.total_price)}</span>
+              <span className="text-sm font-bold text-slate-500 uppercase tracking-wider print:text-black">Pendapatan Bersih Anda</span>
+              <span className="text-3xl font-black text-[var(--green-nature)] print:text-black">Rp {new Intl.NumberFormat('id-ID', { maximumFractionDigits: 0 }).format(netIncome)}</span>
             </div>
           </div>
         </div>
@@ -195,28 +232,10 @@ export default function SupplierOrderDetailPage() {
           {order.status === 'pending' ? (
               <div className="text-center max-w-md mx-auto">
                 {order.payment_method !== 'cod' ? (
-                  order.payment_receipt_url ? (
-                    <div className="mb-6">
-                      <div className="bg-emerald-50 text-emerald-700 p-3 rounded-xl mb-4 text-sm font-bold flex items-center justify-center shadow-inner">
-                        Pembeli telah mengirim bukti pembayaran
-                      </div>
-                      <a href={order.payment_receipt_url} target="_blank" rel="noopener noreferrer" className="block mb-4 overflow-hidden rounded-xl border border-slate-200 shadow-sm hover:opacity-90 transition-opacity">
-                        <img src={order.payment_receipt_url} alt="Bukti Pembayaran" className="w-full max-h-48 object-cover" />
-                      </a>
-                      <button 
-                        onClick={handleConfirmPayment}
-                        disabled={isProcessing}
-                        className="w-full py-4 bg-emerald-600 hover:bg-emerald-700 text-white font-bold rounded-2xl shadow-lg transition-all active:scale-95 flex items-center justify-center gap-2"
-                      >
-                        {isProcessing ? <Loader2 className="w-5 h-5 animate-spin" /> : <PackageCheck className="w-5 h-5" />}
-                        Konfirmasi Pembayaran
-                      </button>
-                    </div>
-                  ) : (
-                    <div className="bg-amber-50 text-amber-700 p-4 rounded-xl text-sm font-bold mb-4">
-                      Menunggu pembeli mengunggah bukti pembayaran (Batas Waktu: 24 Jam)
-                    </div>
-                  )
+                  <div className="bg-amber-50 border border-amber-100 text-amber-800 p-5 rounded-2xl text-sm font-semibold">
+                    <p className="font-bold mb-1">Menunggu Pembayaran Xendit</p>
+                    <p className="text-amber-700">Customer akan diarahkan ke halaman pembayaran Xendit. Pesanan akan otomatis diproses setelah pembayaran berhasil dikonfirmasi melalui webhook.</p>
+                  </div>
                 ) : (
                   <div className="mb-4">
                     <p className="text-sm font-medium text-slate-600 mb-6 leading-relaxed">

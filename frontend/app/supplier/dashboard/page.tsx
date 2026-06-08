@@ -4,6 +4,7 @@ import { Package, ListOrdered, Bell, Loader2, Store as StoreIcon, ShieldCheck, L
 import Link from 'next/link'
 import dynamic from 'next/dynamic'
 import { useSupplierDashboard } from './useSupplierDashboard'
+import BalanceWidget from '@/components/BalanceWidget'
 
 const SalesChart = dynamic(() => import('@/components/SalesChart').then(m => ({ default: m.SalesChart })), {
   ssr: false,
@@ -164,6 +165,11 @@ export default function SupplierDashboard() {
           </div>
         </div>
         
+        {/* Balance Widget */}
+        <div className="col-span-1 lg:col-span-2">
+          <BalanceWidget />
+        </div>
+
       </div>
     </div>
   )

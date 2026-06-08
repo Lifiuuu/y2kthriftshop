@@ -6,6 +6,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 
 class Order extends Model
 {
@@ -20,28 +21,38 @@ class Order extends Model
         'source',
         'payment_method',
         'payment_status',
+        'payment_url',
+        'xendit_invoice_id',
+        'xendit_payment_channel',
         'delivery_barcode',
         'status',
         'total_price',
         'delivery_distance_km',
         'delivery_fee',
+        'admin_fee',
+        'service_fee',
         'delivery_address',
         'delivery_time',
         'payment_receipt_url',
     ];
 
     protected $casts = [
-        'total_price' => 'decimal:2',
+        'total_price'          => 'decimal:2',
         'delivery_distance_km' => 'decimal:2',
-        'delivery_fee' => 'decimal:2',
+        'delivery_fee'         => 'decimal:2',
+        'admin_fee'            => 'decimal:2',
+        'service_fee'          => 'decimal:2',
     ];
 
     // Valid state machine transitions
     public const VALID_TRANSITIONS = [
         'pending'    => ['processing', 'cancelled'],
         'processing' => ['shipped', 'cancelled'],
-        'shipped'    => ['completed'],
-        'completed'  => [],
+        'shipped'    => ['completed', 'komplain'],
+        'completed'  => ['komplain'],
+        'komplain'   => ['refunded'],
+        'refunded'   => [],
+        'cancelled'  => [],
     ];
 
     public function canTransitionTo(string $newStatus): bool
@@ -67,5 +78,10 @@ class Order extends Model
     public function items(): HasMany
     {
         return $this->hasMany(OrderItem::class);
+    }
+
+    public function refund(): HasOne
+    {
+        return $this->hasOne(Refund::class);
     }
 }
