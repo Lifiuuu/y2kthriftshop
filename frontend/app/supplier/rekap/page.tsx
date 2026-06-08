@@ -44,13 +44,8 @@ export default function SupplierRekapPage() {
       return [
         format(new Date(order.created_at), 'yyyy-MM-dd HH:mm'),
         order.id,
-<<<<<<< HEAD
-        order.customer?.full_name || 'Pelanggan',
-        formatPaymentMethod(order.payment_method, order.xendit_payment_channel),
-=======
         order.customer?.full_name || 'Mitra B2B',
-        translatePayment(order.payment_method),
->>>>>>> de06326254f3d5da67295d3f865c4cb4c73e0011
+        formatPaymentMethod(order.payment_method, order.xendit_payment_channel),
         translateStatus(order.status),
         itemSubtotal,
         ongkir,
@@ -108,18 +103,7 @@ export default function SupplierRekapPage() {
     return statusMap[s] || s
   }
 
-<<<<<<< HEAD
-=======
-  const translatePayment = (s: string) => {
-    const payMap: Record<string, string> = {
-      cod: 'Bayar Tunai',
-      va: 'Transfer Bank',
-      qris: 'QRIS'
-    }
-    return payMap[s] || s
-  }
 
->>>>>>> de06326254f3d5da67295d3f865c4cb4c73e0011
   return (
     <div className="font-sans space-y-8">
       {/* Header */}
@@ -270,13 +254,8 @@ export default function SupplierRekapPage() {
                           <td className="p-5 font-bold text-[#1A3626]">
                             {order.customer?.full_name || 'Mitra Anonim'}
                           </td>
-<<<<<<< HEAD
-                          <td className="p-4 text-slate-600">
-                            {formatPaymentMethod(order.payment_method, order.xendit_payment_channel)}
-=======
                           <td className="p-5 text-[#1A3626]/80 font-medium">
-                            {translatePayment(order.payment_method)}
->>>>>>> de06326254f3d5da67295d3f865c4cb4c73e0011
+                            {formatPaymentMethod(order.payment_method, order.xendit_payment_channel)}
                           </td>
                           <td className="p-5 text-[#1A3626]/80 font-medium">
                             {translateStatus(order.status)}
@@ -287,13 +266,8 @@ export default function SupplierRekapPage() {
                           <td className="p-5 text-[#1A3626]/60 text-right font-medium">
                             {formatRupiah(Number(order.delivery_fee) || 0)}
                           </td>
-<<<<<<< HEAD
-                          <td className="p-4 font-black text-[var(--green-nature)] text-right">
-                            {formatRupiah(grossIncome)}
-=======
                           <td className="p-5 font-serif font-bold text-amber-600 text-right text-lg">
-                            {formatRupiah(itemSubtotal + (Number(order.delivery_fee) || 0))}
->>>>>>> de06326254f3d5da67295d3f865c4cb4c73e0011
+                            {formatRupiah(grossIncome)}
                           </td>
                         </tr>
                       )

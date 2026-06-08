@@ -161,25 +161,9 @@ export default function SupplierStorePage() {
             </div>
           </div>
 
-<<<<<<< HEAD
-          <div className="card p-6 md:p-8">
-            <h3 className="font-bold text-gray-900 mb-4">Informasi Dasar</h3>
-            <div className="space-y-3 text-sm">
-              <p><span className="font-semibold text-gray-700">Nama Toko:</span> {preview?.store_name || '-'}</p>
-              <p><span className="font-semibold text-gray-700">Deskripsi:</span> {preview?.description || '-'}</p>
-              <p><span className="font-semibold text-gray-700">Alamat:</span> {preview?.address || '-'}</p>
-              <p><span className="font-semibold text-gray-700">Koordinat:</span> {preview?.location_lat || '-'}, {preview?.location_long || '-'}</p>
-            </div>
-          </div>
-
-          <div className="card p-6 md:p-8">
-            <h3 className="font-bold text-gray-900 mb-4">Foto Verifikasi</h3>
-            <div className="grid grid-cols-1 gap-6">
-=======
           <div className="bg-white rounded-[2rem] p-8 border border-[#EAE5D9] shadow-sm">
-            <h3 className="font-serif font-bold text-xl text-[#1A3626] mb-6 pb-4 border-b border-[#EAE5D9]">Dokumen Verifikasi & QRIS</h3>
+            <h3 className="font-serif font-bold text-xl text-[#1A3626] mb-6 pb-4 border-b border-[#EAE5D9]">Dokumen Verifikasi</h3>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
->>>>>>> de06326254f3d5da67295d3f865c4cb4c73e0011
               <div>
                 <p className="block text-[10px] font-bold text-[#1A3626]/40 uppercase tracking-widest mb-3">Foto Lahan / Usaha</p>
                 {preview?.proof_of_land_image ? (
@@ -188,17 +172,7 @@ export default function SupplierStorePage() {
                   <div className="h-64 rounded-2xl border-2 border-dashed border-[#EAE5D9] bg-[#FAFAF8] flex items-center justify-center text-sm font-bold text-[#1A3626]/30">Belum ada dokumen</div>
                 )}
               </div>
-<<<<<<< HEAD
-=======
-              <div>
-                <p className="block text-[10px] font-bold text-[#1A3626]/40 uppercase tracking-widest mb-3">Barcode QRIS</p>
-                {preview?.qris_image ? (
-                  <img src={preview.qris_image} alt="QRIS" className="w-full h-64 object-cover rounded-2xl border border-[#EAE5D9] shadow-sm" />
-                ) : (
-                  <div className="h-64 rounded-2xl border-2 border-dashed border-[#EAE5D9] bg-[#FAFAF8] flex items-center justify-center text-sm font-bold text-[#1A3626]/30">Belum ada QRIS</div>
-                )}
-              </div>
->>>>>>> de06326254f3d5da67295d3f865c4cb4c73e0011
+
             </div>
           </div>
 
@@ -348,11 +322,13 @@ export default function SupplierStorePage() {
 
         {/* 4. Payment */}
         <div className={styles.paymentSection}>
-<<<<<<< HEAD
-          <h2 className="text-lg font-bold mb-6 text-slate-800">4. Masukkan Rekening</h2>
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+          <h2 className="text-2xl font-serif font-bold mb-8 text-[#1A3626] flex items-center gap-3">
+            <span className="w-8 h-8 rounded-full bg-[#1A3626] text-[#F4EFE6] flex items-center justify-center text-sm">4</span> 
+            Keuangan & Pembayaran
+          </h2>
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
             <div>
-              <label className={styles.inputLabel}>Nama Bank / E-Wallet <span className="text-red-500">*</span></label>
+              <label className={styles.inputLabel}>Instansi Bank / E-Wallet <span className="text-amber-500">*</span></label>
               <select className={styles.inputCapsule} value={bankName} onChange={(e) => setBankName(e.target.value)}>
                 <option value="" disabled>Pilih Bank / E-Wallet</option>
                 <optgroup label="Bank Transfer">
@@ -375,16 +351,6 @@ export default function SupplierStorePage() {
                   <option value="SHOPEEPAY">ShopeePay</option>
                 </optgroup>
               </select>
-=======
-          <h2 className="text-2xl font-serif font-bold mb-8 text-[#1A3626] flex items-center gap-3">
-            <span className="w-8 h-8 rounded-full bg-[#1A3626] text-[#F4EFE6] flex items-center justify-center text-sm">4</span> 
-            Keuangan & Pembayaran
-          </h2>
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
-            <div>
-              <label className={styles.inputLabel}>Instansi Bank <span className="text-amber-500">*</span></label>
-              <input type="text" className={styles.inputCapsule} placeholder="Misal: Bank Mandiri" value={bankName} onChange={(e) => setBankName(e.target.value)} />
->>>>>>> de06326254f3d5da67295d3f865c4cb4c73e0011
             </div>
             <div>
               <label className={styles.inputLabel}>Nomor Rekening <span className="text-amber-500">*</span></label>
@@ -394,38 +360,7 @@ export default function SupplierStorePage() {
               <label className={styles.inputLabel}>Nama Valid Pemilik Rekening <span className="text-amber-500">*</span></label>
               <input type="text" className={styles.inputCapsule} placeholder="Sesuai yang tertera pada buku tabungan" value={accountOwner} onChange={(e) => setAccountOwner(e.target.value)} />
             </div>
-<<<<<<< HEAD
-=======
-            
-            <div className="md:col-span-2 mt-4 pt-8 border-t border-[#EAE5D9]">
-              <label className={styles.inputLabel}>Dokumen QRIS (Opsional)</label>
-              <p className="text-sm font-medium text-[#1A3626]/60 mb-6">Fasilitasi pembayaran digital E-Wallet untuk pesanan tertentu.</p>
-              <div className={styles.uploadDropZone}>
-                <input type="file" accept="image/*" onChange={(e) => setQrisImage(e.target.files?.[0] || null)} className="absolute inset-0 w-full h-full opacity-0 cursor-pointer z-10" />
-                {qrisImage ? (
-                  <div className="relative w-full h-64 rounded-2xl overflow-hidden pointer-events-none z-0 border border-[#EAE5D9] shadow-sm">
-                    <img src={URL.createObjectURL(qrisImage)} alt="Preview QRIS" className="w-full h-full object-cover" />
-                  </div>
-                ) : preview?.qris_image ? (
-                  <div className="relative w-full h-64 rounded-2xl overflow-hidden pointer-events-none z-0 border border-[#EAE5D9] shadow-sm">
-                    <img src={preview.qris_image} alt="Current QRIS" className="w-full h-full object-cover" />
-                    <div className="absolute inset-0 bg-[#1A3626]/60 backdrop-blur-sm flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity">
-                      <span className="text-[#F4EFE6] font-bold tracking-wide">Klik untuk mengganti QRIS</span>
-                    </div>
-                  </div>
-                ) : (
-                  <div className="flex flex-col items-center justify-center space-y-4 pointer-events-none relative z-0 py-8">
-                    <div className="w-16 h-16 bg-[#FAFAF8] border border-[#EAE5D9] text-[#1A3626] rounded-full flex items-center justify-center group-hover:scale-110 group-hover:bg-white group-hover:border-amber-200 transition-all duration-300">
-                      <UploadCloud className="w-8 h-8" />
-                    </div>
-                    <div className="space-y-1">
-                      <span className="block text-sm font-bold text-[#1A3626]">Klik atau seret gambar QRIS</span>
-                    </div>
-                  </div>
-                )}
-              </div>
-            </div>
->>>>>>> de06326254f3d5da67295d3f865c4cb4c73e0011
+
           </div>
         </div>
 

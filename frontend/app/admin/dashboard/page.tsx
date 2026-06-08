@@ -21,7 +21,6 @@ const styles = {
 export default function AdminDashboardPage() {
   const { data, isLoading } = useAdminDashboard()
 
-<<<<<<< HEAD
   // Disputes state
   const [disputes, setDisputes] = useState<Refund[]>([])
   const [isDisputesLoading, setIsDisputesLoading] = useState(true)
@@ -58,10 +57,7 @@ export default function AdminDashboardPage() {
     }
   }
 
-  if (isLoading) return <div className="flex justify-center py-20"><Loader2 className="w-10 h-10 animate-spin text-[var(--green-nature)]" /></div>
-=======
   if (isLoading) return <div className="flex justify-center py-20"><Loader2 className="w-10 h-10 animate-spin text-amber-600" /></div>
->>>>>>> de06326254f3d5da67295d3f865c4cb4c73e0011
   if (!data) return <p className="text-center text-red-500 py-12 font-medium">Gagal memuat data dashboard.</p>
 
   const totalOrders = Object.values(data.orders_by_status).reduce((acc, curr) => acc + curr, 0) || 1
@@ -128,16 +124,10 @@ export default function AdminDashboardPage() {
         </div>
       </div>
 
-<<<<<<< HEAD
       {/* Order Status Card */}
-      <div className="bg-white rounded-3xl p-8 shadow-[0_4px_20px_rgb(0,0,0,0.03)] border border-slate-100 max-w-4xl">
-        <div className="flex items-center gap-3 mb-8">
-          <div className="p-3 bg-[#0A4D26]/10 text-[#0A4D26] rounded-2xl">
-=======
       <div className="bg-white rounded-[2rem] p-10 shadow-sm border border-[#EAE5D9] max-w-4xl">
         <div className="flex items-center gap-4 mb-10">
           <div className="w-14 h-14 bg-[#1A3626] text-[#F4EFE6] rounded-full flex items-center justify-center border border-[#EAE5D9]">
->>>>>>> de06326254f3d5da67295d3f865c4cb4c73e0011
             <ShoppingCart className="w-6 h-6" />
           </div>
           <div>
