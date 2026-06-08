@@ -293,6 +293,7 @@ export interface Store {
   bank_name?: string
   account_number?: string
   account_owner?: string
+  xendit_sub_account_id?: string | null
   delivery_fee_per_km?: number
   delivery_time_slots?: string[]
   created_at?: string

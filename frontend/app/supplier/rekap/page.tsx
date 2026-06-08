@@ -2,10 +2,11 @@
 
 import { formatPaymentMethod, getProductSubtotal, getSupplierGrossIncome } from '@/lib/orderPricing'
 import { useSupplierRekap } from './useSupplierRekap'
-import { FileSpreadsheet, Download, Search, Calendar } from 'lucide-react'
+import { FileSpreadsheet, Download, Search, Calendar, ArrowLeft, Loader2 } from 'lucide-react'
 import { format } from 'date-fns'
 import { id } from 'date-fns/locale'
 import * as XLSX from 'xlsx'
+import Link from 'next/link'
 
 export default function SupplierRekapPage() {
   const {
@@ -28,10 +29,10 @@ export default function SupplierRekapPage() {
 
     // Create Report Header
     const reportHeader = [
-      ['REKAPITULASI PENJUALAN TOKO'],
+      ['REKAPITULASI DISTRIBUSI KOMODITAS'],
       [`Periode: ${format(new Date(startDate), 'dd MMMM yyyy', { locale: id })} - ${format(new Date(endDate), 'dd MMMM yyyy', { locale: id })}`],
       [], // Spasi
-      ['Tanggal', 'ID Pesanan', 'Pelanggan', 'Metode', 'Status', 'Subtotal Produk (Rp)', 'Ongkir (Rp)', 'Total Akhir (Rp)']
+      ['Tanggal', 'ID Logistik', 'Pihak Penerima', 'Metode Pembayaran', 'Status Transaksi', 'Sirkulasi Nilai (Rp)', 'Biaya Logistik (Rp)', 'Total (Rp)']
     ]
 
     // Create Data Rows
@@ -43,8 +44,13 @@ export default function SupplierRekapPage() {
       return [
         format(new Date(order.created_at), 'yyyy-MM-dd HH:mm'),
         order.id,
+<<<<<<< HEAD
         order.customer?.full_name || 'Pelanggan',
         formatPaymentMethod(order.payment_method, order.xendit_payment_channel),
+=======
+        order.customer?.full_name || 'Mitra B2B',
+        translatePayment(order.payment_method),
+>>>>>>> de06326254f3d5da67295d3f865c4cb4c73e0011
         translateStatus(order.status),
         itemSubtotal,
         ongkir,
@@ -57,7 +63,7 @@ export default function SupplierRekapPage() {
       ...reportHeader,
       ...dataRows,
       [], // Spasi sebelum total
-      ['', '', '', '', 'TOTAL KESELURUHAN:', data.summary.total_revenue, data.summary.total_delivery_fee, data.summary.total_revenue + data.summary.total_delivery_fee]
+      ['', '', '', '', 'TOTAL KUMULATIF:', data.summary.total_revenue, data.summary.total_delivery_fee, data.summary.total_revenue + data.summary.total_delivery_fee]
     ]
 
     const worksheet = XLSX.utils.aoa_to_sheet(finalData)
@@ -83,7 +89,7 @@ export default function SupplierRekapPage() {
 
     const workbook = XLSX.utils.book_new()
     XLSX.utils.book_append_sheet(workbook, worksheet, 'Laporan')
-    XLSX.writeFile(workbook, `Rekap_Penjualan_${format(new Date(startDate), 'yyyyMMdd')}_${format(new Date(endDate), 'yyyyMMdd')}.xlsx`)
+    XLSX.writeFile(workbook, `Rekap_Distribusi_${format(new Date(startDate), 'yyyyMMdd')}_${format(new Date(endDate), 'yyyyMMdd')}.xlsx`)
   }
 
   const formatRupiah = (value: number) => {
@@ -92,93 +98,110 @@ export default function SupplierRekapPage() {
 
   const translateStatus = (s: string) => {
     const statusMap: Record<string, string> = {
-      unpaid: 'Belum Dibayar',
-      pending: 'Menunggu Konfirmasi',
-      processing: 'Diproses',
-      shipped: 'Dikirim',
+      unpaid: 'Belum Lunas',
+      pending: 'Menunggu',
+      processing: 'Dikemas',
+      shipped: 'Diperjalanan',
       completed: 'Selesai',
       cancelled: 'Dibatalkan'
     }
     return statusMap[s] || s
   }
 
+<<<<<<< HEAD
+=======
+  const translatePayment = (s: string) => {
+    const payMap: Record<string, string> = {
+      cod: 'Bayar Tunai',
+      va: 'Transfer Bank',
+      qris: 'QRIS'
+    }
+    return payMap[s] || s
+  }
+
+>>>>>>> de06326254f3d5da67295d3f865c4cb4c73e0011
   return (
-    <div className="space-y-6">
+    <div className="font-sans space-y-8">
       {/* Header */}
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 print:hidden">
-        <div>
-          <h1 className="text-3xl font-black text-slate-800 tracking-tight flex items-center gap-3">
-            <div className="w-10 h-10 rounded-2xl bg-[var(--green-nature)]/10 flex items-center justify-center text-[var(--green-nature)]">
-              <FileSpreadsheet className="w-5 h-5" />
-            </div>
-            Rekap Penjualan
-          </h1>
-          <p className="text-slate-500 font-medium mt-1">Lihat dan ekspor laporan penjualan toko Anda.</p>
+      <div className="flex flex-col md:flex-row md:items-center justify-between gap-6 print:hidden">
+        <div className="flex items-center gap-4">
+          <Link href="/supplier/dashboard" className="p-3 bg-white rounded-full border border-[#EAE5D9] text-[#1A3626]/60 hover:text-amber-600 hover:border-amber-400 hover:bg-[#FAFAF8] transition-all shadow-sm">
+            <ArrowLeft className="w-5 h-5" />
+          </Link>
+          <div>
+            <h1 className="text-3xl font-serif font-bold text-[#1A3626] flex items-center gap-3">
+              <div className="w-10 h-10 rounded-full bg-amber-600 flex items-center justify-center text-[#F4EFE6] shadow-sm">
+                <FileSpreadsheet className="w-5 h-5" />
+              </div>
+              Rekapitulasi Finansial
+            </h1>
+            <p className="text-[#1A3626]/60 font-medium text-sm mt-1">Unduh dan analisis laporan pendapatan usaha Anda.</p>
+          </div>
         </div>
         <button
           onClick={exportToExcel}
           disabled={!data || data.orders.length === 0}
-          className="btn-primary flex items-center gap-2 px-5 py-2.5 rounded-xl shadow-lg shadow-[var(--green-nature)]/20 disabled:opacity-50 disabled:cursor-not-allowed bg-green-700 hover:bg-green-800 border-none"
+          className="flex items-center gap-2 px-6 py-3.5 rounded-full font-bold shadow-md transition-all disabled:opacity-50 disabled:cursor-not-allowed bg-[#1A3626] text-[#F4EFE6] hover:bg-amber-600 border-none tracking-wide text-sm"
         >
-          <FileSpreadsheet className="w-4 h-4" />
-          Export Excel
+          <Download className="w-4 h-4" />
+          Unduh Excel
         </button>
       </div>
 
       {/* Filters */}
-      <div className="bg-white rounded-2xl p-5 border border-slate-100 shadow-sm print:hidden">
-        <h3 className="text-sm font-bold text-slate-700 mb-4 flex items-center gap-2">
-          <Search className="w-4 h-4 text-slate-400" /> Filter Laporan
+      <div className="bg-white rounded-[2rem] p-8 border border-[#EAE5D9] shadow-sm print:hidden">
+        <h3 className="text-xl font-serif font-bold text-[#1A3626] mb-6 flex items-center gap-2">
+          <Search className="w-5 h-5 text-amber-500" /> Filter Laporan
         </h3>
-        <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
+        <div className="grid grid-cols-1 md:grid-cols-4 gap-6">
           <div>
-            <label className="block text-xs font-semibold text-slate-500 mb-1">Tanggal Mulai</label>
+            <label className="block text-[10px] font-bold text-[#1A3626]/50 uppercase tracking-widest mb-2">Periode Mulai</label>
             <input 
               type="date" 
               value={startDate}
               onChange={(e) => setStartDate(e.target.value)}
-              className="input-field" 
+              className="w-full min-h-[48px] px-4 rounded-xl bg-[#FAFAF8] border border-[#EAE5D9] text-[#1A3626] font-medium focus:bg-white focus:border-amber-500 focus:ring-4 focus:ring-amber-500/10 transition-all outline-none" 
             />
           </div>
           <div>
-            <label className="block text-xs font-semibold text-slate-500 mb-1">Tanggal Akhir</label>
+            <label className="block text-[10px] font-bold text-[#1A3626]/50 uppercase tracking-widest mb-2">Periode Selesai</label>
             <input 
               type="date" 
               value={endDate}
               onChange={(e) => setEndDate(e.target.value)}
-              className="input-field" 
+              className="w-full min-h-[48px] px-4 rounded-xl bg-[#FAFAF8] border border-[#EAE5D9] text-[#1A3626] font-medium focus:bg-white focus:border-amber-500 focus:ring-4 focus:ring-amber-500/10 transition-all outline-none" 
             />
           </div>
           <div>
-            <label className="block text-xs font-semibold text-slate-500 mb-1">Status Pesanan</label>
+            <label className="block text-[10px] font-bold text-[#1A3626]/50 uppercase tracking-widest mb-2">Status Logistik</label>
             <select 
               value={status}
               onChange={(e) => setStatus(e.target.value)}
-              className="input-field"
+              className="w-full min-h-[48px] px-4 rounded-xl bg-[#FAFAF8] border border-[#EAE5D9] text-[#1A3626] font-medium focus:bg-white focus:border-amber-500 focus:ring-4 focus:ring-amber-500/10 transition-all outline-none"
             >
-              <option value="all">Semua Status (Kecuali Batal)</option>
-              <option value="completed">Selesai (Completed)</option>
-              <option value="shipped">Dikirim (Shipped)</option>
-              <option value="processing">Diproses (Processing)</option>
-              <option value="pending">Menunggu (Pending)</option>
+              <option value="all">Semua Logistik (Aktif)</option>
+              <option value="completed">Selesai Berlabuh</option>
+              <option value="shipped">Dalam Perjalanan</option>
+              <option value="processing">Proses Kemas</option>
+              <option value="pending">Menunggu Aksi</option>
             </select>
           </div>
           <div>
-            <label className="block text-xs font-semibold text-slate-500 mb-1">Metode Pembayaran</label>
+            <label className="block text-[10px] font-bold text-[#1A3626]/50 uppercase tracking-widest mb-2">Metode Transaksi</label>
             <select 
               value={paymentMethod}
               onChange={(e) => setPaymentMethod(e.target.value)}
-              className="input-field"
+              className="w-full min-h-[48px] px-4 rounded-xl bg-[#FAFAF8] border border-[#EAE5D9] text-[#1A3626] font-medium focus:bg-white focus:border-amber-500 focus:ring-4 focus:ring-amber-500/10 transition-all outline-none"
             >
-              <option value="all">Semua Metode</option>
-              <option value="va">Virtual Account</option>
-              <option value="qris">QRIS</option>
-              <option value="cod">COD</option>
+              <option value="all">Seluruh Metode</option>
+              <option value="va">Transfer Antar Bank</option>
+              <option value="qris">Digital QRIS</option>
+              <option value="cod">Tunai Lapangan</option>
             </select>
           </div>
         </div>
-        <div className="mt-4 flex justify-end">
-          <button onClick={fetchRecap} className="bg-slate-800 hover:bg-slate-900 text-white px-5 py-2 rounded-xl text-sm font-semibold transition-colors">
+        <div className="mt-6 flex justify-end">
+          <button onClick={fetchRecap} className="bg-[#FAFAF8] border border-[#EAE5D9] hover:bg-[#F4EFE6] hover:border-amber-400 text-[#1A3626] px-8 py-3 rounded-xl text-sm font-bold tracking-wide transition-all shadow-sm">
             Terapkan Filter
           </button>
         </div>
@@ -186,89 +209,99 @@ export default function SupplierRekapPage() {
 
       {loading ? (
         <div className="flex justify-center items-center h-40">
-          <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-[var(--green-nature)]"></div>
+          <Loader2 className="w-8 h-8 animate-spin text-amber-600" />
         </div>
       ) : error ? (
-        <div className="bg-red-50 text-red-600 p-4 rounded-xl text-sm font-medium border border-red-100">{error}</div>
+        <div className="bg-red-50 text-red-600 p-5 rounded-2xl font-bold text-sm border border-red-200 shadow-sm">{error}</div>
       ) : data ? (
-        <div className="space-y-6">
+        <div className="space-y-8">
 
 
           {/* Summary Cards */}
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
-            <div className="bg-gradient-to-br from-[var(--emerald-soft)] to-white p-6 rounded-2xl border border-[var(--green-nature)]/20 shadow-sm print:border-slate-300 print:shadow-none">
-              <div className="text-[var(--green-nature)] text-sm font-bold mb-1">Total Penjualan (Produk)</div>
-              <div className="text-2xl font-black text-slate-800">{formatRupiah(data.summary.total_revenue)}</div>
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+            <div className="bg-[#1A3626] p-8 rounded-[2rem] border border-[#2A4A38] shadow-sm print:border-[#EAE5D9] print:shadow-none print:bg-white print:text-[#1A3626]">
+              <div className="text-[#F4EFE6]/70 text-[10px] font-bold uppercase tracking-widest mb-2">Sirkulasi Komoditas</div>
+              <div className="text-3xl font-serif font-bold text-amber-500">{formatRupiah(data.summary.total_revenue)}</div>
             </div>
-            <div className="bg-gradient-to-br from-amber-50 to-white p-6 rounded-2xl border border-amber-100 shadow-sm print:border-slate-300 print:shadow-none">
-              <div className="text-amber-600 text-sm font-bold mb-1">Total Ongkos Kirim</div>
-              <div className="text-2xl font-black text-slate-800">{formatRupiah(data.summary.total_delivery_fee)}</div>
+            <div className="bg-[#FAFAF8] p-8 rounded-[2rem] border border-[#EAE5D9] shadow-sm print:shadow-none">
+              <div className="text-[#1A3626]/50 text-[10px] font-bold uppercase tracking-widest mb-2">Operasional Logistik</div>
+              <div className="text-3xl font-serif font-bold text-[#1A3626]">{formatRupiah(data.summary.total_delivery_fee)}</div>
             </div>
-            <div className="bg-gradient-to-br from-indigo-50 to-white p-6 rounded-2xl border border-indigo-200 shadow-sm print:border-slate-300 print:shadow-none relative overflow-hidden">
-              <div className="absolute right-0 top-0 bottom-0 w-2 bg-indigo-500"></div>
-              <div className="text-indigo-600 text-sm font-bold mb-1">Total Keseluruhan</div>
-              <div className="text-2xl font-black text-slate-900">{formatRupiah(data.summary.total_revenue + data.summary.total_delivery_fee)}</div>
+            <div className="bg-amber-600 p-8 rounded-[2rem] border border-amber-500 shadow-sm relative overflow-hidden print:border-[#EAE5D9] print:shadow-none print:bg-white print:text-[#1A3626]">
+              <div className="absolute top-0 right-0 w-32 h-32 bg-amber-500/50 rounded-full blur-2xl transform translate-x-1/3 -translate-y-1/3 pointer-events-none"></div>
+              <div className="text-[#F4EFE6]/90 text-[10px] font-bold uppercase tracking-widest mb-2 relative z-10">Total Keseluruhan</div>
+              <div className="text-3xl font-serif font-bold text-white relative z-10">{formatRupiah(data.summary.total_revenue + data.summary.total_delivery_fee)}</div>
             </div>
-            <div className="bg-gradient-to-br from-blue-50 to-white p-6 rounded-2xl border border-blue-100 shadow-sm print:border-slate-300 print:shadow-none">
-              <div className="text-blue-600 text-sm font-bold mb-1">Total Pesanan</div>
-              <div className="text-2xl font-black text-slate-800">{data.summary.total_orders} Pesanan</div>
+            <div className="bg-white p-8 rounded-[2rem] border border-[#EAE5D9] shadow-sm print:shadow-none">
+              <div className="text-[#1A3626]/50 text-[10px] font-bold uppercase tracking-widest mb-2">Volume Distribusi</div>
+              <div className="text-3xl font-serif font-bold text-[#1A3626]">{data.summary.total_orders} <span className="text-sm font-sans font-medium text-[#1A3626]/40">Kirim</span></div>
             </div>
           </div>
 
           {/* Data Table */}
-          <div className="bg-white rounded-2xl border border-slate-100 shadow-sm overflow-hidden print:shadow-none print:border-none">
+          <div className="bg-white rounded-[2rem] border border-[#EAE5D9] shadow-sm overflow-hidden print:shadow-none print:border-none">
             <div className="overflow-x-auto">
               <table className="w-full text-left text-sm">
-                <thead className="bg-slate-50 text-slate-600 border-b border-slate-200">
+                <thead className="bg-[#FAFAF8] text-[#1A3626]/50 border-b border-[#EAE5D9]">
                   <tr>
-                    <th className="p-4 font-semibold whitespace-nowrap">Tanggal</th>
-                    <th className="p-4 font-semibold whitespace-nowrap">ID Pesanan</th>
-                    <th className="p-4 font-semibold whitespace-nowrap">Pelanggan</th>
-                    <th className="p-4 font-semibold whitespace-nowrap">Metode</th>
-                    <th className="p-4 font-semibold whitespace-nowrap">Status</th>
-                    <th className="p-4 font-semibold whitespace-nowrap text-right">Subtotal</th>
-                    <th className="p-4 font-semibold whitespace-nowrap text-right">Ongkir</th>
-                    <th className="p-4 font-semibold whitespace-nowrap text-right">Total Akhir</th>
+                    <th className="p-5 font-bold text-[10px] uppercase tracking-widest whitespace-nowrap">Tanggal</th>
+                    <th className="p-5 font-bold text-[10px] uppercase tracking-widest whitespace-nowrap">ID Distribusi</th>
+                    <th className="p-5 font-bold text-[10px] uppercase tracking-widest whitespace-nowrap">Mitra / Penerima</th>
+                    <th className="p-5 font-bold text-[10px] uppercase tracking-widest whitespace-nowrap">Pembayaran</th>
+                    <th className="p-5 font-bold text-[10px] uppercase tracking-widest whitespace-nowrap">Status</th>
+                    <th className="p-5 font-bold text-[10px] uppercase tracking-widest whitespace-nowrap text-right">Nilai Barang</th>
+                    <th className="p-5 font-bold text-[10px] uppercase tracking-widest whitespace-nowrap text-right">Logistik</th>
+                    <th className="p-5 font-bold text-[10px] uppercase tracking-widest whitespace-nowrap text-right">Total Akhir</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-slate-100">
+                <tbody className="divide-y divide-[#EAE5D9]">
                   {data.orders.length > 0 ? (
                     data.orders.map((order: any) => {
                       const itemSubtotal = getProductSubtotal(order)
                       const grossIncome = getSupplierGrossIncome(order)
                       return (
-                        <tr key={order.id} className="hover:bg-slate-50 transition-colors">
-                          <td className="p-4 text-slate-600 whitespace-nowrap">
+                        <tr key={order.id} className="hover:bg-[#FAFAF8] transition-colors">
+                          <td className="p-5 text-[#1A3626]/60 font-medium whitespace-nowrap">
                             {format(new Date(order.created_at), 'dd MMM yyyy, HH:mm', { locale: id })}
                           </td>
-                          <td className="p-4 text-slate-500 font-mono text-xs">
+                          <td className="p-5 text-[#1A3626] font-bold text-xs uppercase tracking-widest">
                             ...{order.id.split('-')[0]}
                           </td>
-                          <td className="p-4 font-medium text-slate-800">
-                            {order.customer?.full_name || 'Pelanggan'}
+                          <td className="p-5 font-bold text-[#1A3626]">
+                            {order.customer?.full_name || 'Mitra Anonim'}
                           </td>
+<<<<<<< HEAD
                           <td className="p-4 text-slate-600">
                             {formatPaymentMethod(order.payment_method, order.xendit_payment_channel)}
+=======
+                          <td className="p-5 text-[#1A3626]/80 font-medium">
+                            {translatePayment(order.payment_method)}
+>>>>>>> de06326254f3d5da67295d3f865c4cb4c73e0011
                           </td>
-                          <td className="p-4 text-slate-600">
+                          <td className="p-5 text-[#1A3626]/80 font-medium">
                             {translateStatus(order.status)}
                           </td>
-                          <td className="p-4 text-slate-800 text-right font-medium">
+                          <td className="p-5 text-[#1A3626] text-right font-serif font-bold text-base">
                             {formatRupiah(itemSubtotal)}
                           </td>
-                          <td className="p-4 text-slate-600 text-right">
+                          <td className="p-5 text-[#1A3626]/60 text-right font-medium">
                             {formatRupiah(Number(order.delivery_fee) || 0)}
                           </td>
+<<<<<<< HEAD
                           <td className="p-4 font-black text-[var(--green-nature)] text-right">
                             {formatRupiah(grossIncome)}
+=======
+                          <td className="p-5 font-serif font-bold text-amber-600 text-right text-lg">
+                            {formatRupiah(itemSubtotal + (Number(order.delivery_fee) || 0))}
+>>>>>>> de06326254f3d5da67295d3f865c4cb4c73e0011
                           </td>
                         </tr>
                       )
                     })
                   ) : (
                     <tr>
-                      <td colSpan={8} className="p-8 text-center text-slate-500">
-                        Tidak ada data pesanan pada periode ini.
+                      <td colSpan={8} className="p-12 text-center text-[#1A3626]/50 font-bold">
+                        Tidak ada riwayat distribusi pada periode ini.
                       </td>
                     </tr>
                   )}

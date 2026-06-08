@@ -1,6 +1,6 @@
 'use client'
 
-import { StoreIcon, Loader2 } from 'lucide-react'
+import { StoreIcon, Loader2, Clock } from 'lucide-react'
 import { useAdminVerifikasi } from './useAdminVerifikasi'
 import { StoreSlideOver } from './StoreSlideOver'
 import { format } from 'date-fns'
@@ -9,65 +9,65 @@ import { id } from 'date-fns/locale'
 export default function AdminVerificationPage() {
   const { stores, isLoading, isProcessing, handleVerify, handleReject, selectedStore, setSelectedStore } = useAdminVerifikasi()
 
-  if (isLoading) return <div className="flex justify-center py-20"><Loader2 className="w-10 h-10 animate-spin text-[var(--green-nature)]" /></div>
+  if (isLoading) return <div className="flex justify-center py-20"><Loader2 className="w-10 h-10 animate-spin text-amber-600" /></div>
 
   return (
-    <div>
-      <div className="mb-8">
-        <h1 className="text-3xl font-black text-slate-900 tracking-tight">Verifikasi Toko</h1>
-        <p className="text-slate-500 mt-2">Tinjau dan setujui pendaftaran toko baru dalam ekosistem AgriDirect.</p>
+    <div className="font-sans">
+      <div className="mb-10">
+        <h1 className="text-4xl font-serif font-bold text-[#1A3626] tracking-tight mb-3">Verifikasi Produsen</h1>
+        <p className="text-[#1A3626]/60 font-medium">Tinjau dan setujui pendaftaran produsen lokal baru dalam ekosistem AgriDirect.</p>
       </div>
 
       {stores.length === 0 ? (
-        <div className="flex flex-col items-center justify-center py-20 bg-white rounded-3xl border border-slate-100 shadow-sm text-center">
-          <div className="w-24 h-24 bg-slate-50 rounded-full flex items-center justify-center mb-6">
-            <StoreIcon className="w-10 h-10 text-slate-300" />
+        <div className="flex flex-col items-center justify-center py-24 bg-white rounded-[2rem] border border-[#EAE5D9] shadow-sm text-center">
+          <div className="w-24 h-24 bg-[#FAFAF8] rounded-full flex items-center justify-center mb-6 border border-[#EAE5D9]">
+            <StoreIcon className="w-10 h-10 text-amber-600/50" />
           </div>
-          <h3 className="text-xl font-bold text-slate-800 tracking-tight mb-2">Antrean Kosong</h3>
-          <p className="text-slate-500 max-w-md">Semua toko pemasok yang mendaftar telah melalui proses verifikasi.</p>
+          <h3 className="text-2xl font-serif font-bold text-[#1A3626] tracking-tight mb-3">Antrean Kosong</h3>
+          <p className="text-[#1A3626]/60 font-medium max-w-md leading-relaxed">Semua produsen lokal yang mendaftar telah melalui proses verifikasi.</p>
         </div>
       ) : (
-        <div className="bg-white rounded-3xl border border-slate-100 shadow-[0_8px_30px_rgb(0,0,0,0.04)] overflow-hidden">
+        <div className="bg-white rounded-[2rem] border border-[#EAE5D9] shadow-sm overflow-hidden">
           <div className="overflow-x-auto">
             <table className="w-full text-left border-collapse">
               <thead>
-                <tr className="bg-slate-50/50 border-b border-slate-100">
-                  <th className="px-6 py-4 text-xs font-bold text-slate-500 uppercase tracking-wider">Nama Toko</th>
-                  <th className="px-6 py-4 text-xs font-bold text-slate-500 uppercase tracking-wider">Pemilik</th>
-                  <th className="px-6 py-4 text-xs font-bold text-slate-500 uppercase tracking-wider">Tgl Daftar</th>
-                  <th className="px-6 py-4 text-xs font-bold text-slate-500 uppercase tracking-wider">Status</th>
+                <tr className="bg-[#FAFAF8] border-b border-[#EAE5D9]">
+                  <th className="px-8 py-5 text-[10px] font-bold text-[#1A3626]/50 uppercase tracking-[0.2em]">Nama Usaha</th>
+                  <th className="px-8 py-5 text-[10px] font-bold text-[#1A3626]/50 uppercase tracking-[0.2em]">Pemilik</th>
+                  <th className="px-8 py-5 text-[10px] font-bold text-[#1A3626]/50 uppercase tracking-[0.2em]">Tgl Daftar</th>
+                  <th className="px-8 py-5 text-[10px] font-bold text-[#1A3626]/50 uppercase tracking-[0.2em]">Status</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-100">
+              <tbody className="divide-y divide-[#EAE5D9]">
                 {stores.map(store => (
                   <tr 
                     key={store.id} 
                     onClick={() => setSelectedStore(store)}
-                    className="hover:bg-emerald-50/50 transition-colors group cursor-pointer"
+                    className="hover:bg-[#F4EFE6]/30 transition-colors group cursor-pointer"
                   >
-                    <td className="px-6 py-4">
-                      <div className="flex items-center gap-3">
-                        <div className="w-10 h-10 rounded-full bg-gradient-to-br from-emerald-100 to-emerald-200 flex items-center justify-center text-emerald-700 font-bold shrink-0">
+                    <td className="px-8 py-6">
+                      <div className="flex items-center gap-4">
+                        <div className="w-12 h-12 rounded-full bg-[#FAFAF8] flex items-center justify-center text-[#1A3626] font-serif font-bold text-xl shrink-0 border border-[#EAE5D9] group-hover:bg-[#1A3626] group-hover:text-[#F4EFE6] transition-colors">
                           {store.store_name?.charAt(0).toUpperCase()}
                         </div>
-                        <span className="font-bold text-slate-800 group-hover:text-emerald-700 transition-colors">
+                        <span className="font-bold text-[#1A3626] group-hover:text-amber-600 transition-colors">
                           {store.store_name}
                         </span>
                       </div>
                     </td>
-                    <td className="px-6 py-4">
-                      <span className="text-sm font-medium text-slate-600">
+                    <td className="px-8 py-6">
+                      <span className="text-sm font-medium text-[#1A3626]/80">
                         {store.owner?.full_name || 'Tidak diketahui'}
                       </span>
                     </td>
-                    <td className="px-6 py-4">
-                      <span className="text-sm text-slate-500">
+                    <td className="px-8 py-6">
+                      <span className="text-sm font-medium text-[#1A3626]/60">
                         {format(new Date(store.created_at || new Date()), 'dd MMM yyyy', { locale: id })}
                       </span>
                     </td>
-                    <td className="px-6 py-4">
-                      <span className="px-3 py-1 bg-amber-50 text-amber-600 border border-amber-200/50 rounded-full text-xs font-bold uppercase tracking-widest shadow-sm">
-                        Menunggu
+                    <td className="px-8 py-6">
+                      <span className="inline-flex items-center gap-1.5 px-4 py-1.5 bg-amber-50 text-amber-600 border border-amber-200/50 rounded-full text-[10px] font-bold uppercase tracking-widest shadow-sm">
+                        <Clock className="w-3 h-3" /> Menunggu
                       </span>
                     </td>
                   </tr>
