@@ -42,6 +42,7 @@ export function useAuth() {
   const [isLogin, setIsLogin] = useState(true)
   const [role, setRole] = useState<'customer' | 'supplier'>('customer')
   const [globalError, setGlobalError] = useState<string | null>(null)
+  const [errorMessage, setErrorMessage] = useState<string | null>(null)
   const [isLoading, setIsLoading] = useState(false)
   const [showLoginPassword, setShowLoginPassword] = useState(false)
   const [showRegisterPassword, setShowRegisterPassword] = useState(false)
@@ -87,8 +88,8 @@ export function useAuth() {
     resolver: zodResolver(registerSchema),
   })
 
-  const switchToLogin = () => { setIsLogin(true); setGlobalError(null) }
-  const switchToRegister = () => { setIsLogin(false); setGlobalError(null) }
+  const switchToLogin = () => { setIsLogin(true); setGlobalError(null); setErrorMessage(null) }
+  const switchToRegister = () => { setIsLogin(false); setGlobalError(null); setErrorMessage(null) }
   const toggleLoginPassword = () => setShowLoginPassword(v => !v)
   const toggleRegisterPassword = () => setShowRegisterPassword(v => !v)
   const toggleConfirmPassword = () => setShowConfirmPassword(v => !v)
@@ -96,20 +97,35 @@ export function useAuth() {
   const onLogin = async (data: LoginFormValues) => {
     setIsLoading(true)
     setGlobalError(null)
+    setErrorMessage(null)
     try {
       const { error } = await supabase.auth.signInWithPassword({
         email: data.email,
         password: data.password,
       })
       if (error) {
-        setGlobalError(
+        throw new Error(
           error.message === 'Invalid login credentials'
             ? 'Email atau password salah.'
             : error.message
         )
-        return
       }
+
+      // Wait for session to be fully synchronized in the client
+      let attempts = 0
+      while (attempts < 10) {
+        const sessionCheck = await supabase.auth.getSession()
+        if (sessionCheck.data.session) {
+          break
+        }
+        await new Promise(resolve => setTimeout(resolve, 50))
+        attempts++
+      }
+
       await refreshProfile()
+    } catch (err: any) {
+      const message = err.message || err.response?.data?.message || 'Gagal masuk. Hubungi admin.'
+      setErrorMessage(message)
     } finally {
       setIsLoading(false)
     }
@@ -118,6 +134,7 @@ export function useAuth() {
   const onGoogleLogin = async () => {
     setIsLoading(true)
     setGlobalError(null)
+    setErrorMessage(null)
     try {
       const { error } = await supabase.auth.signInWithOAuth({
         provider: 'google',
@@ -137,6 +154,7 @@ export function useAuth() {
   const onRegister = async (data: RegisterFormValues) => {
     setIsLoading(true)
     setGlobalError(null)
+    setErrorMessage(null)
 
     const { data: authData, error: authError } = await supabase.auth.signUp({
       email: data.email,
@@ -171,6 +189,17 @@ export function useAuth() {
         role: role,
         phone: data.phone,
       })
+      // Wait for session to be fully synchronized in the client
+      let attempts = 0
+      while (attempts < 10) {
+        const sessionCheck = await supabase.auth.getSession()
+        if (sessionCheck.data.session) {
+          break
+        }
+        await new Promise(resolve => setTimeout(resolve, 50))
+        attempts++
+      }
+
       await refreshProfile()
     } catch (err: any) {
       setGlobalError(err.message || 'Gagal menyimpan profil pengguna. Hubungi admin.')
@@ -185,6 +214,7 @@ export function useAuth() {
     isLogin,
     role,
     globalError,
+    errorMessage,
     isLoading,
     showLoginPassword,
     showRegisterPassword,

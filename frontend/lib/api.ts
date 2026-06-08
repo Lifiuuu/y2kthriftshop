@@ -25,9 +25,12 @@ async function apiFetch<T>(
     (headers as any)['Content-Type'] = 'application/json'
   }
 
-  const res = await fetch(`${API_URL}${path}`, { ...options, headers })
+  const res = await fetch(`${API_URL}${path}`, { cache: 'no-store', ...options, headers })
 
   if (!res.ok) {
+    if (res.status === 401) {
+      throw new Error('Unauthorized')
+    }
     // Try to parse JSON body; if that fails, capture raw text for debugging
     let parsed: any = null
     let rawText = ''
@@ -251,8 +254,7 @@ export const api = {
 
   supplier: {
     salesSummary: (months = 12) => apiFetch<SalesSummaryResponse>(`/supplier/sales-summary?months=${months}`),
-    balance: () => apiFetch<BalanceResponse>('/supplier/balance'),
-    salesRecap: (params?: Record<string, string>) => 
+    salesRecap: (params?: Record<string, string>) =>
       apiFetch<SalesRecapResponse>('/supplier/sales-recap' + (params ? '?' + new URLSearchParams(params).toString() : '')),
     withdraw: (amount: number) =>
       apiFetch<{ message: string; active_balance: number }>('/supplier/withdraw', { method: 'POST', body: JSON.stringify({ amount }) }),
@@ -364,6 +366,7 @@ export interface RFQ {
   location_lat?: number
   location_long?: number
   bids_count?: number
+  bids?: Bid[]
 }
 
 export interface RFQBoardItem extends RFQ {
@@ -381,6 +384,10 @@ export interface Bid {
   bid_price: number
   notes?: string
   status: 'pending' | 'accepted' | 'rejected'
+  payment_status?: string
+  store?: Store
+  is_delivered?: boolean
+  final_receipt_url?: string | null
 }
 
 export interface BidComparison {
@@ -391,6 +398,10 @@ export interface BidComparison {
   distance_km?: number
   notes?: string
   store_id: string
+  bank_name?: string | null
+  account_number?: string | null
+  account_owner?: string | null
+  payment_status?: string | null
 }
 
 export interface AppNotification {

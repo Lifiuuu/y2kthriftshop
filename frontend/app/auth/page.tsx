@@ -50,7 +50,7 @@ function GoogleIcon({ className }: { className?: string }) {
 
 function AuthContent() {
   const {
-    mounted, isLogin, role, globalError, isLoading,
+    mounted, isLogin, role, globalError, errorMessage, isLoading,
     showLoginPassword, showRegisterPassword, showConfirmPassword,
     regLogin, handleLoginSubmit, loginErrors,
     regRegister, handleRegisterSubmit, registerErrors,
@@ -189,6 +189,10 @@ function AuthContent() {
                   <Link href="/auth/forgot-password" className="text-xs font-medium text-emerald-700 transition hover:text-emerald-800">Lupa password?</Link>
                 </div>
               </div>
+
+              {errorMessage && (
+                <p className="text-red-500 text-sm font-medium">{errorMessage}</p>
+              )}
 
               <button type="submit" className={styles.actionBtn} disabled={isLoading}>
                 {isLoading ? <Loader2 className="w-5 h-5 animate-spin" /> : null}

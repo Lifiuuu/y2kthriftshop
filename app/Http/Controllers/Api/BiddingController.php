@@ -70,6 +70,12 @@ class BiddingController extends Controller
         $profile = $request->get('auth_profile');
 
         $requests = AgriRequest::where('customer_id', $profile->id)
+            ->with(['bids' => function ($query) {
+                $query->where(function($q) {
+                    $q->whereIn('payment_status', ['menunggu_verifikasi_dp', 'dp_dibayar'])
+                      ->orWhere('status', 'accepted');
+                })->with('store');
+            }])
             ->withCount('bids')
             ->orderBy('created_at', 'desc')
             ->paginate(20);
@@ -207,6 +213,10 @@ class BiddingController extends Controller
                     'distance_km'  => $distance ? round($distance, 1) : null,
                     'notes'        => $bid->notes,
                     'store_id'     => $bid->store_id,
+                    'bank_name'    => $bid->store->bank_name,
+                    'account_number'=> $bid->store->account_number,
+                    'account_owner' => $bid->store->account_owner,
+                    'payment_status'=> $bid->payment_status,
                 ];
             });
 

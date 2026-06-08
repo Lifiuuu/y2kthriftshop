@@ -32,7 +32,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       setProfile(data.profile)
       // Sync role to cookie for middleware routing
       document.cookie = `user_role=${data.profile.role}; path=/; max-age=604800; SameSite=Lax`
-    } catch {
+    } catch (error) {
+      if (typeof window !== 'undefined') {
+        localStorage.removeItem('token')
+      }
       setProfile(null)
     }
   }
@@ -70,7 +73,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }
 
   const refreshProfile = async () => {
-    await fetchProfile()
+    const data = await api.auth.me()
+    setProfile(data.profile)
+    // Sync role to cookie for middleware routing
+    document.cookie = `user_role=${data.profile.role}; path=/; max-age=604800; SameSite=Lax`
   }
 
   return (

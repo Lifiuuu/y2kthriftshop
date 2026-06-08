@@ -22,6 +22,9 @@ class ValidateSupabaseJWT
         }
 
         try {
+            // Set leeway to tolerate clock drift (e.g. local PHP server lagging behind Supabase)
+            JWT::$leeway = 60;
+
             // Try to validate using JWKS from Supabase (tokens are signed with ES/RS algorithms)
             $supabaseUrl = rtrim(config('services.supabase.url') ?? '', '/');
             $jwks = cache()->remember('supabase_jwks', 60 * 60, function () use ($supabaseUrl) {

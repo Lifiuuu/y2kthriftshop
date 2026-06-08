@@ -38,6 +38,11 @@ export default function CreateRFQPage() {
   })
 
   const onSubmit = async (data: RFQFormValues) => {
+    if (currentStep < totalSteps) {
+      handleNext()
+      return
+    }
+
     setIsSubmitting(true)
     setError(null)
     
@@ -115,7 +120,17 @@ export default function CreateRFQPage() {
         </div>
       </div>
 
-      <form onSubmit={handleSubmit(onSubmit)} className="glass-panel p-8 rounded-3xl border-0 shadow-md bg-white">
+      <form 
+        onSubmit={handleSubmit(onSubmit)} 
+        onKeyDown={(e) => {
+          if (e.key === 'Enter' && (e.target as HTMLElement).tagName !== 'TEXTAREA') {
+            e.preventDefault()
+            if (currentStep < totalSteps) handleNext()
+            else handleSubmit(onSubmit)()
+          }
+        }}
+        className="glass-panel p-8 rounded-3xl border-0 shadow-md bg-white"
+      >
         
         {/* STEP 1: Informasi Produk */}
         {currentStep === 1 && (
