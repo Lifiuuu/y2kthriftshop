@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Api;
 use App\Http\Controllers\Controller;
 use App\Models\Order;
 use App\Services\NotificationService;
+use App\Services\XenditPaymentMapper;
 use Illuminate\Http\Request;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Support\Facades\Log;
@@ -34,9 +35,11 @@ class XenditWebhookController extends Controller
         $event   = $payload['event'] ?? ($payload['status'] ?? null);
 
         Log::info('XenditWebhook received', [
-            'event'      => $event,
-            'invoice_id' => $payload['id'] ?? null,
-            'external_id'=> $payload['external_id'] ?? null,
+            'event'           => $event,
+            'invoice_id'      => $payload['id'] ?? null,
+            'external_id'     => $payload['external_id'] ?? null,
+            'payment_method'  => $payload['payment_method'] ?? null,
+            'payment_channel' => $payload['payment_channel'] ?? null,
         ]);
 
         // Handle invoice.paid event (also covers 'PAID' status in direct invoice callbacks)
@@ -91,13 +94,30 @@ class XenditWebhookController extends Controller
         }
 
         // Update order and supplier escrow balance atomically
-        \Illuminate\Support\Facades\DB::transaction(function () use ($order) {
-            $order->update([
+        \Illuminate\Support\Facades\DB::transaction(function () use ($order, $payload) {
+            $updates = [
                 'payment_status' => 'paid',
                 'status'         => 'processing',
-            ]);
+            ];
 
-            // Increment escrow_balance: net amount after platform fee
+            // Sync actual channel chosen on Xendit hosted payment page
+            if ($order->payment_method !== 'cod') {
+                $mapped = XenditPaymentMapper::fromInvoiceCallback(
+                    $payload['payment_method'] ?? null,
+                    $payload['payment_channel'] ?? null,
+                );
+                $updates = array_merge($updates, $mapped);
+            }
+
+            $order->update($updates);
+
+            // ── Escrow Release Formula ────────────────────────────────────────────
+            // netAmount = total_price - admin_fee - service_fee
+            //           = (subtotal_items + delivery_fee + admin_fee + service_fee)
+            //             - admin_fee - service_fee
+            //           = subtotal_items + delivery_fee
+            // Supplier receives: full product revenue + full delivery fee
+            // Platform retains: admin_fee + service_fee (via xenPlatform split)
             $netAmount = $order->total_price - $order->admin_fee - $order->service_fee;
             if ($netAmount > 0) {
                 $order->store()->increment('escrow_balance', $netAmount);
@@ -113,8 +133,10 @@ class XenditWebhookController extends Controller
         );
 
         Log::info('XenditWebhook: invoice.paid processed successfully', [
-            'order_id'   => $order->id,
-            'net_amount' => $order->total_price - $order->admin_fee - $order->service_fee,
+            'order_id'                => $order->id,
+            'payment_method'          => $order->payment_method,
+            'xendit_payment_channel'  => $order->xendit_payment_channel,
+            'net_amount'              => $order->total_price - $order->admin_fee - $order->service_fee,
         ]);
 
         return response()->json(['status' => 'processed']);

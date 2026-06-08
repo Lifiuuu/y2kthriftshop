@@ -27,6 +27,8 @@ class SupplierController extends Controller
             return response()->json(['months' => [], 'total_revenue' => 0, 'total_orders' => 0]);
         }
 
+        // Revenue for supplier = subtotal_items + delivery_fee (what they actually receive)
+        // Platform fee (admin_fee + service_fee) is retained by AgriDirect — NOT supplier income
         $rows = DB::table('orders')
             ->join('order_items', 'orders.id', '=', 'order_items.order_id')
             ->where('orders.store_id', $store->id)
@@ -34,9 +36,21 @@ class SupplierController extends Controller
             ->where('orders.created_at', '>=', now()->subMonths($months)->startOfMonth())
             ->selectRaw("TO_CHAR(DATE_TRUNC('month', orders.created_at), 'YYYY-MM') as month")
             ->selectRaw("COUNT(DISTINCT orders.id) as order_count")
-            ->selectRaw("SUM(order_items.quantity * order_items.unit_price) as revenue")
-            ->groupByRaw("DATE_TRUNC('month', orders.created_at)")
+            ->selectRaw("SUM(order_items.quantity * order_items.unit_price) + MAX(orders.delivery_fee) as revenue")
+            ->groupByRaw("DATE_TRUNC('month', orders.created_at), orders.id")
             ->orderByRaw("DATE_TRUNC('month', orders.created_at) ASC")
+            ->get();
+
+        // Re-group by month to aggregate properly (subquery approach)
+        $monthly = DB::table('orders')
+            ->where('store_id', $store->id)
+            ->where('status', 'completed')
+            ->where('created_at', '>=', now()->subMonths($months)->startOfMonth())
+            ->selectRaw("TO_CHAR(DATE_TRUNC('month', created_at), 'YYYY-MM') as month")
+            ->selectRaw("COUNT(*) as order_count")
+            ->selectRaw("SUM(total_price - COALESCE(admin_fee, 0) - COALESCE(service_fee, 0)) as revenue")
+            ->groupByRaw("DATE_TRUNC('month', created_at)")
+            ->orderByRaw("DATE_TRUNC('month', created_at) ASC")
             ->get();
 
         $activeOrders = DB::table('orders')
@@ -50,9 +64,9 @@ class SupplierController extends Controller
             ->count();
 
         return response()->json([
-            'months'         => $rows,
-            'total_revenue'  => $rows->sum('revenue'),
-            'total_orders'   => $rows->sum('order_count'),
+            'months'         => $monthly,
+            'total_revenue'  => $monthly->sum('revenue'),
+            'total_orders'   => $monthly->sum('order_count'),
             'active_orders'  => $activeOrders,
             'total_products' => $totalProducts,
         ]);

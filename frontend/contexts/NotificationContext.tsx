@@ -26,16 +26,18 @@ export function NotificationProvider({ children }: { children: ReactNode }) {
         const res = await api.notifications.list()
         setNotifications(res.notifications || [])
       } catch (err: any) {
-        if (err.status !== 401) {
-          console.error('Failed to fetch notifications:', err)
+        // Silently ignore 401 (unauthorized) and network errors (TypeError: Failed to fetch)
+        // so we don't trigger the Next.js Error Overlay during server restarts/hiccups.
+        if (err.status !== 401 && err.name !== 'TypeError') {
+          console.warn('[Notifications] Failed to fetch:', err.message)
         }
       }
     }
 
     fetchNotifs()
 
-    // 10.3 Implement 5-second polling fallback (since real-time WS is complex to setup on short notice)
-    const interval = setInterval(fetchNotifs, 5000)
+    // Poll every 15 seconds instead of 5 to reduce server load
+    const interval = setInterval(fetchNotifs, 15000)
 
     return () => clearInterval(interval)
   }, [profile])

@@ -230,6 +230,9 @@ export const api = {
       apiFetch('/admin/b2b-register', { method: 'POST', body: JSON.stringify(data) }),
     ledger: (granularity: 'monthly' | 'weekly' | 'daily' = 'monthly') =>
       apiFetch<LedgerResponse>(`/admin/ledger?granularity=${granularity}`),
+    finance: () => apiFetch<AdminFinanceResponse>('/admin/finance'),
+    withdraw: (payload: { amount: number; bank_code: string; account_number: string; account_owner: string }) =>
+      apiFetch('/admin/withdraw', { method: 'POST', body: JSON.stringify(payload) }),
     createCategory: (name: string) => apiFetch('/admin/categories', { method: 'POST', body: JSON.stringify({ name }) }),
     updateCategory: (id: string, name: string) => apiFetch(`/admin/categories/${id}`, { method: 'PUT', body: JSON.stringify({ name }) }),
     deleteCategory: (id: string) => apiFetch(`/admin/categories/${id}`, { method: 'DELETE' }),
@@ -251,6 +254,8 @@ export const api = {
     balance: () => apiFetch<BalanceResponse>('/supplier/balance'),
     salesRecap: (params?: Record<string, string>) => 
       apiFetch<SalesRecapResponse>('/supplier/sales-recap' + (params ? '?' + new URLSearchParams(params).toString() : '')),
+    withdraw: (amount: number) =>
+      apiFetch<{ message: string; active_balance: number }>('/supplier/withdraw', { method: 'POST', body: JSON.stringify({ amount }) }),
   },
 
   // Admin dispute management
@@ -316,6 +321,7 @@ export interface Order {
   source: 'catalog' | 'bidding'
   payment_method: 'va' | 'qris' | 'cod'
   payment_status: 'unpaid' | 'paid'
+  xendit_payment_channel?: string | null
   delivery_barcode: string
   status: 'pending' | 'processing' | 'shipped' | 'completed' | 'cancelled' | 'komplain' | 'refunded'
   total_price: number
@@ -460,11 +466,12 @@ export interface LedgerRow {
   period: string
   total_orders: number
   total_revenue: number
+  platform_revenue: number
 }
 
 export interface LedgerResponse {
   granularity: string
-  summary: { total_orders: number; total_revenue: number }
+  summary: { total_orders: number; total_revenue: number; platform_revenue: number }
   rows: LedgerRow[]
 }
 
@@ -530,4 +537,8 @@ export interface ComplaintPayload {
   account_number: string
   account_name?: string
   evidence_url?: string
+}
+
+export interface AdminFinanceResponse {
+  xendit_balance: number
 }

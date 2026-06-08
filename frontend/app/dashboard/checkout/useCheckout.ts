@@ -4,6 +4,13 @@ import { useState, useEffect, useMemo } from 'react'
 import { useRouter, useSearchParams } from 'next/navigation'
 import { useCart } from '@/contexts/CartContext'
 import { api, Store } from '@/lib/api'
+import {
+  computeGrandTotal,
+  getAdminFee,
+  getServiceFee,
+  getStoreDeliveryFee,
+  haversineDistance,
+} from '@/lib/orderPricing'
 import { supabase } from '@/lib/supabase'
 import { useAuth } from '@/contexts/AuthContext'
 
@@ -17,19 +24,6 @@ export interface UserAddress {
   latitude: number
   longitude: number
   is_default: boolean
-}
-
-// ── Utilities ─────────────────────────────────────────────────────────────────
-
-function calculateHaversine(lat1: number, lon1: number, lat2: number, lon2: number) {
-  const R = 6371
-  const dLat = (lat2 - lat1) * Math.PI / 180
-  const dLon = (lon2 - lon1) * Math.PI / 180
-  const a =
-    Math.sin(dLat / 2) * Math.sin(dLat / 2) +
-    Math.cos(lat1 * Math.PI / 180) * Math.cos(lat2 * Math.PI / 180) *
-    Math.sin(dLon / 2) * Math.sin(dLon / 2)
-  return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a))
 }
 
 async function reverseGeocode(lat: number, lng: number): Promise<string> {
@@ -61,11 +55,10 @@ export function useCheckout() {
   })
 
   // ── Checkout core state ───────────────────────────────────────────────────
-  const [storeDistances, setStoreDistances] = useState<Record<string, number>>({})
   const [storesCache, setStoresCache] = useState<Record<string, Store>>({})
   const [userLoc, setUserLoc] = useState<{ lat: number; lng: number } | null>(null)
   const [address, setAddress] = useState('')
-  const [paymentMethod, setPaymentMethod] = useState<'va' | 'qris' | 'cod'>('cod')
+  const [paymentMethod, setPaymentMethod] = useState<'cod' | 'xendit'>('cod')
   const [deliveryTimeSlots, setDeliveryTimeSlots] = useState<string[]>([])
   const [selectedDeliveryTime, setSelectedDeliveryTime] = useState<string>('')
   const [isLoading, setIsLoading] = useState(true)
@@ -96,6 +89,21 @@ export function useCheckout() {
     }, {} as Record<string, { storeName: string; items: typeof checkoutItems }>)
   }, [checkoutItems])
 
+  const storeDistances = useMemo(() => {
+    const distances: Record<string, number> = {}
+    if (!userLoc) return distances
+    Object.entries(storesCache).forEach(([sId, store]) => {
+      if (!store.location_lat || !store.location_long) return
+      distances[sId] = haversineDistance(
+        userLoc.lat,
+        userLoc.lng,
+        Number(store.location_lat),
+        Number(store.location_long),
+      )
+    })
+    return distances
+  }, [storesCache, userLoc])
+
   // ── Init effect (store distances + delivery slots) ────────────────────────
   useEffect(() => {
     if (checkoutItems.length === 0) {
@@ -106,19 +114,6 @@ export function useCheckout() {
     const init = async () => {
       try {
         const uniqueStoreIds = Object.keys(groupedItems)
-        let currentLat = 0, currentLng = 0, hasLoc = false
-
-        if (navigator.geolocation) {
-          try {
-            const pos = await new Promise<GeolocationPosition>((resolve, reject) =>
-              navigator.geolocation.getCurrentPosition(resolve, reject)
-            )
-            currentLat = pos.coords.latitude
-            currentLng = pos.coords.longitude
-            setUserLoc({ lat: currentLat, lng: currentLng })
-            hasLoc = true
-          } catch { /* use fallback */ }
-        }
 
         // Ambil data delivery_time_slots dari tabel stores
         const firstItem = checkoutItems[0]
@@ -155,22 +150,15 @@ export function useCheckout() {
         }
 
         const storeResults = await Promise.all(uniqueStoreIds.map(id => api.stores.get(id).catch(() => null)))
-        const newDistances: Record<string, number> = {}
         const newStoresCache: Record<string, Store> = {}
 
         storeResults.forEach((res, idx) => {
           const sId = uniqueStoreIds[idx]
           if (res?.store) {
             newStoresCache[sId] = res.store
-            newDistances[sId] = hasLoc
-              ? calculateHaversine(res.store.location_lat || 0, res.store.location_long || 0, currentLat, currentLng)
-              : 5
-          } else {
-            newDistances[sId] = 5
           }
         })
 
-        setStoreDistances(newDistances)
         setStoresCache(newStoresCache)
       } catch (e) {
         console.error(e)
@@ -180,7 +168,8 @@ export function useCheckout() {
     }
 
     init()
-  }, [])
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [selectedParam])
 
   // ── Fetch user addresses on session ready ─────────────────────────────────
   useEffect(() => {
@@ -207,24 +196,17 @@ export function useCheckout() {
   }, [session?.user?.id])
 
   // ── Checkout core handlers ────────────────────────────────────────────────
-  const getDeliveryFee = (sId: string) => {
-    const dist = storeDistances[sId]
-    if (dist === undefined) return 0
-    const store = storesCache[sId]
-    const feePerKm = Number(store?.delivery_fee_per_km) || 0
-    return Math.max(Math.ceil(dist) * feePerKm, 0)
-  }
+  const getDeliveryFee = (sId: string) =>
+    getStoreDeliveryFee(storesCache[sId], userLoc?.lat, userLoc?.lng)
 
   const localTotalPrice = checkoutItems.reduce((sum, item) => sum + item.product.price * item.quantity, 0)
   const totalDeliveryFee = Object.keys(groupedItems).reduce((sum, sId) => sum + getDeliveryFee(sId), 0)
 
-  // Xendit platform fees (applied per-order for non-COD)
-  const ADMIN_FEE   = 8000  // Rp8.000
-  const SERVICE_FEE = 2000  // Rp2.000
-  const adminFee    = paymentMethod === 'cod' ? 0 : ADMIN_FEE
-  const serviceFee  = SERVICE_FEE // always Rp2.000 (for display)
-  const platformFeeTotal = paymentMethod === 'cod' ? 0 : (ADMIN_FEE + SERVICE_FEE)
-  const grandTotal = localTotalPrice + totalDeliveryFee + platformFeeTotal
+  const apiPaymentMethod = paymentMethod === 'cod' ? 'cod' : 'va'
+  const adminFee = getAdminFee(apiPaymentMethod)
+  const serviceFee = getServiceFee()
+  const platformFeeTotal = adminFee + serviceFee
+  const grandTotal = computeGrandTotal(localTotalPrice, totalDeliveryFee, apiPaymentMethod)
 
   const handleCheckout = async () => {
     if (!address.trim()) { setError('Alamat pengiriman wajib diisi'); return }
@@ -240,7 +222,7 @@ export function useCheckout() {
       const orderPromises = Object.entries(groupedItems).map(([storeId, storeData]) =>
         api.orders.create({
           store_id: storeId,
-          payment_method: paymentMethod,
+          payment_method: apiPaymentMethod,
           delivery_address: address,
           delivery_time: selectedDeliveryTime,
           consumer_lat: userLoc?.lat,
@@ -282,11 +264,6 @@ export function useCheckout() {
   const updateDeliveryLocation = (lat: number, lng: number, fullAddress: string) => {
     setUserLoc({ lat, lng })
     setAddress(fullAddress)
-    const newDistances: Record<string, number> = {}
-    Object.entries(storesCache).forEach(([sId, store]) => {
-      newDistances[sId] = calculateHaversine(store.location_lat || 0, store.location_long || 0, lat, lng)
-    })
-    setStoreDistances(newDistances)
   }
 
   // ── Address modal handlers ────────────────────────────────────────────────

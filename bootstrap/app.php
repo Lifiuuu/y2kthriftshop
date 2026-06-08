@@ -1,9 +1,11 @@
 <?php
 
+use App\Http\Middleware\ValidateSupabaseJWT;
+use Illuminate\Database\QueryException;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
-use App\Http\Middleware\ValidateSupabaseJWT;
+use Illuminate\Support\Facades\DB;
 
 return Application::configure(basePath: dirname(__DIR__))
     ->withRouting(
@@ -22,5 +24,20 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->appendToGroup('api', \Illuminate\Http\Middleware\HandleCors::class);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
-        //
+        $exceptions->renderable(function (QueryException $e, $request) {
+            if (! str_contains($e->getMessage(), '25P02')) {
+                return null;
+            }
+
+            DB::purge(config('database.default'));
+
+            if ($request->is('api/*')) {
+                return response()->json([
+                    'error' => 'Transaksi database gagal. Silakan coba lagi dalam beberapa detik.',
+                    'code'  => 'DB_TRANSACTION_ABORTED',
+                ], 503);
+            }
+
+            return null;
+        });
     })->create();

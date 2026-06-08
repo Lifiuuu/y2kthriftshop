@@ -76,17 +76,28 @@ class OrderController extends Controller
                 (float) $store->location_lat,
                 (float) $store->location_long,
             );
-            $deliveryFee = GeospatialService::deliveryFee($distanceKm, (float)$store->delivery_fee_per_km);
+            $feePerKm = $store->delivery_fee_per_km !== null ? (float) $store->delivery_fee_per_km : null;
+            $deliveryFee = GeospatialService::deliveryFee($distanceKm, $feePerKm);
         }
 
-        // Determine fees based on payment method
-        $adminFee    = $isCod ? 0 : config('xendit.admin_fee', 8000);
-        $serviceFee  = config('xendit.service_fee', 2000);
-        $platformFee = $isCod ? 0 : config('xendit.platform_fee', 10000);
+        // Determine fees (always apply admin and service fee, even for COD)
+        if ($isCod) {
+            $adminFee    = 0; // Bebas biaya gateway Xendit
+            $serviceFee  = config('xendit.service_fee', 2000); 
+            $platformFee = 0; // Tidak ada split API Xendit untuk COD
+        } else {
+            $adminFee    = config('xendit.admin_fee', 4000);
+            $serviceFee  = config('xendit.service_fee', 2000);
+            $platformFee = $serviceFee; // Platform fee yang dikirim ke Xendit cuma service fee
+        }
 
-        return DB::transaction(function () use (
+        // Menentukan biaya platform & gateway
+        $serviceFee = 2000; // Aturan 2: Konsumen bayar layanan flat 2000
+        $adminFee   = $isCod ? 0 : 4000; // Aturan 3: Konsumen bayar 4000 jika via gateway
+
+        $order = DB::transaction(function () use (
             $request, $profile, $store, $distanceKm, $deliveryFee,
-            $isCod, $adminFee, $serviceFee, $platformFee
+            $isCod, $adminFee, $serviceFee
         ) {
             $subtotal  = 0;
             $itemsData = [];
@@ -118,8 +129,7 @@ class OrderController extends Controller
                 ];
             }
 
-            // total_price = subtotal + delivery_fee + platform_fee (non-COD)
-            $totalPrice    = $subtotal + $deliveryFee + $platformFee;
+            $totalPrice    = $subtotal + $deliveryFee + $serviceFee + $adminFee;
             $initialStatus = $isCod ? 'processing' : 'pending';
 
             $order = Order::create([
@@ -143,39 +153,46 @@ class OrderController extends Controller
                 $order->items()->create($itemData);
             }
 
-            // For non-COD: create Xendit Invoice (escrow)
-            if (!$isCod) {
-                $invoiceData = [
-                    'external_id'          => "ORDER-{$order->id}",
-                    'amount'               => (int) $totalPrice,
-                    'payer_email'          => $profile->email,
-                    'description'          => "Pembayaran pesanan AgriDirect #{$order->id}",
-                    'success_redirect_url' => config('app.frontend_url', config('app.url')) . "/dashboard/pesanan/{$order->id}",
-                    'failure_redirect_url' => config('app.frontend_url', config('app.url')) . "/dashboard/pesanan/{$order->id}",
-                ];
-
-                $invoice = $this->xendit->createInvoice($invoiceData, $store->xendit_sub_account_id);
-
-                if ($invoice) {
-                    $order->update([
-                        'payment_url'       => $invoice['invoice_url'] ?? null,
-                        'xendit_invoice_id' => $invoice['id'] ?? null,
-                    ]);
-                } else {
-                    Log::warning("Xendit invoice creation failed for order {$order->id}");
-                }
-            }
-
-            // Notify supplier
-            $this->notifications->send(
-                $store->owner_id,
-                'order_processing',
-                "Pesanan baru dari {$profile->full_name} telah diterima.",
-                $order->id
-            );
-
-            return response()->json(['order' => $order->load('items')], 201);
+            return $order->load('items');
         });
+
+        // HTTP + notifikasi di luar transaksi DB agar koneksi pooler tidak menggantung
+        if (!$isCod) {
+            $invoiceData = [
+                'external_id'          => "ORDER-{$order->id}",
+                'amount'               => (int) $order->total_price,
+                'payer_email'          => $profile->email,
+                'description'          => "Pembayaran pesanan AgriDirect #{$order->id}",
+                'success_redirect_url' => config('app.frontend_url', config('app.url')) . "/dashboard/pesanan/{$order->id}",
+                'failure_redirect_url' => config('app.frontend_url', config('app.url')) . "/dashboard/pesanan/{$order->id}",
+                'fees' => [
+                    [
+                        'type'  => 'AGRIDIRECT_FEE',
+                        'value' => (int) $serviceFee,
+                    ],
+                ],
+            ];
+
+            $invoice = $this->xendit->createInvoice($invoiceData, $store->xendit_sub_account_id);
+
+            if ($invoice) {
+                $order->update([
+                    'payment_url'       => $invoice['invoice_url'] ?? null,
+                    'xendit_invoice_id' => $invoice['id'] ?? null,
+                ]);
+            } else {
+                Log::warning("Xendit invoice creation failed for order {$order->id}");
+            }
+        }
+
+        $this->notifications->send(
+            $store->owner_id,
+            'order_processing',
+            "Pesanan baru dari {$profile->full_name} telah diterima.",
+            $order->id
+        );
+
+        return response()->json(['order' => $order->fresh()->load('items')], 201);
     }
 
     /**
@@ -257,11 +274,33 @@ class OrderController extends Controller
                 'payment_status' => 'paid',
             ]);
 
-            // Release escrow: move escrow_balance → active_balance
-            $netAmount = $order->total_price - $order->admin_fee - $order->service_fee;
-            if ($netAmount > 0 && $order->payment_method !== 'cod') {
-                $order->store()->decrement('escrow_balance', $netAmount);
-                $order->store()->increment('active_balance', $netAmount);
+            // 1. Ekstrak nilai subtotal (harga murni produk)
+            $subtotal = $order->total_price - $order->delivery_fee - $order->service_fee - $order->admin_fee;
+            
+            // 2. Aturan 1: Potongan platform fee 1% dari supplier
+            $supplierPlatformFee = $subtotal * 0.01;
+            
+            // 3. Total uang yang harus disetorkan/ditahan untuk platform
+            $totalKeuntunganPlatform = $order->service_fee + $supplierPlatformFee;
+
+            if ($order->payment_method === 'cod') {
+                // LOGIKA COD: Uang tunai full ada di tangan supplier.
+                // Aturan 3: Sistem memotong Rp 2.000 + 1% langsung dari sub-akun (saldo aktif)
+                if ($totalKeuntunganPlatform > 0) {
+                    $order->store()->decrement('active_balance', $totalKeuntunganPlatform);
+                }
+            } else {
+                // LOGIKA ONLINE: Uang ada di sistem AgriDirect (Escrow)
+                // Uang murni produk + ongkir
+                $escrowYangTertahan = $order->total_price - $order->service_fee - $order->admin_fee;
+                
+                // Hak pencairan ke supplier (setelah dipotong 1%)
+                $hakBersihSupplier  = $escrowYangTertahan - $supplierPlatformFee;
+
+                if ($escrowYangTertahan > 0) {
+                    $order->store()->decrement('escrow_balance', $escrowYangTertahan);
+                    $order->store()->increment('active_balance', $hakBersihSupplier);
+                }
             }
         });
 
@@ -305,10 +344,22 @@ class OrderController extends Controller
         DB::transaction(function () use ($order) {
             $order->update(['status' => 'completed', 'payment_status' => 'paid']);
 
-            $netAmount = $order->total_price - $order->admin_fee - $order->service_fee;
-            if ($netAmount > 0) {
-                $order->store()->decrement('escrow_balance', $netAmount);
-                $order->store()->increment('active_balance', $netAmount);
+            $subtotal = $order->total_price - $order->delivery_fee - $order->service_fee - $order->admin_fee;
+            $supplierPlatformFee = $subtotal * 0.01;
+            $totalKeuntunganPlatform = $order->service_fee + $supplierPlatformFee;
+
+            if ($order->payment_method === 'cod') {
+                if ($totalKeuntunganPlatform > 0) {
+                    $order->store()->decrement('active_balance', $totalKeuntunganPlatform);
+                }
+            } else {
+                $escrowYangTertahan = $order->total_price - $order->service_fee - $order->admin_fee;
+                $hakBersihSupplier  = $escrowYangTertahan - $supplierPlatformFee;
+
+                if ($escrowYangTertahan > 0) {
+                    $order->store()->decrement('escrow_balance', $escrowYangTertahan);
+                    $order->store()->increment('active_balance', $hakBersihSupplier);
+                }
             }
         });
 
@@ -354,7 +405,7 @@ class OrderController extends Controller
         }
 
         if (!in_array($order->status, ['shipped', 'completed'])) {
-            return response()->json(['error' => 'Komplain hanya bisa diajukan pada pesanan yang sudah shipped atau completed.'], 422);
+            return response()->json(['error' => 'Komplain hanya bisa diajukan pada pesanan yang sudah diterima.'], 422);
         }
 
         // Prevent duplicate complaint
@@ -363,7 +414,7 @@ class OrderController extends Controller
         }
 
         // Refund amount = total_price minus delivery_fee (buyer gets product cost back)
-        $refundAmount = $order->total_price - $order->delivery_fee - $order->admin_fee - $order->service_fee;
+        $refundAmount = $order->total_price;
 
         DB::transaction(function () use ($order, $request, $refundAmount) {
             Refund::create([
@@ -401,6 +452,10 @@ class OrderController extends Controller
      * POST /api/admin/orders/{id}/refund  (called via AdminController proxy or directly)
      * Admin approves refund: disburse to customer + deduct supplier penalty.
      */
+    /**
+     * POST /api/admin/orders/{id}/refund  (called via AdminController proxy or directly)
+     * Admin approves refund: disburse to customer (100% borne by supplier).
+     */
     public function processRefund(Request $request, string $id): JsonResponse
     {
         $order = Order::with(['refund', 'store', 'customer'])->findOrFail($id);
@@ -414,46 +469,42 @@ class OrderController extends Controller
             return response()->json(['error' => 'Tidak ada komplain pending untuk pesanan ini.'], 422);
         }
 
-        // Call Xendit Disbursement API
+        // Call Xendit Disbursement API (Tarik dana 100% dari Sub-Account Supplier)
         $disbursement = $this->xendit->createDisbursement([
             'external_id'         => "REFUND-{$refund->id}",
             'idempotency_key'     => "REFUND-{$refund->id}",
             'bank_code'           => $refund->bank_code,
             'account_holder_name' => $refund->account_name ?? 'Customer',
             'account_number'      => $refund->account_number,
-            'description'         => "Refund pesanan AgriDirect #{$order->id}",
+            'description'         => "Refund Full pesanan AgriDirect #{$order->id}",
             'amount'              => (int) $refund->amount,
             'email_to'            => $order->customer->email ? [$order->customer->email] : [],
-        ]);
+        ], $order->store->xendit_sub_account_id);
 
         if (!$disbursement) {
             $refund->update(['status' => 'failed', 'failure_reason' => 'Xendit disbursement gagal. Periksa log untuk detail.']);
             return response()->json(['error' => 'Disbursement ke Xendit gagal. Silakan coba lagi atau periksa log.'], 502);
         }
 
-        $penaltyAmount = config('xendit.penalty_amount', 15000);
-
-        DB::transaction(function () use ($order, $refund, $penaltyAmount) {
+        DB::transaction(function () use ($order, $refund) {
             $refund->update(['status' => 'approved']);
             $order->update(['status' => 'refunded']);
 
-            // Deduct penalty from supplier active_balance
-            $order->store()->decrement('active_balance', $penaltyAmount);
+            // 1. Potong saldo supplier senilai uang yang dikembalikan ke pembeli
+            $order->store()->decrement('active_balance', $refund->amount);
 
-            // Log the penalty
-            StorePenalty::create([
-                'store_id'       => $order->store_id,
-                'order_id'       => $order->id,
-                'penalty_amount' => $penaltyAmount,
-                'reason'         => 'Denda refund: komplain customer disetujui Admin',
-            ]);
+            // 2. Bersihkan uang yang tertahan di escrow
+            $escrowYangTertahan = $order->total_price - $order->service_fee - $order->admin_fee;
+            if ($escrowYangTertahan > 0) {
+                $order->store()->decrement('escrow_balance', $escrowYangTertahan);
+            }
         });
 
         // Notify customer
         $this->notifications->send(
             $order->customer_id,
             'order_completed',
-            "Refund untuk pesanan #{$order->id} sedang diproses. Dana akan masuk ke rekening Anda dalam 1-3 hari kerja.",
+            "Refund untuk pesanan #{$order->id} sedang diproses. Dana akan masuk ke rekening Anda secara penuh dalam 1-3 hari kerja.",
             $order->id
         );
 
@@ -461,7 +512,7 @@ class OrderController extends Controller
         $this->notifications->send(
             $order->store->owner_id,
             'order_completed',
-            "Refund untuk pesanan #{$order->id} disetujui. Denda sebesar Rp" . number_format($penaltyAmount, 0, ',', '.') . " telah dipotong dari Saldo Aktif Anda.",
+            "Refund pesanan #{$order->id} disetujui. Saldo Aktif Anda dipotong Rp" . number_format($refund->amount, 0, ',', '.') . " untuk mengembalikan seluruh dana pembeli.",
             $order->id
         );
 

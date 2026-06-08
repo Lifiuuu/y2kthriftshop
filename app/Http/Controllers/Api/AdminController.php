@@ -11,6 +11,7 @@ use App\Models\Profile;
 use App\Models\Refund;
 use App\Models\Store;
 use App\Models\Unit;
+use App\Models\Withdrawal;
 use App\Services\NotificationService;
 use App\Services\XenditService;
 use Illuminate\Http\Request;
@@ -252,6 +253,91 @@ class AdminController extends Controller
         ], 201);
     }
 
+    // ── Platform Finance & Withdrawal ────────────────────────────────────────
+
+    /**
+     * GET /api/admin/finance
+     * Get Xendit Master Account balance.
+     */
+    public function finance(Request $request): JsonResponse
+    {
+        $balance = $this->xendit->getBalance('CASH');
+        
+        return response()->json([
+            'xendit_balance' => $balance ?? 0,
+        ]);
+    }
+
+    /**
+     * POST /api/admin/withdraw
+     * Admin withdraws funds from Xendit Master Account.
+     */
+    public function withdraw(Request $request): JsonResponse
+    {
+        $profile = $request->get('auth_profile');
+
+        $validator = Validator::make($request->all(), [
+            'amount'         => 'required|integer|min:10000',
+            'bank_code'      => 'required|string|max:50',
+            'account_number' => 'required|string|max:50',
+            'account_owner'  => 'required|string|max:100',
+        ]);
+
+        if ($validator->fails()) {
+            return response()->json(['errors' => $validator->errors()], 422);
+        }
+
+        $amount = (int) $request->amount;
+
+        // Check if there is already a pending withdrawal
+        if (Withdrawal::where('admin_id', $profile->id)->where('status', 'pending')->exists()) {
+            return response()->json(['error' => 'Anda masih memiliki penarikan yang sedang diproses.'], 422);
+        }
+
+        // Check balance
+        $balance = $this->xendit->getBalance('CASH');
+        if ($balance === null || $balance < $amount) {
+            return response()->json(['error' => 'Saldo Master Account tidak mencukupi atau gagal diambil.'], 422);
+        }
+
+        $withdrawal = Withdrawal::create([
+            'admin_id'       => $profile->id,
+            'amount'         => $amount,
+            'bank_code'      => $request->bank_code,
+            'account_number' => $request->account_number,
+            'account_owner'  => $request->account_owner,
+            'status'         => 'pending',
+        ]);
+
+        // Trigger disbursement via Xendit
+        // For Master Account withdrawal, we DO NOT pass the second parameter (subAccountId)
+        $disbursement = $this->xendit->createDisbursement([
+            'external_id'         => "WD-ADMIN-{$withdrawal->id}",
+            'idempotency_key'     => "WD-ADMIN-{$withdrawal->id}",
+            'bank_code'           => $request->bank_code,
+            'account_holder_name' => $request->account_owner,
+            'account_number'      => $request->account_number,
+            'description'         => "Penarikan Dana Platform AgriDirect",
+            'amount'              => $amount,
+            'email_to'            => $profile->email ? [$profile->email] : [],
+        ]);
+
+        if (!$disbursement) {
+            $withdrawal->update(['status' => 'failed']);
+            return response()->json(['error' => 'Gagal memproses penarikan ke Xendit.'], 500);
+        }
+
+        $withdrawal->update([
+            'xendit_disbursement_id' => $disbursement['id'],
+            'status'                 => strtolower($disbursement['status']) === 'completed' ? 'completed' : 'pending',
+        ]);
+
+        return response()->json([
+            'message' => 'Penarikan berhasil diproses.',
+            'withdrawal' => $withdrawal,
+        ]);
+    }
+
     // ── Transaction Ledger ───────────────────────────────────────────────────
 
     /**
@@ -283,6 +369,7 @@ class AdminController extends Controller
             ->selectRaw("TO_CHAR(DATE_TRUNC('{$truncate}', created_at), '{$groupFormat}') as period")
             ->selectRaw('COUNT(*) as total_orders')
             ->selectRaw('SUM(total_price) as total_revenue')
+            ->selectRaw('SUM(COALESCE(admin_fee, 0) + COALESCE(service_fee, 0)) as platform_revenue')
             ->whereNotIn('status', ['cancelled'])
             ->groupByRaw("DATE_TRUNC('{$truncate}', created_at)")
             ->orderByRaw("DATE_TRUNC('{$truncate}', created_at) DESC")
@@ -290,8 +377,9 @@ class AdminController extends Controller
             ->get();
 
         $summary = [
-            'total_orders'  => $rows->sum('total_orders'),
-            'total_revenue' => $rows->sum('total_revenue'),
+            'total_orders'     => $rows->sum('total_orders'),
+            'total_revenue'    => $rows->sum('total_revenue'),
+            'platform_revenue' => $rows->sum('platform_revenue'),
         ];
 
         return response()->json([

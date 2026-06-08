@@ -23,6 +23,7 @@ class Order extends Model
         'payment_status',
         'payment_url',
         'xendit_invoice_id',
+        'xendit_payment_channel',
         'delivery_barcode',
         'status',
         'total_price',

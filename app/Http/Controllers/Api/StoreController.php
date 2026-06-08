@@ -4,14 +4,20 @@ namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
 use App\Models\Store;
+use App\Models\Withdrawal;
 use App\Services\NotificationService;
+use App\Services\XenditService;
 use Illuminate\Http\Request;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Validator;
 
 class StoreController extends Controller
 {
-    public function __construct(private NotificationService $notifications) {}
+    public function __construct(
+        private NotificationService $notifications,
+        private XenditService $xendit
+    ) {}
 
     private function normalizeDeliveryTimeSlots(mixed $value): array
     {
@@ -177,5 +183,81 @@ class StoreController extends Controller
             ->get();
 
         return response()->json(['store' => $store, 'products' => $products]);
+    }
+
+    /**
+     * POST /api/stores/withdraw
+     * Supplier withdraws active balance to their bank account.
+     */
+    public function withdraw(Request $request): JsonResponse
+    {
+        $profile = $request->get('auth_profile');
+        $store = Store::where('owner_id', $profile->id)->firstOrFail();
+
+        $validator = Validator::make($request->all(), [
+            'amount' => "required|numeric|min:10000|max:{$store->active_balance}",
+        ]);
+
+        if ($validator->fails()) {
+            return response()->json(['errors' => $validator->errors()], 422);
+        }
+
+        if (!$store->bank_name || !$store->account_number || !$store->account_owner) {
+            return response()->json(['error' => 'Data rekening belum lengkap.'], 422);
+        }
+
+        if (!$store->xendit_sub_account_id) {
+            return response()->json(['error' => 'Toko belum terhubung dengan Xendit.'], 422);
+        }
+
+        // Limit 1 per day
+        $todayWithdrawal = Withdrawal::where('store_id', $store->id)
+            ->whereDate('created_at', today())
+            ->first();
+        if ($todayWithdrawal) {
+            return response()->json(['error' => 'Anda hanya bisa melakukan penarikan saldo 1 kali dalam sehari.'], 422);
+        }
+
+        $amount = $request->amount;
+
+        $withdrawal = null;
+        DB::transaction(function () use ($store, $amount, &$withdrawal) {
+            $store->decrement('active_balance', $amount);
+            $withdrawal = Withdrawal::create([
+                'store_id'       => $store->id,
+                'amount'         => $amount,
+                'bank_code'      => $store->bank_name,
+                'account_number' => $store->account_number,
+                'account_owner'  => $store->account_owner,
+                'status'         => 'pending',
+            ]);
+        });
+
+        // Call Xendit
+        $disbursement = $this->xendit->createDisbursement([
+            'external_id'         => "WITHDRAW-{$withdrawal->id}",
+            'bank_code'           => $withdrawal->bank_code,
+            'account_holder_name' => $withdrawal->account_owner,
+            'account_number'      => $withdrawal->account_number,
+            'description'         => "Penarikan Saldo Toko {$store->store_name}",
+            'amount'              => (int) $amount,
+        ], $store->xendit_sub_account_id);
+
+        if ($disbursement && isset($disbursement['id'])) {
+            $withdrawal->update([
+                'status'                 => 'completed',
+                'xendit_disbursement_id' => $disbursement['id'],
+            ]);
+        } else {
+            // Refund balance if API call fails entirely
+            $store->increment('active_balance', $amount);
+            $withdrawal->update(['status' => 'failed']);
+            return response()->json(['error' => 'Pencairan gagal diproses oleh Xendit.'], 502);
+        }
+
+        return response()->json([
+            'message'        => 'Penarikan saldo berhasil diproses.',
+            'active_balance' => $store->fresh()->active_balance,
+        ]);
     }
 }

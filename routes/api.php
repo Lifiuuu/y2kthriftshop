@@ -108,6 +108,7 @@ Route::middleware('jwt:supplier')->group(function () {
 
     // Financial balance (Xendit escrow + active balance)
     Route::get('/supplier/balance', [SupplierController::class, 'balance']);
+    Route::post('/supplier/withdraw', [StoreController::class, 'withdraw']);
 });
 
 // ── Admin routes ───────────────────────────────────────────────────────────
@@ -128,6 +129,10 @@ Route::middleware('jwt:admin')->prefix('admin')->group(function () {
 
     // B2B Registration
     Route::post('/b2b-register', [AdminController::class, 'b2bRegister']);
+
+    // Platform Finance
+    Route::get('/finance', [AdminController::class, 'finance']);
+    Route::post('/withdraw', [AdminController::class, 'withdraw']);
 
     // Transaction Ledger
     Route::get('/ledger', [AdminController::class, 'ledger']);

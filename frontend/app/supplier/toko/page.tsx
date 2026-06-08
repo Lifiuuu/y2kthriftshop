@@ -158,22 +158,14 @@ export default function SupplierStorePage() {
           </div>
 
           <div className="card p-6 md:p-8">
-            <h3 className="font-bold text-gray-900 mb-4">Foto Verifikasi & Pembayaran</h3>
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+            <h3 className="font-bold text-gray-900 mb-4">Foto Verifikasi</h3>
+            <div className="grid grid-cols-1 gap-6">
               <div>
                 <p className="text-sm font-semibold text-gray-700 mb-2">Foto Bukti Lahan / Usaha</p>
                 {preview?.proof_of_land_image ? (
                   <img src={preview.proof_of_land_image} alt="Bukti lahan/usaha" className="w-full h-56 object-cover rounded-lg border" />
                 ) : (
                   <div className="h-56 rounded-lg border border-dashed bg-gray-50 flex items-center justify-center text-sm text-gray-400">Belum ada foto bukti</div>
-                )}
-              </div>
-              <div>
-                <p className="text-sm font-semibold text-gray-700 mb-2">Foto QRIS</p>
-                {preview?.qris_image ? (
-                  <img src={preview.qris_image} alt="QRIS" className="w-full h-56 object-cover rounded-lg border" />
-                ) : (
-                  <div className="h-56 rounded-lg border border-dashed bg-gray-50 flex items-center justify-center text-sm text-gray-400">Belum ada foto QRIS</div>
                 )}
               </div>
             </div>
@@ -307,11 +299,32 @@ export default function SupplierStorePage() {
 
         {/* 4. Payment */}
         <div className={styles.paymentSection}>
-          <h2 className="text-lg font-bold mb-6 text-slate-800">4. Pengaturan Pembayaran</h2>
+          <h2 className="text-lg font-bold mb-6 text-slate-800">4. Masukkan Rekening</h2>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
             <div>
-              <label className={styles.inputLabel}>Nama Bank <span className="text-red-500">*</span></label>
-              <input type="text" className={styles.inputCapsule} placeholder="BCA / Mandiri / BRI" value={bankName} onChange={(e) => setBankName(e.target.value)} />
+              <label className={styles.inputLabel}>Nama Bank / E-Wallet <span className="text-red-500">*</span></label>
+              <select className={styles.inputCapsule} value={bankName} onChange={(e) => setBankName(e.target.value)}>
+                <option value="" disabled>Pilih Bank / E-Wallet</option>
+                <optgroup label="Bank Transfer">
+                  <option value="BCA">BCA (Bank Central Asia)</option>
+                  <option value="MANDIRI">MANDIRI</option>
+                  <option value="BRI">BRI (Bank Rakyat Indonesia)</option>
+                  <option value="BNI">BNI (Bank Negara Indonesia)</option>
+                  <option value="BSI">BSI (Bank Syariah Indonesia)</option>
+                  <option value="CIMB">CIMB Niaga</option>
+                  <option value="PERMATA">Permata Bank</option>
+                  <option value="DANAMON">Bank Danamon</option>
+                  <option value="BNC">Bank Neo Commerce (BNC)</option>
+                  <option value="SAHABAT_SAMPOERNA">Bank Sahabat Sampoerna</option>
+                </optgroup>
+                <optgroup label="E-Wallet">
+                  <option value="GOPAY">GoPay</option>
+                  <option value="OVO">OVO</option>
+                  <option value="DANA">DANA</option>
+                  <option value="LINKAJA">LinkAja</option>
+                  <option value="SHOPEEPAY">ShopeePay</option>
+                </optgroup>
+              </select>
             </div>
             <div>
               <label className={styles.inputLabel}>Nomor Rekening <span className="text-red-500">*</span></label>

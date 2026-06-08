@@ -5,6 +5,7 @@ export const dynamic = 'force-dynamic'
 import { useState, useEffect } from 'react'
 import { useParams, useRouter } from 'next/navigation'
 import { api, Order, ComplaintPayload } from '@/lib/api'
+import { formatPaymentMethod, getProductSubtotal } from '@/lib/orderPricing'
 import Link from 'next/link'
 import nextDynamic from 'next/dynamic'
 import { Html5Qrcode } from 'html5-qrcode'
@@ -248,7 +249,7 @@ export default function OrderDetailPage() {
   const isShipped    = order.status === 'shipped' || order.status === 'completed'
   const isCompleted  = order.status === 'completed'
   const canReceive   = order.status === 'shipped' && order.payment_method !== 'cod' && isPaid
-  const canComplain  = (order.status === 'shipped' || order.status === 'completed') && !order.refund
+  const canComplain  = order.status === 'shipped' && !order.refund
 
   return (
     <div className="max-w-3xl mx-auto pb-12">
@@ -424,7 +425,7 @@ export default function OrderDetailPage() {
         <div className="space-y-3 text-sm text-gray-600 border-b border-gray-100 pb-4 mb-4">
           <div className="flex justify-between">
             <span>Metode Pembayaran</span>
-            <span className="font-semibold uppercase text-gray-900">{order.payment_method === 'cod' ? 'Bayar di Tempat (COD)' : order.payment_method}</span>
+            <span className="font-semibold text-gray-900">{formatPaymentMethod(order.payment_method, order.xendit_payment_channel)}</span>
           </div>
           <div className="flex justify-between">
             <span>Status Pembayaran</span>
@@ -440,19 +441,19 @@ export default function OrderDetailPage() {
           )}
           <div className="flex justify-between">
             <span>Subtotal Produk</span>
-            <span>Rp {new Intl.NumberFormat('id-ID', { maximumFractionDigits: 0 }).format(order.total_price - order.delivery_fee - (order.admin_fee || 0) - (order.service_fee || 0))}</span>
+            <span>Rp {new Intl.NumberFormat('id-ID', { maximumFractionDigits: 0 }).format(getProductSubtotal(order))}</span>
           </div>
           <div className="flex justify-between">
             <span>Ongkos Kirim</span>
             <span>Rp {new Intl.NumberFormat('id-ID', { maximumFractionDigits: 0 }).format(order.delivery_fee)}</span>
           </div>
-          {order.payment_method !== 'cod' && (order.admin_fee || 0) > 0 && (
+          {(order.admin_fee || 0) > 0 && (
             <div className="flex justify-between">
-              <span>Biaya Admin (Xendit)</span>
+              <span>Biaya Admin (Platform)</span>
               <span>Rp {new Intl.NumberFormat('id-ID', { maximumFractionDigits: 0 }).format(order.admin_fee || 0)}</span>
             </div>
           )}
-          {order.payment_method !== 'cod' && (order.service_fee || 0) > 0 && (
+          {(order.service_fee || 0) > 0 && (
             <div className="flex justify-between">
               <span>Biaya Layanan</span>
               <span>Rp {new Intl.NumberFormat('id-ID', { maximumFractionDigits: 0 }).format(order.service_fee || 0)}</span>
@@ -543,7 +544,7 @@ export default function OrderDetailPage() {
             <div className="overflow-y-auto flex-1 p-5 space-y-4">
               <div className="bg-amber-50 border border-amber-200 rounded-xl p-3 text-sm text-amber-700">
                 <p className="font-semibold mb-1">⚠️ Perhatian</p>
-                <p>Pastikan Anda memiliki alasan yang valid. Jika refund disetujui, Supplier akan dikenakan denda Rp15.000.</p>
+                <p>Pastikan Anda memiliki alasan yang valid. Jika refund disetujui, Supplier akan dikenakan denda Rp5.000.</p>
               </div>
 
               <div>

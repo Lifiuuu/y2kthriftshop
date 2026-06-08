@@ -209,40 +209,30 @@ export default function CheckoutPage() {
             
             <div className="flex-1">
               <div className="flex flex-wrap gap-3">
-                {(['cod', 'va', 'qris'] as const).map((method) => {
-                  const labels: Record<string, string> = {
-                    cod: 'Bayar di Tempat (COD)',
-                    va: 'Transfer Bank (VA)',
-                    qris: 'QRIS',
-                  }
-                  
+                {([
+                  { id: 'cod' as const, label: 'Bayar di Tempat (COD)' },
+                  { id: 'xendit' as const, label: 'Pembayaran Online (Xendit)' },
+                ]).map(({ id, label }) => {
                   const storeIdsInCart = Object.keys(groupedItems)
-                  let isDisabled = false
-                  let disableReason = ''
-                  
-                  if (method === 'va') {
-                    isDisabled = !storeIdsInCart.every(id => storesCache[id]?.account_number)
-                    if (isDisabled) disableReason = 'Ada toko yang belum mendukung transfer bank'
-                  } else if (method === 'qris') {
-                    isDisabled = !storeIdsInCart.every(id => storesCache[id])
-                    if (isDisabled) disableReason = 'Ada toko yang belum mendukung pembayaran QRIS'
-                  }
+                  const isDisabled =
+                    id === 'xendit' && !storeIdsInCart.every(sId => storesCache[sId]?.verified)
+                  const disableReason = 'Ada toko yang belum mendukung pembayaran online'
+                  const isActive = paymentMethod === id
 
-                  const isActive = paymentMethod === method;
                   return (
-                    <div key={method} className="relative group">
+                    <div key={id} className="relative group">
                       <button
-                        onClick={() => !isDisabled && setPaymentMethod(method)}
+                        onClick={() => !isDisabled && setPaymentMethod(id)}
                         disabled={isDisabled}
                         className={`px-6 py-2.5 rounded-lg border text-sm font-bold transition-all relative overflow-hidden ${
                           isDisabled
                             ? 'border-gray-200 text-gray-400 bg-gray-50 opacity-60 cursor-not-allowed'
-                            : isActive 
-                              ? 'border-emerald-600 text-emerald-700 bg-emerald-50' 
+                            : isActive
+                              ? 'border-emerald-600 text-emerald-700 bg-emerald-50'
                               : 'border-gray-200 text-slate-600 hover:border-emerald-300 hover:bg-gray-50'
                         }`}
                       >
-                        {labels[method]}
+                        {label}
                         {isActive && !isDisabled && (
                           <div className="absolute bottom-0 right-0 w-0 h-0 border-l-[16px] border-b-[16px] border-l-transparent border-b-emerald-600">
                             <CheckCircle2 className="w-2.5 h-2.5 text-white absolute right-[-14px] bottom-[-15px]" />
@@ -258,12 +248,15 @@ export default function CheckoutPage() {
                   )
                 })}
               </div>
-              
-              {/* Description of payment method */}
+
               <div className="mt-6 p-4 bg-slate-50 rounded-lg border border-slate-100 text-sm text-slate-600">
                 {paymentMethod === 'cod' && 'Bayar tunai kepada penjual saat pesanan tiba di lokasi Anda.'}
-                {paymentMethod === 'va' && 'Verifikasi otomatis, pesanan langsung diproses setelah transfer berhasil.'}
-                {paymentMethod === 'qris' && 'Bayar praktis menggunakan e-wallet (GoPay, OVO, Dana) atau Mobile Banking.'}
+                {paymentMethod === 'xendit' && (
+                  <>
+                    Anda akan diarahkan ke halaman pembayaran Xendit. Pilih metode yang tersedia:
+                    <span className="font-semibold text-slate-700"> Transfer Bank (VA), QRIS, atau e-wallet</span> (GoPay, OVO, Dana, dll).
+                  </>
+                )}
               </div>
             </div>
           </div>
@@ -283,26 +276,22 @@ export default function CheckoutPage() {
                 <span>Subtotal Pengiriman</span>
                 <span>Rp{Number(totalDeliveryFee).toLocaleString('id-ID', { maximumFractionDigits: 0 })}</span>
               </div>
+              
+              {adminFee > 0 && (
+                <div className="flex justify-between text-slate-600">
+                  <span className="flex items-center gap-1">Biaya Admin <span className="text-xs text-gray-400">(Gateway)</span></span>
+                  <span>Rp{adminFee.toLocaleString('id-ID')}</span>
+                </div>
+              )}
               <div className="flex justify-between text-slate-600">
                 <span>Biaya Layanan</span>
-                <span>Rp0</span>
+                <span>Rp{serviceFee.toLocaleString('id-ID')}</span>
               </div>
+
               <div className="flex justify-between items-end pt-4 mt-2 border-t border-gray-100">
                 <span className="font-bold text-slate-700">Total Pembayaran</span>
                 <span className="text-2xl font-black text-emerald-600">Rp{Number(grandTotal).toLocaleString('id-ID', { maximumFractionDigits: 0 })}</span>
               </div>
-              {paymentMethod !== 'cod' && (
-                <>
-                  <div className="flex justify-between text-sm font-semibold text-slate-600">
-                    <span className="flex items-center gap-1">Biaya Admin <span className="text-xs text-gray-400">(Xendit)</span></span>
-                    <span className="text-slate-800">Rp{adminFee.toLocaleString('id-ID')}</span>
-                  </div>
-                  <div className="flex justify-between text-sm font-semibold text-slate-600">
-                    <span>Biaya Layanan</span>
-                    <span className="text-slate-800">Rp{serviceFee.toLocaleString('id-ID')}</span>
-                  </div>
-                </>
-              )}
             </div>
           </div>
           

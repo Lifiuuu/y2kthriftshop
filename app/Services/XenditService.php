@@ -55,44 +55,21 @@ class XenditService
         }
     }
 
-    /**
-     * Create a Xendit Invoice for an order (escrow via xenPlatform).
-     *
-     * @param  array  $data  Invoice payload
-     * @param  string $subAccountId  Supplier xenPlatform Sub-Account ID
-     * @return array|null
-     */
-    public function createInvoice(array $data, string $subAccountId): ?array
+   public function createInvoice(array $data, string $subAccountId): ?array
     {
         try {
-            $platformFee = config('xendit.platform_fee', 10000);
-
-            $payload = array_merge([
-                'external_id'      => $data['external_id'],
-                'amount'           => $data['amount'],
-                'payer_email'      => $data['payer_email'],
-                'description'      => $data['description'],
+            // Gunakan $data utuh dari controller
+            $payload = array_merge($data, [
                 'invoice_duration' => 86400, // 24 jam
                 'currency'         => 'IDR',
-                'fees'             => [
-                    [
-                        'type'  => 'PLATFORM',
-                        'value' => $platformFee,
-                    ],
-                ],
-                'success_redirect_url' => $data['success_redirect_url'] ?? config('app.url'),
-                'failure_redirect_url' => $data['failure_redirect_url'] ?? config('app.url'),
-            ], $data);
+            ]);
 
-            // Remove keys we managed explicitly
-            unset($payload['external_id'], $payload['amount'], $payload['payer_email'], $payload['description']);
-            $payload['external_id']  = $data['external_id'];
-            $payload['amount']       = $data['amount'];
-            $payload['payer_email']  = $data['payer_email'];
-            $payload['description']  = $data['description'];
-
+            // Route invoice via Supplier Sub-Account (xenPlatform) dan pasang aturan split payment
             $response = Http::withBasicAuth($this->secretKey, '')
-                ->withHeaders(['for-user-id' => $subAccountId])
+                ->withHeaders([
+                    'for-user-id'   => $subAccountId,
+                    'with-fee-rule' => 'xpfeeru_56965b94-7bf9-436e-bf20-3fe9cb015531' 
+                ])
                 ->post("{$this->baseUrl}/v2/invoices", $payload);
 
             if ($response->successful()) {
@@ -103,6 +80,7 @@ class XenditService
                 'status'        => $response->status(),
                 'response'      => $response->json(),
                 'subAccountId'  => $subAccountId,
+                'payload_sent'  => $payload
             ]);
 
             return null;
@@ -120,14 +98,20 @@ class XenditService
      * Create a Xendit Disbursement (for refund to customer).
      *
      * @param  array  $data  Disbursement payload
+     * @param  string|null $subAccountId Supplier xenPlatform Sub-Account ID
      * @return array|null
      */
-    public function createDisbursement(array $data): ?array
+    public function createDisbursement(array $data, ?string $subAccountId = null): ?array
     {
         try {
-            $response = Http::withBasicAuth($this->secretKey, '')
-                ->withHeaders(['Idempotency-key' => $data['idempotency_key'] ?? uniqid('disb_', true)])
-                ->post("{$this->baseUrl}/disbursements", [
+            $request = Http::withBasicAuth($this->secretKey, '')
+                ->withHeaders(['Idempotency-key' => $data['idempotency_key'] ?? uniqid('disb_', true)]);
+
+            if ($subAccountId) {
+                $request->withHeaders(['for-user-id' => $subAccountId]);
+            }
+
+            $response = $request->post("{$this->baseUrl}/disbursements", [
                     'external_id'        => $data['external_id'],
                     'bank_code'          => $data['bank_code'],
                     'account_holder_name'=> $data['account_holder_name'] ?? 'Customer',
@@ -152,6 +136,36 @@ class XenditService
             Log::error('XenditService::createDisbursement exception', [
                 'message' => $e->getMessage(),
                 'data'    => $data,
+            ]);
+
+            return null;
+        }
+    }
+    /**
+     * Get Xendit Master Account Balance
+     */
+    public function getBalance(string $accountType = 'CASH'): ?int
+    {
+        try {
+            $response = Http::withHeaders([
+                'Authorization' => 'Basic ' . base64_encode($this->secretKey . ':')
+            ])->get("{$this->baseUrl}/balance", [
+                'account_type' => $accountType
+            ]);
+
+            if ($response->successful()) {
+                return $response->json('balance');
+            }
+
+            Log::error('XenditService::getBalance failed', [
+                'status'   => $response->status(),
+                'response' => $response->json()
+            ]);
+
+            return null;
+        } catch (\Throwable $e) {
+            Log::error('XenditService::getBalance exception', [
+                'message' => $e->getMessage()
             ]);
 
             return null;

@@ -1,5 +1,6 @@
 'use client'
 
+import { formatPaymentMethod, getProductSubtotal, getSupplierGrossIncome } from '@/lib/orderPricing'
 import { useSupplierRekap } from './useSupplierRekap'
 import { FileSpreadsheet, Download, Search, Calendar } from 'lucide-react'
 import { format } from 'date-fns'
@@ -35,15 +36,15 @@ export default function SupplierRekapPage() {
 
     // Create Data Rows
     const dataRows = data.orders.map((order: any) => {
-      const itemSubtotal = order.items.reduce((sum: number, item: any) => sum + (Number(item.quantity) * Number(item.unit_price)), 0)
+      const itemSubtotal = getProductSubtotal(order)
       const ongkir = Number(order.delivery_fee) || 0
-      const total = itemSubtotal + ongkir
+      const total = getSupplierGrossIncome(order)
       
       return [
         format(new Date(order.created_at), 'yyyy-MM-dd HH:mm'),
         order.id,
         order.customer?.full_name || 'Pelanggan',
-        translatePayment(order.payment_method),
+        formatPaymentMethod(order.payment_method, order.xendit_payment_channel),
         translateStatus(order.status),
         itemSubtotal,
         ongkir,
@@ -99,15 +100,6 @@ export default function SupplierRekapPage() {
       cancelled: 'Dibatalkan'
     }
     return statusMap[s] || s
-  }
-
-  const translatePayment = (p: string) => {
-    const payMap: Record<string, string> = {
-      cod: 'Bayar di Tempat (COD)',
-      va: 'Virtual Account',
-      qris: 'QRIS'
-    }
-    return payMap[p] || p
   }
 
   return (
@@ -242,7 +234,8 @@ export default function SupplierRekapPage() {
                 <tbody className="divide-y divide-slate-100">
                   {data.orders.length > 0 ? (
                     data.orders.map((order: any) => {
-                      const itemSubtotal = order.items.reduce((sum: number, item: any) => sum + (Number(item.quantity) * Number(item.unit_price)), 0)
+                      const itemSubtotal = getProductSubtotal(order)
+                      const grossIncome = getSupplierGrossIncome(order)
                       return (
                         <tr key={order.id} className="hover:bg-slate-50 transition-colors">
                           <td className="p-4 text-slate-600 whitespace-nowrap">
@@ -255,7 +248,7 @@ export default function SupplierRekapPage() {
                             {order.customer?.full_name || 'Pelanggan'}
                           </td>
                           <td className="p-4 text-slate-600">
-                            {translatePayment(order.payment_method)}
+                            {formatPaymentMethod(order.payment_method, order.xendit_payment_channel)}
                           </td>
                           <td className="p-4 text-slate-600">
                             {translateStatus(order.status)}
@@ -267,7 +260,7 @@ export default function SupplierRekapPage() {
                             {formatRupiah(Number(order.delivery_fee) || 0)}
                           </td>
                           <td className="p-4 font-black text-[var(--green-nature)] text-right">
-                            {formatRupiah(itemSubtotal + (Number(order.delivery_fee) || 0))}
+                            {formatRupiah(grossIncome)}
                           </td>
                         </tr>
                       )

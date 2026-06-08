@@ -92,7 +92,6 @@ export function StoreSlideOver({ store, onClose, onVerify, onReject, isProcessin
             </div>
             
             <div className="p-4 bg-slate-50/50 rounded-2xl border border-slate-100">
-            <div className="p-4 bg-slate-50/50 rounded-2xl border border-slate-100">
               <h4 className="text-xs font-bold text-slate-400 uppercase tracking-wider mb-2">Informasi Pembayaran</h4>
               <div className="grid grid-cols-2 gap-4">
                 <div>
