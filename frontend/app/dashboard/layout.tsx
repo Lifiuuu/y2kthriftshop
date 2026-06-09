@@ -213,6 +213,10 @@ function DashboardLayoutInner({ children }: { children: React.ReactNode }) {
                     <p className="text-xs text-[#1A3626]/60 truncate mt-0.5">{profile?.email}</p>
                   </div>
                   <div className="py-2">
+                    <Link href="/dashboard/profil" onClick={() => setProfileOpen(false)}
+                      className="flex items-center gap-3 px-4 py-2.5 text-sm font-medium text-[#1A3626] hover:bg-[#F4EFE6] transition-colors">
+                      <User className="w-4 h-4 text-[#1A3626]/50" /> Profil
+                    </Link>
                     <Link href="/dashboard/pesanan" onClick={() => setProfileOpen(false)}
                       className="flex items-center gap-3 px-4 py-2.5 text-sm font-medium text-[#1A3626] hover:bg-[#F4EFE6] transition-colors">
                       <ListOrdered className="w-4 h-4 text-[#1A3626]/50" /> Pesanan Saya
