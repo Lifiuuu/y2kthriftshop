@@ -256,6 +256,7 @@ export const api = {
     salesSummary: (months = 12) => apiFetch<SalesSummaryResponse>(`/supplier/sales-summary?months=${months}`),
     salesRecap: (params?: Record<string, string>) =>
       apiFetch<SalesRecapResponse>('/supplier/sales-recap' + (params ? '?' + new URLSearchParams(params).toString() : '')),
+    balance: () => apiFetch<BalanceResponse>('/supplier/balance'),
     withdraw: (amount: number) =>
       apiFetch<{ message: string; active_balance: number }>('/supplier/withdraw', { method: 'POST', body: JSON.stringify({ amount }) }),
   },
