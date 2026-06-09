@@ -171,4 +171,46 @@ class XenditService
             return null;
         }
     }
+
+    /**
+     * Transfer funds from a xenPlatform Sub-Account to the Master Account.
+     * Used for pulling Platform Fees for COD orders.
+     */
+    public function createTransferToMaster(string $subAccountId, float $amount, string $reference): ?array
+    {
+        try {
+            $masterAccountId = config('xendit.master_account_id');
+
+            if (!$masterAccountId) {
+                Log::error('XenditService::createTransferToMaster failed: XENDIT_MASTER_ACCOUNT_ID is not set in .env');
+                return null;
+            }
+
+            $response = Http::withBasicAuth($this->secretKey, '')
+                ->post("{$this->baseUrl}/transfers", [
+                    'reference'           => $reference,
+                    'amount'              => (int) $amount,
+                    'source_user_id'      => $subAccountId,
+                    'destination_user_id' => $masterAccountId,
+                ]);
+
+            if ($response->successful()) {
+                return $response->json();
+            }
+
+            Log::error('XenditService::createTransferToMaster failed', [
+                'status'   => $response->status(),
+                'response' => $response->json(),
+                'subAccountId' => $subAccountId,
+            ]);
+
+            return null;
+        } catch (\Throwable $e) {
+            Log::error('XenditService::createTransferToMaster exception', [
+                'message' => $e->getMessage(),
+            ]);
+
+            return null;
+        }
+    }
 }
