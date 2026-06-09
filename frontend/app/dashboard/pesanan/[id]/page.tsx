@@ -5,6 +5,7 @@ export const dynamic = 'force-dynamic'
 import { useState, useEffect } from 'react'
 import { useParams, useRouter } from 'next/navigation'
 import { api, Order, ComplaintPayload } from '@/lib/api'
+import { supabase } from '@/lib/supabase'
 import { formatPaymentMethod, getProductSubtotal } from '@/lib/orderPricing'
 import Link from 'next/link'
 import nextDynamic from 'next/dynamic'
@@ -12,11 +13,17 @@ import { Html5Qrcode } from 'html5-qrcode'
 import {
   ArrowLeft, CheckCircle, Package, Truck, CreditCard, MapPin,
   AlertCircle, ShoppingBag, Scan, X, RefreshCw, MessageSquare,
-  AlertTriangle, DollarSign, Loader2
+  AlertTriangle, DollarSign, Loader2, Gavel
 } from 'lucide-react'
 
 // Dynamic import for MapPicker to avoid SSR issues with leaflet
 const MapPicker = nextDynamic(() => import('@/components/MapPicker'), {
+  ssr: false,
+  loading: () => <div className="h-64 bg-gray-100 animate-pulse rounded-xl flex items-center justify-center text-gray-400">Memuat peta...</div>
+})
+
+// Dynamic import for DeliveryMap
+const DeliveryMap = nextDynamic(() => import('@/components/DeliveryMap'), {
   ssr: false,
   loading: () => <div className="h-64 bg-gray-100 animate-pulse rounded-xl flex items-center justify-center text-gray-400">Memuat peta...</div>
 })
@@ -63,6 +70,34 @@ export default function OrderDetailPage() {
   const [complaintError, setComplaintError] = useState<string | null>(null)
   const [isSubmittingComplaint, setIsSubmittingComplaint] = useState(false)
 
+  const [scannedCodBarcode, setScannedCodBarcode] = useState<string | null>(null)
+  const [isProcessingCod, setIsProcessingCod] = useState(false)
+
+  const [customerLocation, setCustomerLocation] = useState<{lat: number, lng: number} | null>(null)
+
+  // Fetch customer location for regular orders
+  useEffect(() => {
+    if (order && order.source !== 'bidding') {
+      const fetchLocation = async () => {
+        try {
+          const { data } = await supabase
+            .from('user_addresses')
+            .select('latitude, longitude')
+            .eq('user_id', order.customer_id)
+            .eq('full_address', order.delivery_address)
+            .single()
+          
+          if (data && data.latitude && data.longitude) {
+            setCustomerLocation({ lat: Number(data.latitude), lng: Number(data.longitude) })
+          }
+        } catch (e) {
+          console.error('Failed to fetch user address coords', e)
+        }
+      }
+      fetchLocation()
+    }
+  }, [order])
+
   // ── Payment countdown timer ───────────────────────────────────────────────
   useEffect(() => {
     if (!order || order.status !== 'pending' || order.payment_status === 'paid') return
@@ -98,12 +133,16 @@ export default function OrderDetailPage() {
   // ── QR Scanner ───────────────────────────────────────────────────────────
   useEffect(() => {
     let instance: Html5Qrcode | null = null
+    let timerId: NodeJS.Timeout
+    let isUnmounted = false
+
     if (isScanning) {
       const initScanner = async () => {
         try {
           let currentCamId = selectedCameraId
           if (!currentCamId) {
             const devices = await Html5Qrcode.getCameras()
+            if (isUnmounted) return
             if (devices && devices.length > 0) {
               setCameras(devices.map(d => ({ id: d.id, label: d.label })))
               currentCamId = devices.length > 1 ? devices[devices.length - 1].id : devices[0].id
@@ -119,25 +158,46 @@ export default function OrderDetailPage() {
 
           await html5QrCode.start(
             cameraConfig,
-            { fps: 10, qrbox: { width: 250, height: 250 } },
-            async (decodedText) => {
-              if (html5QrCode.isScanning) await html5QrCode.stop()
-              html5QrCode.clear()
-              setIsScanning(false)
-              setScannerInstance(null)
-              submitBarcode(decodedText)
+            { fps: 10 }, 
+            (decodedText) => {
+              if (html5QrCode.isScanning) {
+                html5QrCode.stop().then(() => {
+                  html5QrCode.clear()
+                  setIsScanning(false)
+                  setScannerInstance(null)
+                  submitBarcode(decodedText)
+                }).catch((e) => {
+                  console.error('Stop error:', e)
+                  setIsScanning(false)
+                  setScannerInstance(null)
+                  submitBarcode(decodedText)
+                })
+              } else {
+                setIsScanning(false)
+                setScannerInstance(null)
+                submitBarcode(decodedText)
+              }
             },
             () => {}
           )
+          
+          if (isUnmounted && html5QrCode.isScanning) {
+            html5QrCode.stop().then(() => html5QrCode.clear()).catch(console.error)
+          }
         } catch (err: any) {
-          setScanError('Gagal mengakses kamera. Pastikan Anda telah memberikan izin kamera.')
+          if (!isUnmounted) setScanError('Gagal mengakses kamera. Pastikan Anda telah memberikan izin kamera.')
         }
       }
-      setTimeout(initScanner, 100)
+      timerId = setTimeout(initScanner, 100)
     }
     return () => {
+      isUnmounted = true
+      if (timerId) clearTimeout(timerId)
       if (instance && instance.isScanning) {
         instance.stop().then(() => instance!.clear()).catch(console.error)
+      } else if (instance) {
+        // Even if isScanning is false, it might be stuck in a weird state.
+        try { instance.clear() } catch(e) {}
       }
     }
   }, [isScanning, selectedCameraId])
@@ -158,6 +218,15 @@ export default function OrderDetailPage() {
   }
 
   const submitBarcode = async (barcode: string) => {
+    if (order?.payment_method === 'cod') {
+      if (barcode === order.delivery_barcode) {
+        setScannedCodBarcode(barcode)
+      } else {
+        setScanError('Barcode tidak valid atau tidak sesuai dengan pesanan ini.')
+      }
+      return
+    }
+
     try {
       setIsLoading(true)
       const res: any = await api.orders.scanBarcode(barcode)
@@ -167,6 +236,31 @@ export default function OrderDetailPage() {
       setScanError(err.message || 'Barcode tidak valid atau tidak sesuai dengan pesanan ini.')
     } finally {
       setIsLoading(false)
+    }
+  }
+
+  const handleCodAction = async (action: 'complete' | 'cancel') => {
+    if (!scannedCodBarcode) return
+    setIsProcessingCod(true)
+    try {
+      if (action === 'complete') {
+        const res: any = await api.orders.scanBarcode(scannedCodBarcode)
+        setOrder(res.order)
+        alert('Pesanan berhasil diterima!')
+      } else {
+        if (!confirm('Anda yakin ingin menolak pesanan ini dan mengembalikannya ke kurir/supplier?')) {
+          setIsProcessingCod(false)
+          return
+        }
+        const res: any = await api.orders.cancel(id)
+        setOrder(res.order)
+        alert('Pesanan berhasil dibatalkan dan dikembalikan.')
+      }
+      setScannedCodBarcode(null)
+    } catch (err: any) {
+      alert(err.message || 'Gagal memproses pesanan COD')
+    } finally {
+      setIsProcessingCod(false)
     }
   }
 
@@ -320,8 +414,34 @@ export default function OrderDetailPage() {
         </div>
       )}
 
+      {/* COD Action Buttons after scanning barcode */}
+      {scannedCodBarcode && order.payment_method === 'cod' && (
+        <div className="bg-white border-2 border-amber-400 rounded-2xl p-6 mb-6 shadow-xl animate-in slide-in-from-bottom-4">
+          <h2 className="font-bold text-amber-900 text-xl mb-2 text-center">Barcode Sesuai!</h2>
+          <p className="text-gray-600 mb-6 text-center text-sm">
+            Silakan periksa barang Anda secara langsung. Apakah Anda menerima barang dan bersedia membayar?
+          </p>
+          <div className="flex flex-col gap-3">
+            <button 
+              onClick={() => handleCodAction('complete')}
+              disabled={isProcessingCod}
+              className="w-full btn btn-primary py-4 text-lg shadow-lg flex justify-center rounded-xl font-bold"
+            >
+              Ya, Selesaikan Pesanan (Barang Diterima)
+            </button>
+            <button 
+              onClick={() => handleCodAction('cancel')}
+              disabled={isProcessingCod}
+              className="w-full bg-red-50 text-red-600 border border-red-200 hover:bg-red-100 py-4 text-lg shadow-lg flex justify-center rounded-xl font-bold transition-colors"
+            >
+              Tolak & Batalkan Pesanan
+            </button>
+          </div>
+        </div>
+      )}
+
       {/* Scan barcode section (for shipped orders) */}
-      {order.status === 'shipped' && (
+      {order.status === 'shipped' && !scannedCodBarcode && (
         <div className="bg-white rounded-xl shadow-sm border border-[var(--green-nature)] p-6 mb-6 text-center">
           <div className="w-16 h-16 bg-[var(--green-mist)] rounded-full flex items-center justify-center mx-auto mb-4">
             <Scan className="w-8 h-8 text-[var(--green-nature)]" />
@@ -391,9 +511,20 @@ export default function OrderDetailPage() {
         <div className="bg-white rounded-xl shadow-sm border border-gray-100 p-6 mb-6">
           <h2 className="font-bold text-gray-900 mb-4 flex items-center gap-2"><Truck className="w-5 h-5 text-[var(--green-nature)]"/> Lacak Pengiriman</h2>
           <div className="h-64 rounded-xl overflow-hidden border border-gray-200">
-            <MapPicker lat={order.store?.location_lat || 0} lng={order.store?.location_long || 0} onChange={() => {}} />
+            <DeliveryMap 
+              startLat={Number(order.store?.location_lat || 0)} 
+              startLng={Number(order.store?.location_long || 0)}
+              endLat={order.source === 'bidding' && order.bid?.request?.location_lat ? Number(order.bid.request.location_lat) : customerLocation?.lat}
+              endLng={order.source === 'bidding' && order.bid?.request?.location_long ? Number(order.bid.request.location_long) : customerLocation?.lng}
+            />
           </div>
-          <p className="text-sm text-gray-500 mt-3 text-center">Menampilkan lokasi estimasi kurir / titik awal toko.</p>
+          <p className="text-sm text-gray-500 mt-3 text-center">
+            {order.source === 'bidding' && order.bid?.request?.location_lat 
+              ? 'Menampilkan rute dari lokasi Supplier ke tujuan Anda.' 
+              : customerLocation
+                ? 'Menampilkan rute dari lokasi Toko ke alamat pengiriman Anda.'
+                : 'Menampilkan lokasi estimasi kurir / titik awal toko.'}
+          </p>
         </div>
       )}
 
@@ -402,6 +533,33 @@ export default function OrderDetailPage() {
         <h2 className="font-bold text-gray-900 mb-4 flex items-center gap-2"><MapPin className="w-5 h-5 text-gray-400"/> Alamat Pengiriman</h2>
         <p className="text-gray-700 whitespace-pre-wrap">{order.delivery_address || 'Alamat tidak tersedia'}</p>
       </div>
+
+      {/* Auction / Bidding details if applicable */}
+      {order.source === 'bidding' && order.bid && order.bid.request && (
+        <div className="bg-white rounded-xl shadow-sm border border-gray-100 p-6 mb-6">
+          <h2 className="font-bold text-gray-900 mb-4 flex items-center gap-2"><Gavel className="w-5 h-5 text-amber-500"/> Informasi Lelang (Penawaran)</h2>
+          <div className="bg-[#FAFAF8] rounded-xl p-4 border border-gray-100">
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-sm">
+              <div>
+                <p className="text-gray-500 text-xs uppercase tracking-widest mb-1">Komoditas Dilelang</p>
+                <p className="font-bold text-gray-900 text-base">{order.bid.request.item_name}</p>
+              </div>
+              <div>
+                <p className="text-gray-500 text-xs uppercase tracking-widest mb-1">Kebutuhan Volume</p>
+                <p className="font-bold text-gray-900 text-base">{order.bid.request.volume}</p>
+              </div>
+              <div>
+                <p className="text-gray-500 text-xs uppercase tracking-widest mb-1">Harga Satuan (Bid)</p>
+                <p className="font-bold text-amber-600 text-base">Rp {new Intl.NumberFormat('id-ID', { maximumFractionDigits: 0 }).format(order.bid.bid_price)}</p>
+              </div>
+              <div>
+                <p className="text-gray-500 text-xs uppercase tracking-widest mb-1">Catatan Penawaran</p>
+                <p className="font-bold text-gray-900 whitespace-pre-wrap">{order.bid.notes || '-'}</p>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* Product list */}
       <div className="bg-white rounded-xl shadow-sm border border-gray-100 p-6 mb-6">
@@ -429,8 +587,22 @@ export default function OrderDetailPage() {
           </div>
           <div className="flex justify-between">
             <span>Status Pembayaran</span>
-            <span className={`font-semibold uppercase ${order.payment_status === 'paid' ? 'text-emerald-600' : 'text-amber-600'}`}>
-              {order.payment_status === 'paid' ? 'Lunas (Completed)' : 'Belum Lunas (Pending)'}
+            <span className={`font-semibold uppercase ${
+                order.status === 'refunded' ? 'text-red-600' : 
+                order.status === 'komplain' ? 'text-orange-600' : 
+                order.payment_method === 'cod' ? (
+                    order.status === 'completed' ? 'text-emerald-600' : 'text-blue-600'
+                ) : (
+                    order.payment_status === 'paid' ? 'text-emerald-600' : 'text-amber-600'
+                )
+            }`}>
+              {order.status === 'refunded' ? 'Dana Dikembalikan' : 
+               order.status === 'komplain' ? 'Dana Ditahan' : 
+               order.payment_method === 'cod' ? (
+                 order.status === 'completed' ? 'Lunas (Completed)' : 'Pembayaran COD'
+               ) : (
+                 order.payment_status === 'paid' ? 'Lunas (Completed)' : 'Belum Lunas (Pending)'
+               )}
             </span>
           </div>
           {order.delivery_time && (

@@ -9,7 +9,7 @@ export function useSupplierRekap() {
   // Filters
   const [startDate, setStartDate] = useState('')
   const [endDate, setEndDate] = useState('')
-  const [status, setStatus] = useState('completed')
+  const [status, setStatus] = useState('all')
   const [paymentMethod, setPaymentMethod] = useState('all')
 
   const fetchRecap = async () => {

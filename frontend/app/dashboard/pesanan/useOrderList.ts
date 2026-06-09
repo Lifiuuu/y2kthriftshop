@@ -11,8 +11,8 @@ export const SOURCE_TABS: { key: SourceType; label: string }[] = [
 ]
 
 // ── Status Tabs (only for Reguler) ───────────────────────────────────────────
-export type TabType = 'Semua' | 'Belum Bayar' | 'Dikemas' | 'Dikirim' | 'Selesai' | 'Dibatalkan'
-export const TABS: TabType[] = ['Semua', 'Belum Bayar', 'Dikemas', 'Dikirim', 'Selesai', 'Dibatalkan']
+export type TabType = 'Semua' | 'Belum Bayar' | 'Dikemas' | 'Dikirim' | 'Selesai' | 'Dikembalikan' | 'Dibatalkan'
+export const TABS: TabType[] = ['Semua', 'Belum Bayar', 'Dikemas', 'Dikirim', 'Selesai', 'Dikembalikan', 'Dibatalkan']
 
 export function useOrderList() {
   // Task 3.1: source-level tabs
@@ -41,19 +41,30 @@ export function useOrderList() {
   // Task 3.3: split by source first, then apply status filter for reguler
   const regularOrders = orders.filter(o => o.source === 'catalog')
   const auctionOrders = orders.filter(o => o.source === 'bidding')
+  
+  const currentSourceOrders = activeSource === 'lelang' ? auctionOrders : regularOrders
 
-  const filteredOrders: Order[] = activeSource === 'lelang'
-    ? auctionOrders
-    : regularOrders.filter((order) => {
-        if (activeTab === 'Semua') return true
-        if (activeTab === 'Belum Bayar') return order.status === 'pending' && order.payment_status === 'unpaid'
-        if (activeTab === 'Dikemas') return order.status === 'processing'
-        if (activeTab === 'Dikirim') return order.status === 'shipped'
-        if (activeTab === 'Selesai') return order.status === 'completed'
-        // @ts-ignore
-        if (activeTab === 'Dibatalkan') return order.status === 'cancelled'
-        return true
-      })
+  const counts = {
+    'Semua': currentSourceOrders.length,
+    'Belum Bayar': currentSourceOrders.filter(o => o.status === 'pending' && o.payment_status === 'unpaid').length,
+    'Dikemas': currentSourceOrders.filter(o => o.status === 'processing').length,
+    'Dikirim': currentSourceOrders.filter(o => o.status === 'shipped').length,
+    'Selesai': currentSourceOrders.filter(o => o.status === 'completed').length,
+    'Dikembalikan': currentSourceOrders.filter(o => o.status === 'komplain' || o.status === 'refunded').length,
+    'Dibatalkan': currentSourceOrders.filter(o => o.status === 'cancelled').length,
+  }
+
+  const filteredOrders: Order[] = currentSourceOrders.filter((order) => {
+    if (activeTab === 'Semua') return true
+    if (activeTab === 'Belum Bayar') return order.status === 'pending' && order.payment_status === 'unpaid'
+    if (activeTab === 'Dikemas') return order.status === 'processing'
+    if (activeTab === 'Dikirim') return order.status === 'shipped'
+    if (activeTab === 'Selesai') return order.status === 'completed'
+    if (activeTab === 'Dikembalikan') return order.status === 'komplain' || order.status === 'refunded'
+    // @ts-ignore
+    if (activeTab === 'Dibatalkan') return order.status === 'cancelled'
+    return true
+  })
 
   // Status badge for regular orders
   const getStatusBadge = (order: Order) => {
@@ -68,6 +79,10 @@ export function useOrderList() {
       return { label: 'Dikirim', colorClass: 'text-purple-600 bg-purple-50', icon: 'truck' }
     if (order.status === 'completed')
       return { label: 'Selesai', colorClass: 'text-green-600 bg-green-50', icon: 'checkcircle' }
+    if (order.status === 'komplain')
+      return { label: 'Komplain / Pengajuan Refund', colorClass: 'text-orange-600 bg-orange-50 border-orange-200 border', icon: 'alertcircle' }
+    if (order.status === 'refunded')
+      return { label: 'Dana Dikembalikan', colorClass: 'text-red-600 bg-red-50 border-red-200 border', icon: 'xcircle' }
     return null
   }
 
@@ -97,5 +112,6 @@ export function useOrderList() {
     getStatusBadge,
     getAuctionStatusBadge,
     refreshOrders: fetchOrders,
+    counts,
   }
 }

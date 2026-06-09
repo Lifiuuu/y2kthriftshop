@@ -79,7 +79,6 @@ export function useConsumerLelang() {
     }
   }
 
-  /** Accept bid — calls backend which auto-creates order + Xendit DP invoice */
   const acceptBid = async (bidId: string, rfqId: string, deliveryAddress: string) => {
     setIsAccepting(bidId)
     try {
@@ -87,7 +86,7 @@ export function useConsumerLelang() {
         bid_id: bidId,
         delivery_address: deliveryAddress,
       })
-      alert('Tawaran diterima! Silakan cek halaman Pesanan Lelang untuk membayar DP.')
+      alert('Tawaran diterima! Anda akan diarahkan ke halaman pembayaran Xendit.')
       setEvalRequestId(null)
       loadRequests()
       return res.order

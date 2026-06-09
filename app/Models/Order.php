@@ -52,9 +52,9 @@ class Order extends Model
     public const VALID_TRANSITIONS = [
         'pending'    => ['processing', 'cancelled'],
         'processing' => ['shipped', 'cancelled'],
-        'shipped'    => ['completed', 'komplain'],
+        'shipped'    => ['completed', 'komplain', 'cancelled'],
         'completed'  => ['komplain'],
-        'komplain'   => ['refunded'],
+        'komplain'   => ['refunded', 'completed'],
         'refunded'   => [],
         'cancelled'  => [],
     ];

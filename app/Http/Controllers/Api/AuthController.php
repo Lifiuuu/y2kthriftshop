@@ -58,6 +58,35 @@ class AuthController extends Controller
         return response()->json(['profile' => $profile->load('store')]);
     }
 
+    /**
+     * PUT /api/auth/me
+     * Updates the authenticated user's profile.
+     */
+    public function updateProfile(Request $request): JsonResponse
+    {
+        $profile = $request->get('auth_profile');
+        
+        $validator = Validator::make($request->all(), [
+            'full_name' => 'sometimes|required|string|max:255',
+            'phone'     => 'nullable|string|max:20',
+            'avatar_url'=> 'nullable|string|url',
+        ]);
+
+        if ($validator->fails()) {
+            return response()->json(['errors' => $validator->errors()], 422);
+        }
+
+        $profile->update($request->only(['full_name', 'phone', 'avatar_url']));
+
+        $this->syncSupabaseAuthUser($profile->id, [
+            'full_name' => $profile->full_name,
+            'phone' => $profile->phone,
+            'role' => $profile->role,
+        ]);
+
+        return response()->json(['profile' => $profile]);
+    }
+
     private function syncSupabaseAuthUser(string $userId, array $metadata): void
     {
         $supabaseUrl = config('services.supabase.url');

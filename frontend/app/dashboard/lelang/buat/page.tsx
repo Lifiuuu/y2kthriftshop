@@ -53,8 +53,8 @@ export default function CreateRFQPage() {
   })
 
   const onSubmit = async (data: RFQFormValues) => {
-    if (currentStep < totalSteps) {
-      handleNext()
+    // Safety Net: cegah pemanggilan API jika belum di langkah 3
+    if (currentStep !== totalSteps) {
       return
     }
 
@@ -89,7 +89,9 @@ export default function CreateRFQPage() {
   tomorrow.setDate(tomorrow.getDate() + 1)
   const minDate = tomorrow.toISOString().split('T')[0]
 
-  const handleNext = async () => {
+  const handleNext = async (e?: React.MouseEvent | React.KeyboardEvent) => {
+    if (e) e.preventDefault()
+    
     let fieldsToValidate: (keyof RFQFormValues)[] = []
     if (currentStep === 1) fieldsToValidate = ['item_name', 'category']
     if (currentStep === 2) fieldsToValidate = ['volume', 'budget_limit', 'deadline']
@@ -146,7 +148,7 @@ export default function CreateRFQPage() {
         onKeyDown={(e) => {
           if (e.key === 'Enter' && (e.target as HTMLElement).tagName !== 'TEXTAREA') {
             e.preventDefault()
-            if (currentStep < totalSteps) handleNext()
+            if (currentStep < totalSteps) handleNext(e)
             else handleSubmit(onSubmit)()
           }
         }}

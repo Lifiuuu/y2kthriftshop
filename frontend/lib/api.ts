@@ -99,6 +99,12 @@ export const api = {
     }) => apiFetch('/auth/register', { method: 'POST', body: JSON.stringify(body) }),
 
     me: () => apiFetch<{ profile: Profile }>('/auth/me'),
+
+    updateProfile: (data: { full_name?: string; phone?: string; avatar_url?: string | null }) =>
+      apiFetch<{ profile: Profile }>('/auth/me', {
+        method: 'PUT',
+        body: JSON.stringify(data),
+      }),
   },
 
   // ── Products ──────────────────────────────────────────────────────────────
@@ -264,6 +270,11 @@ export const api = {
   // Admin dispute management
   disputes: {
     list: () => apiFetch<PaginatedResponse<Refund>>('/admin/disputes'),
+    resolve: (id: string, action: 'approve' | 'reject', reason?: string) => 
+      apiFetch<{ message: string }>(`/admin/disputes/${id}/resolve`, {
+        method: 'PUT',
+        body: JSON.stringify({ action, reason }),
+      }),
     approve: (orderId: string) =>
       apiFetch<{ message: string; order: Order }>(`/admin/orders/${orderId}/refund`, { method: 'POST' }),
   },
@@ -347,6 +358,7 @@ export interface Order {
   store?: Store
   customer?: Profile
   refund?: Refund
+  bid?: Bid
   created_at?: string
   payment_receipt_url?: string
 }
@@ -393,6 +405,7 @@ export interface Bid {
   status: 'pending' | 'accepted' | 'rejected'
   payment_status?: string
   store?: Store
+  request?: RFQ
   is_delivered?: boolean
   final_receipt_url?: string | null
 }
@@ -409,6 +422,7 @@ export interface BidComparison {
   account_number?: string | null
   account_owner?: string | null
   payment_status?: string | null
+  delivery_fee_per_km?: number | null
 }
 
 export interface AppNotification {

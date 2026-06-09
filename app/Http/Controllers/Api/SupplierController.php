@@ -94,7 +94,26 @@ class SupplierController extends Controller
             ->whereBetween('created_at', [$startDate . ' 00:00:00', $endDate . ' 23:59:59']);
 
         if ($status !== 'all') {
-            $query->where('status', $status);
+            if ($status === 'belum_bayar') {
+                $query->where('status', 'pending')->where('payment_status', '!=', 'paid');
+            } elseif ($status === 'dikemas') {
+                $query->where(function ($q) {
+                    $q->where('status', 'processing')
+                      ->orWhere(function ($q2) {
+                          $q2->where('status', 'pending')->where('payment_status', 'paid');
+                      });
+                });
+            } elseif ($status === 'dikembalikan') {
+                $query->whereIn('status', ['komplain', 'refunded']);
+            } elseif ($status === 'dibatalkan') {
+                $query->where('status', 'cancelled');
+            } elseif ($status === 'dikirim') {
+                $query->where('status', 'shipped');
+            } elseif ($status === 'selesai') {
+                $query->where('status', 'completed');
+            } else {
+                $query->where('status', $status);
+            }
         } else {
             $query->whereNotIn('status', ['cancelled']);
         }

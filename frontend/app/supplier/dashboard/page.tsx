@@ -47,13 +47,13 @@ export default function SupplierDashboard() {
     <div className="font-sans">
       <div className="mb-10 p-8 md:p-12 rounded-[2rem] bg-[#1A3626] relative overflow-hidden shadow-xl border border-[#2A4A38] group">
         <div className="absolute inset-0 opacity-20 pointer-events-none" style={{ backgroundImage: 'radial-gradient(#F4EFE6 1px, transparent 1px)', backgroundSize: '32px 32px' }} />
-        <Leaf className="absolute -right-10 -bottom-10 w-[24rem] h-[24rem] text-amber-500 opacity-[0.05] transform -rotate-12 group-hover:rotate-0 group-hover:scale-110 transition-all duration-1000 ease-out pointer-events-none" />
+        <img src="/logo.jpeg" alt="" className="absolute -right-10 -bottom-10 w-[24rem] h-[24rem] opacity-[0.05] transform -rotate-12 group-hover:rotate-0 group-hover:scale-110 transition-all duration-1000 ease-out pointer-events-none object-contain rounded-full" />
         <div className="absolute top-0 right-0 w-[40rem] h-[40rem] bg-amber-600/10 rounded-full blur-[100px] transform translate-x-1/3 -translate-y-1/3 group-hover:scale-105 transition-transform duration-1000 ease-out"></div>
         
         <div className="relative z-10 flex flex-col md:flex-row items-start md:items-center justify-between gap-6">
           <div>
             <h1 className="text-4xl md:text-5xl font-serif font-bold mb-4 !text-[#F4EFE6] tracking-tight">
-              Dasbor Produsen
+              Dashboard Suplier
             </h1>
             <p className="text-[#F4EFE6]/70 text-lg md:text-xl font-medium max-w-2xl leading-relaxed">
               Selamat datang kembali, <span className="text-amber-500 font-serif font-bold">{profile?.full_name}</span>. Pantau performa dan kelola distribusi komoditas Anda.
@@ -67,6 +67,11 @@ export default function SupplierDashboard() {
             </div>
           )}
         </div>
+      </div>
+
+      {/* Balance Widget moved under header */}
+      <div className="mb-10">
+        <BalanceWidget />
       </div>
 
       <div className={styles.statGrid}>
@@ -164,12 +169,6 @@ export default function SupplierDashboard() {
             <p className="text-[#1A3626]/50 font-medium text-sm">Belum ada pembaruan logistik hari ini.</p>
           </div>
         </div>
-        
-        {/* Balance Widget */}
-        <div className="col-span-1 lg:col-span-2">
-          <BalanceWidget />
-        </div>
-
       </div>
     </div>
   )

@@ -268,41 +268,6 @@ class OrderController extends Controller
             ], 422);
         }
 
-        if ($order->is_from_auction) {
-            // Task 4: Generate Xendit Pelunasan Invoice (50%)
-            $pelunasanAmount = (int) round($order->total_price * 0.5);
-            $invoiceData = [
-                'external_id'          => "AUCTION-PELUNASAN-{$order->id}",
-                'amount'               => $pelunasanAmount,
-                'payer_email'          => $profile->email,
-                'description'          => "Pelunasan 50% Pesanan Lelang AgriDirect #{$order->id}",
-                'success_redirect_url' => config('app.frontend_url', config('app.url')) . "/dashboard/pesanan",
-                'failure_redirect_url' => config('app.frontend_url', config('app.url')) . "/dashboard/pesanan",
-            ];
-
-            $invoice = $this->xendit->createInvoice($invoiceData, $order->store->xendit_sub_account_id);
-
-            DB::transaction(function () use ($order, $invoice) {
-                $order->update([
-                    'payment_status' => 'menunggu_pelunasan',
-                    'xendit_pelunasan_invoice_id' => $invoice['id'] ?? null,
-                    'xendit_pelunasan_invoice_url' => $invoice['invoice_url'] ?? null,
-                ]);
-            });
-
-            $this->notifications->send(
-                $order->store->owner_id,
-                'order_arrived',
-                "Barang telah tiba di tujuan. Menunggu pelunasan sisa tagihan 50% dari pembeli sebelum dana dicairkan.",
-                $order->id
-            );
-
-            return response()->json([
-                'message' => 'Barang tiba. Silakan selesaikan pelunasan.',
-                'order'   => $order->fresh(),
-            ]);
-        }
-
         DB::transaction(function () use ($order) {
             $order->update([
                 'status'         => 'completed',
@@ -580,7 +545,9 @@ class OrderController extends Controller
             ->where('customer_id', $profile->id)
             ->firstOrFail();
 
-        if ($order->payment_status === 'paid' || !$order->canTransitionTo('cancelled')) {
+        // Normally cannot cancel if paid or invalid transition.
+        // For COD, if it's shipped, it's unpaid. We allow cancel.
+        if (($order->payment_status === 'paid' && $order->payment_method !== 'cod') || !$order->canTransitionTo('cancelled')) {
             return response()->json(['error' => 'Pesanan tidak dapat dibatalkan pada tahap ini.'], 422);
         }
 
@@ -618,7 +585,7 @@ class OrderController extends Controller
         $source  = $request->input('source');
 
         $query = Order::where('customer_id', $profile->id)
-            ->with(['items.product', 'store'])
+            ->with(['items.product', 'store', 'bid.request'])
             ->orderBy('created_at', 'desc');
 
         if ($source) {
@@ -665,7 +632,7 @@ class OrderController extends Controller
                     $q->orWhere('store_id', $store->id);
                 }
             })
-            ->with(['items', 'store', 'customer', 'refund'])
+            ->with(['items', 'store', 'customer', 'refund', 'bid.request'])
             ->firstOrFail();
 
         return response()->json(['order' => $order]);

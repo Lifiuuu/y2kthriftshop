@@ -107,7 +107,7 @@ export default function SupplierStorePage() {
         <div className="absolute inset-0 opacity-10 pointer-events-none" style={{ backgroundImage: 'radial-gradient(#F4EFE6 1px, transparent 1px)', backgroundSize: '32px 32px' }} />
         <div className="relative z-10">
           <h1 className="text-3xl font-serif font-bold flex items-center gap-3 mb-3 !text-[#F4EFE6]">
-            <StoreIcon className="w-8 h-8 text-amber-500" /> Profil Produsen Lokal
+            <StoreIcon className="w-8 h-8 text-amber-500" /> Profil Toko
           </h1>
           <p className="text-[#F4EFE6]/70 max-w-2xl font-medium">
             {store ? 'Kelola identitas usaha, informasi logistik, dan metode pembayaran Anda.' : 'Lengkapi profil lahan atau usaha Anda untuk mulai memasarkan komoditas.'}

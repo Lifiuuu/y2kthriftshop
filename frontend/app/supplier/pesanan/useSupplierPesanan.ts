@@ -3,7 +3,7 @@
 import { useState, useEffect } from 'react'
 import { api, Order } from '@/lib/api'
 
-export type TabKey = 'semua' | 'belum_bayar' | 'dikemas' | 'dikirim' | 'selesai' | 'dibatalkan'
+export type TabKey = 'semua' | 'belum_bayar' | 'dikemas' | 'dikirim' | 'selesai' | 'dikembalikan' | 'dibatalkan'
 export type SourceType = 'reguler' | 'lelang'
 
 export function useSupplierPesanan() {
@@ -50,28 +50,7 @@ export function useSupplierPesanan() {
     return map[order.status] || { label: order.status, cls: 'bg-gray-100 text-gray-800' }
   }
 
-  const getAuctionStatusBadge = (order: Order) => {
-    if (order.status === 'completed') {
-      return { label: 'Selesai (Lunas)', cls: 'bg-emerald-100 text-emerald-800' }
-    }
-    if (order.status === 'shipped') {
-      if (order.payment_status === 'menunggu_pelunasan') {
-        return { label: 'Menunggu Pelunasan', cls: 'bg-blue-100 text-blue-800' }
-      }
-      return { label: 'Dikirim', cls: 'bg-blue-100 text-blue-800' }
-    }
-    if (order.status === 'processing') {
-      return { label: 'Dikemas', cls: 'bg-amber-100 text-amber-800' }
-    }
-    if (order.status === 'cancelled') {
-      return { label: 'Dibatalkan', cls: 'bg-red-100 text-red-800' }
-    }
-    // Pending logic
-    if (order.payment_status === 'menunggu_dp') {
-      return { label: 'Menunggu DP Customer', cls: 'bg-amber-100 text-amber-800' }
-    }
-    return { label: 'Diproses', cls: 'bg-slate-100 text-slate-800' }
-  }
+
 
   // Split logic
   const regularOrders = orders.filter(o => o.source === 'catalog')
@@ -85,6 +64,7 @@ export function useSupplierPesanan() {
         case 'dikemas': return o.status === 'processing' || (o.status === 'pending' && o.payment_status === 'paid')
         case 'dikirim': return o.status === 'shipped'
         case 'selesai': return o.status === 'completed'
+        case 'dikembalikan': return o.status === 'komplain' || o.status === 'refunded'
         case 'dibatalkan': return o.status === 'cancelled'
         case 'semua':
         default: return true
@@ -97,6 +77,7 @@ export function useSupplierPesanan() {
     dikemas: currentSourceOrders.filter(o => o.status === 'processing' || (o.status === 'pending' && o.payment_status === 'paid')).length,
     dikirim: currentSourceOrders.filter(o => o.status === 'shipped').length,
     selesai: currentSourceOrders.filter(o => o.status === 'completed').length,
+    dikembalikan: currentSourceOrders.filter(o => o.status === 'komplain' || o.status === 'refunded').length,
     dibatalkan: currentSourceOrders.filter(o => o.status === 'cancelled').length,
   }
 
@@ -107,7 +88,6 @@ export function useSupplierPesanan() {
     error, 
     hasStore, 
     getStatusBadge, 
-    getAuctionStatusBadge,
     activeTab, 
     setActiveTab, 
     activeSource, 

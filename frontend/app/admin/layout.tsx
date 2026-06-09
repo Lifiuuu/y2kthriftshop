@@ -1,7 +1,7 @@
 'use client'
 
 import { useAuth } from '@/contexts/AuthContext'
-import { LayoutDashboard, Users, Store, LogOut, Loader2, Leaf, ShieldAlert, FolderTree, FileBarChart2 } from 'lucide-react'
+import { LayoutDashboard, Users, Store, LogOut, Loader2, Leaf, ShieldAlert, FolderTree, FileBarChart2, AlertTriangle } from 'lucide-react'
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 
@@ -24,6 +24,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
 
   const navLinks = [
     { href: '/admin/dashboard', label: 'Dashboard', icon: LayoutDashboard },
+    { href: '/admin/komplain', label: 'Resolusi Komplain', icon: AlertTriangle },
     { href: '/admin/verifikasi', label: 'Verifikasi Toko', icon: Store },
     { href: '/admin/users', label: 'Manajemen Pengguna', icon: Users },
     { href: '/admin/b2b-registrasi', label: 'Registrasi B2B', icon: ShieldAlert },
@@ -38,7 +39,9 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
           <div className="absolute top-0 right-0 w-32 h-32 bg-amber-600/10 rounded-full blur-2xl transform translate-x-1/2 -translate-y-1/2"></div>
           
           <Link href="/admin/dashboard" className="text-2xl font-serif font-bold text-[#F4EFE6] flex items-center gap-2 tracking-tight relative z-10">
-            <Leaf className="w-6 h-6 text-amber-500" />
+            <div className="w-7 h-7 rounded-full overflow-hidden shrink-0 flex items-center justify-center">
+              <img src="/logo.jpeg" alt="Logo" className="w-full h-full object-cover scale-[1.35]" />
+            </div>
             <span>Agri<span className="text-amber-600 italic">Direct</span></span>
           </Link>
           
@@ -88,7 +91,9 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
         <div className="absolute top-0 left-0 w-full h-96 bg-gradient-to-b from-[#F4EFE6]/50 to-transparent pointer-events-none"></div>
         <header className="md:hidden bg-[#1A3626] text-[#F4EFE6] p-4 flex justify-between items-center shadow-md relative z-10">
           <div className="text-xl font-serif font-bold flex items-center gap-2">
-            <Leaf className="w-5 h-5 text-amber-500" />
+            <div className="w-7 h-7 rounded-full overflow-hidden shrink-0 flex items-center justify-center">
+              <img src="/logo.jpeg" alt="Logo" className="w-full h-full object-cover scale-[1.35]" />
+            </div>
             <span>Agri<span className="text-amber-600 italic">Direct</span></span>
           </div>
         </header>

@@ -111,7 +111,9 @@ function DashboardLayoutInner({ children }: { children: React.ReactNode }) {
 
             {/* Logo */}
             <Link href="/dashboard" className="logo text-xl flex items-center gap-1.5 font-serif font-bold text-[#1A3626] shrink-0">
-              <Leaf className="w-5 h-5 text-amber-500" />
+              <div className="w-7 h-7 rounded-full overflow-hidden shrink-0 flex items-center justify-center">
+                <img src="/logo.jpeg" alt="Logo" className="w-full h-full object-cover scale-[1.35]" />
+              </div>
               Agri<span className="text-amber-600 italic">Direct</span>
             </Link>
           </div>
@@ -240,7 +242,9 @@ function DashboardLayoutInner({ children }: { children: React.ReactNode }) {
           <aside className="fixed inset-y-0 left-0 w-72 bg-[#FAFAF8] z-[120] md:hidden flex flex-col shadow-2xl border-r border-[#EAE5D9]">
             <div className="flex items-center justify-between px-5 py-4 border-b border-[#EAE5D9] bg-white">
               <Link href="/dashboard" className="logo text-xl flex items-center gap-1.5 font-serif font-bold text-[#1A3626]" onClick={() => setDrawerOpen(false)}>
-                <Leaf className="w-5 h-5 text-amber-500" />
+                <div className="w-7 h-7 rounded-full overflow-hidden shrink-0 flex items-center justify-center">
+                  <img src="/logo.jpeg" alt="Logo" className="w-full h-full object-cover scale-[1.35]" />
+                </div>
                 Agri<span className="text-amber-600 italic">Direct</span>
               </Link>
               <button onClick={() => setDrawerOpen(false)} className="p-2 rounded-xl hover:bg-[#F4EFE6] text-[#1A3626] transition-colors">

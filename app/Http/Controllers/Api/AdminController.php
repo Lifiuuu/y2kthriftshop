@@ -407,4 +407,132 @@ class AdminController extends Controller
 
         return response()->json($refunds);
     }
+
+    /**
+     * PUT /api/admin/disputes/{id}/resolve
+     * Resolve a customer complaint/dispute.
+     */
+    public function resolveDispute(Request $request, string $id): JsonResponse
+    {
+        $validator = Validator::make($request->all(), [
+            'action' => 'required|in:approve,reject',
+            'reason' => 'nullable|string',
+        ]);
+
+        if ($validator->fails()) {
+            return response()->json(['errors' => $validator->errors()], 422);
+        }
+
+        $refund = Refund::with(['order', 'order.store', 'order.customer'])->findOrFail($id);
+
+        if ($refund->status !== 'pending') {
+            return response()->json(['error' => 'Komplain ini sudah diselesaikan sebelumnya.'], 422);
+        }
+
+        $order = $refund->order;
+        $action = $request->action;
+
+        DB::transaction(function () use ($refund, $order, $action, $request) {
+            if ($action === 'approve') {
+                // 1. Admin sides with Customer -> Refund the customer
+                $refund->update(['status' => 'approved']);
+                $order->update(['status' => 'refunded']);
+
+                $escrowYangTertahan = $order->total_price - $order->service_fee - $order->admin_fee;
+
+                if ($order->payment_method === 'cod') {
+                    // Deduct from supplier active balance since they hold the cash
+                    $order->store()->decrement('active_balance', $refund->amount);
+                    \App\Models\StorePenalty::create([
+                        'store_id' => $order->store_id,
+                        'order_id' => $order->id,
+                        'penalty_amount' => $refund->amount,
+                        'reason' => 'Pengembalian dana komplain (COD) disetujui Admin: ' . $request->reason,
+                    ]);
+                } else {
+                    // Decrement escrow visually
+                    $order->store()->decrement('escrow_balance', $escrowYangTertahan);
+                    
+                    // NEW LOGIC: Pull funds directly from supplier's Xendit Sub-Account
+                    if ($order->store->xendit_sub_account_id) {
+                        $this->xendit->createTransferToMaster(
+                            $order->store->xendit_sub_account_id,
+                            (int) $refund->amount,
+                            "REFUND_PULL_{$order->id}"
+                        );
+                    }
+
+                    \App\Models\StorePenalty::create([
+                        'store_id' => $order->store_id,
+                        'order_id' => $order->id,
+                        'penalty_amount' => $refund->amount,
+                        'reason' => 'Pengembalian dana komplain disetujui Admin. Dana ditarik dari Sub-Account: ' . $request->reason,
+                    ]);
+                }
+
+                // 2. Disburse funds to customer via Xendit
+                if ($refund->bank_code && $refund->account_number && $order->payment_method !== 'cod') {
+                    $disbursement = $this->xendit->createDisbursement([
+                        'external_id'         => "REFUND-{$refund->id}",
+                        'idempotency_key'     => "REFUND-{$refund->id}",
+                        'bank_code'           => $refund->bank_code,
+                        'account_holder_name' => $refund->account_name ?? 'Customer AgriDirect',
+                        'account_number'      => $refund->account_number,
+                        'description'         => "Pengembalian Dana AgriDirect - Pesanan {$order->id}",
+                        'amount'              => (int) $refund->amount,
+                    ]);
+                    if (!$disbursement) {
+                        Log::error("Failed to disburse refund for ID: {$refund->id}");
+                    }
+                }
+
+                // Notifications
+                $this->notifications->send($order->customer_id, 'order_completed', "Komplain pesanan {$order->id} Anda disetujui. Dana akan dikembalikan.", $order->id);
+                $this->notifications->send($order->store->owner_id, 'order_completed', "Komplain dari pembeli pada pesanan {$order->id} disetujui oleh Admin. Saldo telah ditarik.", $order->id);
+
+            } else {
+                // 1. Admin sides with Supplier -> Reject complaint, complete order
+                $refund->update([
+                    'status' => 'failed',
+                    'failure_reason' => $request->reason,
+                ]);
+                $order->update([
+                    'status' => 'completed',
+                    'payment_status' => 'paid',
+                ]);
+
+                // 2. Execute normal payout logic to supplier
+                $subtotal = $order->total_price - $order->delivery_fee - $order->service_fee - $order->admin_fee;
+                $supplierPlatformFee = $subtotal * 0.01;
+                $totalKeuntunganPlatform = $order->service_fee + $supplierPlatformFee;
+
+                if ($order->payment_method === 'cod') {
+                    if ($totalKeuntunganPlatform > 0) {
+                        if ($order->store->xendit_sub_account_id) {
+                            $this->xendit->createTransferToMaster(
+                                $order->store->xendit_sub_account_id,
+                                $totalKeuntunganPlatform,
+                                "COD_FEE_{$order->id}"
+                            );
+                        }
+                        $order->store()->decrement('active_balance', $totalKeuntunganPlatform);
+                    }
+                } else {
+                    $escrowYangTertahan = $order->total_price - $order->service_fee - $order->admin_fee;
+                    $hakBersihSupplier  = $escrowYangTertahan - $supplierPlatformFee;
+
+                    if ($escrowYangTertahan > 0) {
+                        $order->store()->decrement('escrow_balance', $escrowYangTertahan);
+                        $order->store()->increment('active_balance', $hakBersihSupplier);
+                    }
+                }
+
+                // Notifications
+                $this->notifications->send($order->customer_id, 'refund_rejected', "Komplain pesanan {$order->id} ditolak Admin. Alasan: {$request->reason}", $order->id);
+                $this->notifications->send($order->store->owner_id, 'complaint_rejected', "Komplain pembeli pada pesanan {$order->id} ditolak Admin. Dana telah diteruskan ke saldo Anda.", $order->id);
+            }
+        });
+
+        return response()->json(['message' => 'Sengketa berhasil diselesaikan.']);
+    }
 }

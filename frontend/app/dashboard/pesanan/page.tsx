@@ -1,6 +1,6 @@
 'use client'
 
-import { Store, ChevronRight, Package, Truck, CheckCircle, Clock, XCircle, Gavel, CreditCard, Loader2 } from 'lucide-react'
+import { Store, ChevronRight, Package, Truck, CheckCircle, Clock, XCircle, Gavel, CreditCard, Loader2, AlertCircle } from 'lucide-react'
 import Link from 'next/link'
 import { useOrderList, TABS, SOURCE_TABS } from './useOrderList'
 import { useAuth } from '@/contexts/AuthContext'
@@ -23,10 +23,10 @@ const styles = {
   tabBarInner: 'flex overflow-x-auto hide-scrollbar gap-2',
   tab: (active: boolean) =>
     `whitespace-nowrap px-6 py-3 text-sm font-bold rounded-full transition-all duration-300 ${active
-      ? 'bg-[#1A3626] text-[#F4EFE6] shadow-md'
-      : 'bg-transparent text-[#1A3626]/50 hover:text-amber-600 hover:bg-[#F4EFE6]'
+      ? 'bg-[#F4EFE6] text-[#1A3626] shadow-sm'
+      : 'text-[#1A3626]/50 hover:text-[#1A3626] hover:bg-[#F4EFE6]/50'
     }`,
-  orderCard: 'bg-white p-6 md:p-8 rounded-[2rem] shadow-sm border border-[#EAE5D9] hover:shadow-xl transition-all duration-300 relative overflow-hidden group',
+  orderCard: 'bg-white border border-[#EAE5D9] rounded-[2rem] p-6 md:p-8 shadow-sm hover:shadow-[0_8px_30px_rgb(0,0,0,0.04)] transition-all relative overflow-hidden',
   orderCardHeader: 'flex flex-col md:flex-row md:items-center justify-between border-b border-[#EAE5D9] pb-5 mb-5 gap-4',
   detailLink: 'flex-1 md:flex-none flex items-center justify-center gap-2 px-6 py-3 bg-[#F4EFE6] text-[#1A3626] hover:bg-[#1A3626] hover:text-[#F4EFE6] transition-all duration-300 rounded-full font-bold text-sm shadow-sm active:scale-95 border border-[#EAE5D9]',
 }
@@ -40,20 +40,41 @@ function formatRupiah(amount: number) {
 // ── Auction Order Card ────────────────────────────────────────────────────────
 // Task 4.2–4.7: Dedicated card for auction orders that does NOT render order.items
 
-function AuctionOrderCard({ order, userId }: { order: Order; userId: string }) {
+function AuctionOrderCard({ order, userId, getStatusBadge }: { order: Order; userId: string; getStatusBadge: (order: Order) => any }) {
   const ps = order.payment_status
 
-  // Task 4.3–4.6: Status badge and action
-  const badge = (() => {
-    if (ps === 'menunggu_dp')
-      return <span className="flex items-center gap-2 px-4 py-2 rounded-full text-[10px] font-bold uppercase tracking-widest bg-amber-50 text-amber-700 border border-amber-200"><Clock className="w-4 h-4" /> Menunggu Pembayaran DP</span>
-    if (ps === 'dp_dibayar')
-      return <span className="flex items-center gap-2 px-4 py-2 rounded-full text-[10px] font-bold uppercase tracking-widest bg-[#1A3626]/10 text-[#1A3626] border border-[#1A3626]/20"><CheckCircle className="w-4 h-4" /> DP Terkonfirmasi ✓</span>
-    if (ps === 'menunggu_pelunasan')
-      return <span className="flex items-center gap-2 px-4 py-2 rounded-full text-[10px] font-bold uppercase tracking-widest bg-red-100 text-red-700 border border-red-300 shadow-sm animate-pulse"><Clock className="w-4 h-4" /> Menunggu Pelunasan</span>
+  // Payment status badge
+  const paymentBadge = (() => {
+    if (order.status === 'komplain')
+      return <span className="flex items-center gap-2 px-4 py-2 rounded-full text-[10px] font-bold uppercase tracking-widest bg-orange-50 text-orange-700 border border-orange-200"><AlertCircle className="w-4 h-4" /> Dana Ditahan</span>
+    if (order.status === 'refunded')
+      return <span className="flex items-center gap-2 px-4 py-2 rounded-full text-[10px] font-bold uppercase tracking-widest bg-red-50 text-red-700 border border-red-200"><XCircle className="w-4 h-4" /> Dana Dikembalikan</span>
+    if (ps === 'unpaid')
+      return <span className="flex items-center gap-2 px-4 py-2 rounded-full text-[10px] font-bold uppercase tracking-widest bg-amber-50 text-amber-700 border border-amber-200"><Clock className="w-4 h-4" /> Menunggu Pembayaran</span>
     if (ps === 'paid')
       return <span className="flex items-center gap-2 px-4 py-2 rounded-full text-[10px] font-bold uppercase tracking-widest bg-emerald-50 text-emerald-700 border border-emerald-200"><CheckCircle className="w-4 h-4" /> Lunas ✓</span>
-    return <span className="flex items-center gap-2 px-4 py-2 rounded-full text-[10px] font-bold uppercase tracking-widest bg-[#F4EFE6] text-[#1A3626]/60 border border-[#EAE5D9]"><Package className="w-4 h-4" /> Diproses</span>
+    return null
+  })()
+
+  // Logistic status badge
+  const logisticBadge = (() => {
+    const badge = getStatusBadge(order)
+    if (!badge) return null
+    const Icon = badge.icon === 'clock' ? Clock
+      : badge.icon === 'xcircle' ? XCircle
+        : badge.icon === 'package' ? Package
+          : badge.icon === 'truck' ? Truck
+            : badge.icon === 'alertcircle' ? AlertCircle
+              : CheckCircle
+    return (
+      <span className={`flex items-center gap-2 px-4 py-2 rounded-full text-[10px] font-bold uppercase tracking-widest shadow-sm border ${badge.colorClass.includes('yellow') || badge.colorClass.includes('orange') ? 'bg-amber-50 text-amber-700 border-amber-200' :
+          badge.colorClass.includes('blue') || badge.colorClass.includes('purple') ? 'bg-blue-50 text-blue-700 border-blue-200' :
+            badge.colorClass.includes('green') ? 'bg-[#1A3626]/10 text-[#1A3626] border-[#1A3626]/20' :
+              'bg-[#F4EFE6] text-[#1A3626]/60 border-[#EAE5D9]'
+        }`}>
+        <Icon className="w-4 h-4" /> {badge.label}
+      </span>
+    )
   })()
 
   return (
@@ -74,38 +95,44 @@ function AuctionOrderCard({ order, userId }: { order: Order; userId: string }) {
             <ChatButton storeId={order.store_id} userId={userId} variant="compact" />
           )}
         </div>
-        {badge}
+        <div className="flex flex-wrap items-center gap-2 mt-3 md:mt-0">
+          {logisticBadge}
+          {paymentBadge}
+        </div>
       </div>
 
+      {/* Bid Details */}
+      {order.bid && order.bid.request && (
+        <div className="flex items-start gap-6 mb-6 pl-3 pb-6 border-b border-[#EAE5D9]">
+          <div className="w-16 h-16 bg-[#F4EFE6] rounded-xl overflow-hidden shrink-0 flex items-center justify-center border border-[#EAE5D9]">
+            <span className="text-2xl opacity-40">⚖️</span>
+          </div>
+          <div className="flex-1 min-w-0 flex flex-col justify-center py-1">
+            <h3 className="font-serif font-bold text-[#1A3626] text-lg truncate mb-1">{order.bid.request.item_name}</h3>
+            <p className="text-sm text-[#1A3626]/60 font-medium">
+              Kebutuhan: {order.bid.request.volume} • Harga Bid: <span className="font-serif font-bold text-amber-600">Rp {new Intl.NumberFormat('id-ID', { maximumFractionDigits: 0 }).format(Number(order.bid.bid_price))}</span>
+            </p>
+          </div>
+        </div>
+      )}
+
       {/* Info Row */}
-      <div className="grid grid-cols-2 gap-4 mb-6 pl-3">
+      <div className="grid grid-cols-1 mb-6 pl-3">
         <div className="p-4 bg-[#FAFAF8] rounded-2xl border border-[#EAE5D9]">
           <p className="text-[10px] text-[#1A3626]/40 font-bold uppercase tracking-widest mb-1">Total Tagihan</p>
           <p className="text-xl font-serif font-bold text-[#1A3626]">{formatRupiah(Number(order.total_price))}</p>
-        </div>
-        <div className="p-4 bg-amber-50 rounded-2xl border border-amber-100">
-          <p className="text-[10px] text-amber-700/60 font-bold uppercase tracking-widest mb-1">DP 50%</p>
-          <p className="text-xl font-serif font-bold text-amber-600">{formatRupiah(Number(order.total_price) * 0.5)}</p>
         </div>
       </div>
 
       {/* Actions */}
       <div className="flex flex-col md:flex-row items-stretch md:items-center gap-3 pl-3">
-        {/* Task 4.4: Bayar DP button when menunggu_dp and invoice URL exists */}
-        {ps === 'menunggu_dp' && order.xendit_dp_invoice_url && (
+        {/* Task 4.4: Bayar button when unpaid and payment_url exists */}
+        {ps === 'unpaid' && order.payment_url && (
           <button
-            onClick={() => window.open(order.xendit_dp_invoice_url!, '_blank')}
+            onClick={() => window.open(order.payment_url!, '_blank')}
             className="flex items-center justify-center gap-2 px-6 py-3 bg-amber-500 hover:bg-amber-600 text-white rounded-full font-bold text-sm shadow-md transition-all active:scale-95"
           >
-            <CreditCard className="w-4 h-4" /> Bayar DP 50%
-          </button>
-        )}
-        {ps === 'menunggu_pelunasan' && order.xendit_pelunasan_invoice_url && (
-          <button
-            onClick={() => window.open(order.xendit_pelunasan_invoice_url!, '_blank')}
-            className="flex-1 flex items-center justify-center gap-2 px-6 py-3 bg-red-600 hover:bg-red-700 text-white rounded-full font-bold text-sm shadow-md transition-all active:scale-95 animate-pulse"
-          >
-            ⚠️ Bayar Pelunasan 50% (Rp {new Intl.NumberFormat('id-ID', { maximumFractionDigits: 0 }).format(Number(order.total_price) * 0.5)})
+            <CreditCard className="w-4 h-4" /> Bayar Sekarang
           </button>
         )}
         {/* Task 4.7: Lihat Detail */}
@@ -126,6 +153,7 @@ export default function OrderListPage() {
     filteredOrders,
     isLoading,
     getStatusBadge,
+    counts,
   } = useOrderList()
   const { session } = useAuth()
   const userId = session?.user?.id ?? ''
@@ -166,18 +194,21 @@ export default function OrderListPage() {
         ))}
       </div>
 
-      {/* Task 3.4: Status sub-tabs — only for reguler */}
-      {activeSource === 'reguler' && (
-        <div className={styles.tabBar}>
-          <div className={styles.tabBarInner}>
-            {TABS.map(tab => (
-              <button key={tab} onClick={() => setActiveTab(tab)} className={styles.tab(activeTab === tab)}>
-                {tab}
-              </button>
-            ))}
-          </div>
+      {/* Task 3.4: Status sub-tabs — now for both reguler and lelang */}
+      <div className={styles.tabBar}>
+        <div className={styles.tabBarInner}>
+          {TABS.map(tab => (
+            <button key={tab} onClick={() => setActiveTab(tab)} className={`${styles.tab(activeTab === tab)} flex items-center gap-2`}>
+              {tab}
+              {counts[tab] > 0 && (
+                <span className={`px-2 py-0.5 rounded-full text-[10px] font-black uppercase tracking-widest ${activeTab === tab ? 'bg-amber-600 text-[#F4EFE6]' : 'bg-[#EAE5D9] text-[#1A3626]/60'}`}>
+                  {counts[tab]}
+                </span>
+              )}
+            </button>
+          ))}
         </div>
-      )}
+      </div>
 
       <div className="space-y-6">
         {isLoading ? (
@@ -206,7 +237,7 @@ export default function OrderListPage() {
         ) : activeSource === 'lelang' ? (
           // Task 4.2: Render auction order cards (no order.items)
           filteredOrders.map(order => (
-            <AuctionOrderCard key={order.id} order={order} userId={userId} />
+            <AuctionOrderCard key={order.id} order={order} userId={userId} getStatusBadge={getStatusBadge} />
           ))
         ) : (
           // Regular order cards (unchanged)
@@ -225,24 +256,40 @@ export default function OrderListPage() {
                     <ChatButton storeId={order.store_id} userId={userId} variant="compact" />
                   )}
                 </div>
-                {(() => {
-                  const badge = getStatusBadge(order)
-                  if (!badge) return null
-                  const Icon = badge.icon === 'clock' ? Clock
-                    : badge.icon === 'xcircle' ? XCircle
-                      : badge.icon === 'package' ? Package
-                        : badge.icon === 'truck' ? Truck
-                          : CheckCircle
-                  return (
-                    <span className={`flex items-center gap-2 px-4 py-2 rounded-full text-[10px] font-bold uppercase tracking-widest shadow-sm border ${badge.colorClass.includes('yellow') ? 'bg-amber-50 text-amber-700 border-amber-200' :
-                        badge.colorClass.includes('blue') ? 'bg-blue-50 text-blue-700 border-blue-200' :
-                          badge.colorClass.includes('green') ? 'bg-[#1A3626]/10 text-[#1A3626] border-[#1A3626]/20' :
-                            'bg-[#F4EFE6] text-[#1A3626]/60 border-[#EAE5D9]'
-                      }`}>
-                      <Icon className="w-4 h-4" /> {badge.label}
-                    </span>
-                  )
-                })()}
+                <div className="flex flex-row items-center gap-2">
+                  {(() => {
+                    if (order.status === 'cancelled') return null;
+                    if (order.payment_method === 'cod') {
+                      if (order.payment_status === 'paid') {
+                        return <span className="text-[10px] font-bold text-emerald-600 bg-emerald-50 px-3 py-1.5 rounded-full border border-emerald-200">Lunas (COD)</span>
+                      }
+                      return <span className="text-[10px] font-bold text-blue-600 bg-blue-50 px-3 py-1.5 rounded-full border border-blue-200">Siapkan Pembayaran (COD)</span>
+                    } else {
+                      if (order.payment_status === 'paid') {
+                        return <span className="text-[10px] font-bold text-emerald-600 bg-emerald-50 px-3 py-1.5 rounded-full border border-emerald-200">Lunas</span>
+                      }
+                      return <span className="text-[10px] font-bold text-orange-600 bg-orange-50 px-3 py-1.5 rounded-full border border-orange-200">Belum Bayar</span>
+                    }
+                  })()}
+                  {(() => {
+                    const badge = getStatusBadge(order)
+                    if (!badge) return null
+                    const Icon = badge.icon === 'clock' ? Clock
+                      : badge.icon === 'xcircle' ? XCircle
+                        : badge.icon === 'package' ? Package
+                          : badge.icon === 'truck' ? Truck
+                            : CheckCircle
+                    return (
+                      <span className={`flex items-center gap-2 px-4 py-1.5 rounded-full text-[10px] font-bold uppercase tracking-widest shadow-sm border ${badge.colorClass.includes('yellow') || badge.colorClass.includes('orange') ? 'bg-amber-50 text-amber-700 border-amber-200' :
+                          badge.colorClass.includes('blue') ? 'bg-blue-50 text-blue-700 border-blue-200' :
+                            badge.colorClass.includes('green') ? 'bg-[#1A3626]/10 text-[#1A3626] border-[#1A3626]/20' :
+                              'bg-[#F4EFE6] text-[#1A3626]/60 border-[#EAE5D9]'
+                        }`}>
+                        <Icon className="w-4 h-4" /> {badge.label}
+                      </span>
+                    )
+                  })()}
+                </div>
               </div>
 
               {order.items && order.items.length > 0 && (

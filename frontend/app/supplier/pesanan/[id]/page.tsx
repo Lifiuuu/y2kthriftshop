@@ -10,8 +10,16 @@ import {
   getSupplierNetIncome,
   getSupplierPlatformFee,
 } from '@/lib/orderPricing'
-import { Loader2, ArrowLeft, PackageCheck, MapPin, AlertCircle, QrCode } from 'lucide-react'
+import { Loader2, ArrowLeft, PackageCheck, MapPin, AlertCircle, QrCode, Gavel, Truck } from 'lucide-react'
 import Link from 'next/link'
+import nextDynamic from 'next/dynamic'
+import { supabase } from '@/lib/supabase'
+
+// Dynamic import for DeliveryMap
+const DeliveryMap = nextDynamic(() => import('@/components/DeliveryMap'), {
+  ssr: false,
+  loading: () => <div className="h-64 bg-gray-100 animate-pulse rounded-xl flex items-center justify-center text-gray-400">Memuat peta...</div>
+})
 
 export default function SupplierOrderDetailPage() {
   const { id } = useParams()
@@ -21,12 +29,37 @@ export default function SupplierOrderDetailPage() {
   const [isLoading, setIsLoading] = useState(true)
   const [isProcessing, setIsProcessing] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  
+  const [customerLocation, setCustomerLocation] = useState<{lat: number, lng: number} | null>(null)
 
   useEffect(() => {
     if (id) {
       loadOrder()
     }
   }, [id])
+
+  // Fetch customer location for regular orders
+  useEffect(() => {
+    if (order && order.source !== 'bidding') {
+      const fetchLocation = async () => {
+        try {
+          const { data } = await supabase
+            .from('user_addresses')
+            .select('latitude, longitude')
+            .eq('user_id', order.customer_id)
+            .eq('full_address', order.delivery_address)
+            .single()
+          
+          if (data && data.latitude && data.longitude) {
+            setCustomerLocation({ lat: Number(data.latitude), lng: Number(data.longitude) })
+          }
+        } catch (e) {
+          console.error('Failed to fetch user address coords', e)
+        }
+      }
+      fetchLocation()
+    }
+  }, [order])
 
   const loadOrder = async () => {
     setError(null)
@@ -137,6 +170,32 @@ export default function SupplierOrderDetailPage() {
               </div>
             )}
 
+            {/* Map tracking section (Lacak Pengiriman) */}
+            {order.status === 'shipped' && (
+              <div className="mb-8">
+                <h2 className="text-sm font-bold text-slate-800 uppercase tracking-wider flex items-center gap-2 mb-4 print:text-black">
+                  <Truck className="w-4 h-4 text-emerald-500 print:hidden" /> Lacak Pengiriman
+                </h2>
+                <div className="bg-slate-50 p-2 rounded-2xl border border-slate-100 print:hidden">
+                  <div className="h-64 rounded-xl overflow-hidden border border-gray-200 bg-white">
+                    <DeliveryMap 
+                      startLat={Number(order.store?.location_lat || 0)} 
+                      startLng={Number(order.store?.location_long || 0)}
+                      endLat={order.source === 'bidding' && order.bid?.request?.location_lat ? Number(order.bid.request.location_lat) : customerLocation?.lat}
+                      endLng={order.source === 'bidding' && order.bid?.request?.location_long ? Number(order.bid.request.location_long) : customerLocation?.lng}
+                    />
+                  </div>
+                  <p className="text-xs text-slate-500 mt-3 mb-1 text-center font-medium">
+                    {order.source === 'bidding' && order.bid?.request?.location_lat 
+                      ? 'Menampilkan rute animasi dari lokasi Anda ke tujuan.' 
+                      : customerLocation
+                        ? 'Menampilkan rute animasi dari lokasi Anda ke alamat pembeli.'
+                        : 'Menampilkan lokasi Anda.'}
+                  </p>
+                </div>
+              </div>
+            )}
+
             {/* Customer Info */}
             <div>
               <h2 className="text-sm font-bold text-slate-800 uppercase tracking-wider flex items-center gap-2 mb-4 print:text-black">
@@ -147,6 +206,35 @@ export default function SupplierOrderDetailPage() {
                 <p className="text-sm font-medium text-slate-600 leading-relaxed whitespace-pre-wrap print:text-black">{order.delivery_address || 'Pelanggan akan mengambil di tempat (Ambil Sendiri)'}</p>
               </div>
             </div>
+
+            {/* Auction / Bidding details if applicable */}
+            {order.source === 'bidding' && order.bid && order.bid.request && (
+              <div>
+                <h2 className="text-sm font-bold text-slate-800 uppercase tracking-wider flex items-center gap-2 mb-4 print:text-black">
+                  <Gavel className="w-4 h-4 text-amber-500 print:hidden" /> Informasi Lelang (Penawaran)
+                </h2>
+                <div className="bg-slate-50 p-5 rounded-2xl border border-slate-100 print:bg-white print:border-black print:border-2">
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-sm">
+                    <div>
+                      <p className="text-slate-500 text-xs uppercase tracking-widest mb-1">Komoditas Dilelang</p>
+                      <p className="font-bold text-slate-800 text-base">{order.bid.request.item_name}</p>
+                    </div>
+                    <div>
+                      <p className="text-slate-500 text-xs uppercase tracking-widest mb-1">Kebutuhan Volume</p>
+                      <p className="font-bold text-slate-800 text-base">{order.bid.request.volume}</p>
+                    </div>
+                    <div>
+                      <p className="text-slate-500 text-xs uppercase tracking-widest mb-1">Harga Satuan (Bid)</p>
+                      <p className="font-bold text-amber-600 text-base">Rp {new Intl.NumberFormat('id-ID', { maximumFractionDigits: 0 }).format(order.bid.bid_price)}</p>
+                    </div>
+                    <div>
+                      <p className="text-slate-500 text-xs uppercase tracking-widest mb-1">Catatan Penawaran</p>
+                      <p className="font-bold text-slate-800 whitespace-pre-wrap">{order.bid.notes || '-'}</p>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            )}
           </div>
 
           <div className="py-8">
@@ -172,8 +260,18 @@ export default function SupplierOrderDetailPage() {
             
             <div className="flex justify-between items-center pt-3">
               <span className="text-sm font-medium text-slate-500 print:text-black">Status Pembayaran</span>
-              <span className={`font-bold uppercase ${order.payment_status === 'paid' ? 'text-emerald-600 print:text-black' : 'text-amber-600 print:text-black'}`}>
-                {order.payment_status === 'paid' ? 'Lunas (Completed)' : 'Belum Lunas (Pending)'}
+              <span className={`font-bold uppercase ${
+                  order.payment_method === 'cod' ? (
+                      order.status === 'completed' ? 'text-emerald-600 print:text-black' : 'text-blue-600 print:text-black'
+                  ) : (
+                      order.payment_status === 'paid' ? 'text-emerald-600 print:text-black' : 'text-amber-600 print:text-black'
+                  )
+              }`}>
+                {order.payment_method === 'cod' ? (
+                  order.status === 'completed' ? 'Lunas (Completed)' : 'Pembayaran COD'
+                ) : (
+                  order.payment_status === 'paid' ? 'Lunas (Completed)' : 'Belum Lunas (Pending)'
+                )}
               </span>
             </div>
 
@@ -222,6 +320,22 @@ export default function SupplierOrderDetailPage() {
               <span className="text-sm font-bold text-slate-500 uppercase tracking-wider print:text-black">Pendapatan Bersih Anda</span>
               <span className="text-3xl font-black text-[var(--green-nature)] print:text-black">Rp {new Intl.NumberFormat('id-ID', { maximumFractionDigits: 0 }).format(netIncome)}</span>
             </div>
+            
+            {/* Refund details if exists */}
+            {order.refund && (
+              <div className="mt-8 bg-red-50 border border-red-200 rounded-xl p-6">
+                <h2 className="font-bold text-red-900 mb-3 flex items-center gap-2"><AlertCircle className="w-5 h-5" /> Informasi Komplain & Refund</h2>
+                <div className="space-y-2 text-sm text-red-800">
+                  <p><span className="font-semibold">Alasan Customer:</span> {order.refund.reason}</p>
+                  <p><span className="font-semibold">Jumlah Refund:</span> Rp {new Intl.NumberFormat('id-ID').format(order.refund.amount)}</p>
+                  <p><span className="font-semibold">Status:</span>
+                    <span className="ml-1 font-bold uppercase">
+                      {order.refund.status === 'pending' ? 'Menunggu Keputusan Admin' : order.refund.status === 'approved' ? 'Disetujui (Dana Dikembalikan)' : 'Gagal / Ditolak'}
+                    </span>
+                  </p>
+                </div>
+              </div>
+            )}
           </div>
         </div>
 
@@ -269,6 +383,24 @@ export default function SupplierOrderDetailPage() {
                 <p className="text-sm font-medium text-slate-500 mb-6 leading-relaxed">
                   QR Code pada invoice dapat digunakan pelanggan untuk memindai penerimaan barang.
                 </p>
+              </div>
+          ) : order.status === 'komplain' ? (
+              <div className="text-center max-w-md mx-auto">
+                <div className="bg-orange-50 text-orange-700 p-6 rounded-2xl font-semibold border border-orange-200 shadow-sm">
+                  Pesanan sedang ditangguhkan. Admin AgriDirect sedang meninjau komplain dan pengajuan pengembalian dana dari Customer.
+                </div>
+              </div>
+          ) : order.status === 'refunded' ? (
+              <div className="text-center max-w-md mx-auto">
+                <div className="bg-red-50 text-red-700 p-6 rounded-2xl font-semibold border border-red-200 shadow-sm">
+                  Pesanan dibatalkan dan dana telah dikembalikan ke Customer karena komplain disetujui.
+                </div>
+              </div>
+          ) : order.status === 'cancelled' ? (
+              <div className="text-center max-w-md mx-auto">
+                <div className="bg-red-50 text-red-700 p-6 rounded-2xl font-semibold border border-red-200 shadow-sm">
+                  Pesanan ini telah dibatalkan.
+                </div>
               </div>
           ) : (
               <div className="text-center max-w-md mx-auto">

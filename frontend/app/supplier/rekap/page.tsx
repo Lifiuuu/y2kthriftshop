@@ -32,7 +32,7 @@ export default function SupplierRekapPage() {
       ['REKAPITULASI DISTRIBUSI KOMODITAS'],
       [`Periode: ${format(new Date(startDate), 'dd MMMM yyyy', { locale: id })} - ${format(new Date(endDate), 'dd MMMM yyyy', { locale: id })}`],
       [], // Spasi
-      ['Tanggal', 'ID Logistik', 'Pihak Penerima', 'Metode Pembayaran', 'Status Transaksi', 'Sirkulasi Nilai (Rp)', 'Biaya Logistik (Rp)', 'Total (Rp)']
+      ['Tanggal', 'ID Logistik', 'Jenis Penjualan', 'Pihak Penerima', 'Metode Pembayaran', 'Status Transaksi', 'Sirkulasi Nilai (Rp)', 'Biaya Logistik (Rp)', 'Total (Rp)']
     ]
 
     // Create Data Rows
@@ -44,6 +44,7 @@ export default function SupplierRekapPage() {
       return [
         format(new Date(order.created_at), 'yyyy-MM-dd HH:mm'),
         order.id,
+        order.source === 'bidding' ? 'Bursa Lelang' : 'Katalog Reguler',
         order.customer?.full_name || 'Mitra B2B',
         formatPaymentMethod(order.payment_method, order.xendit_payment_channel),
         translateStatus(order.status),
@@ -58,7 +59,7 @@ export default function SupplierRekapPage() {
       ...reportHeader,
       ...dataRows,
       [], // Spasi sebelum total
-      ['', '', '', '', 'TOTAL KUMULATIF:', data.summary.total_revenue, data.summary.total_delivery_fee, data.summary.total_revenue + data.summary.total_delivery_fee]
+      ['', '', '', '', '', 'TOTAL KUMULATIF:', data.summary.total_revenue, data.summary.total_delivery_fee, data.summary.total_revenue + data.summary.total_delivery_fee]
     ]
 
     const worksheet = XLSX.utils.aoa_to_sheet(finalData)
@@ -73,6 +74,7 @@ export default function SupplierRekapPage() {
     const wscols = [
       {wch: 18}, // Tanggal
       {wch: 38}, // ID Pesanan (panjang)
+      {wch: 18}, // Jenis Penjualan
       {wch: 25}, // Pelanggan
       {wch: 20}, // Metode
       {wch: 18}, // Status
@@ -163,11 +165,13 @@ export default function SupplierRekapPage() {
               onChange={(e) => setStatus(e.target.value)}
               className="w-full min-h-[48px] px-4 rounded-xl bg-[#FAFAF8] border border-[#EAE5D9] text-[#1A3626] font-medium focus:bg-white focus:border-amber-500 focus:ring-4 focus:ring-amber-500/10 transition-all outline-none"
             >
-              <option value="all">Semua Logistik (Aktif)</option>
-              <option value="completed">Selesai Berlabuh</option>
-              <option value="shipped">Dalam Perjalanan</option>
-              <option value="processing">Proses Kemas</option>
-              <option value="pending">Menunggu Aksi</option>
+              <option value="all">Semua Status Logistik</option>
+              <option value="belum_bayar">Belum Bayar</option>
+              <option value="dikemas">Dikemas</option>
+              <option value="dikirim">Dikirim</option>
+              <option value="selesai">Selesai</option>
+              <option value="dikembalikan">Dikembalikan / Komplain</option>
+              <option value="dibatalkan">Dibatalkan</option>
             </select>
           </div>
           <div>
@@ -178,9 +182,10 @@ export default function SupplierRekapPage() {
               className="w-full min-h-[48px] px-4 rounded-xl bg-[#FAFAF8] border border-[#EAE5D9] text-[#1A3626] font-medium focus:bg-white focus:border-amber-500 focus:ring-4 focus:ring-amber-500/10 transition-all outline-none"
             >
               <option value="all">Seluruh Metode</option>
-              <option value="va">Transfer Antar Bank</option>
+              <option value="va">Transfer Bank (VA)</option>
               <option value="qris">Digital QRIS</option>
-              <option value="cod">Tunai Lapangan</option>
+              <option value="cod">Bayar di Tempat (COD)</option>
+              <option value="saldo">Saldo Keuangan (Lelang)</option>
             </select>
           </div>
         </div>
@@ -200,9 +205,17 @@ export default function SupplierRekapPage() {
       ) : data ? (
         <div className="space-y-8">
 
+          {(() => {
+            const regularOrders = data.orders.filter((o: any) => o.source === 'catalog' || !o.source)
+            const auctionOrders = data.orders.filter((o: any) => o.source === 'bidding')
+            
+            const regularRevenue = regularOrders.reduce((sum: number, o: any) => sum + getProductSubtotal(o), 0)
+            const auctionRevenue = auctionOrders.reduce((sum: number, o: any) => sum + getProductSubtotal(o), 0)
 
-          {/* Summary Cards */}
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+            return (
+              <>
+                {/* Main Summary Cards */}
+                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
             <div className="bg-[#1A3626] p-8 rounded-[2rem] border border-[#2A4A38] shadow-sm print:border-[#EAE5D9] print:shadow-none print:bg-white print:text-[#1A3626]">
               <div className="text-[#F4EFE6]/70 text-[10px] font-bold uppercase tracking-widest mb-2">Sirkulasi Komoditas</div>
               <div className="text-3xl font-serif font-bold text-amber-500">{formatRupiah(data.summary.total_revenue)}</div>
@@ -222,22 +235,53 @@ export default function SupplierRekapPage() {
             </div>
           </div>
 
-          {/* Data Table */}
-          <div className="bg-white rounded-[2rem] border border-[#EAE5D9] shadow-sm overflow-hidden print:shadow-none print:border-none">
-            <div className="overflow-x-auto">
-              <table className="w-full text-left text-sm">
-                <thead className="bg-[#FAFAF8] text-[#1A3626]/50 border-b border-[#EAE5D9]">
-                  <tr>
-                    <th className="p-5 font-bold text-[10px] uppercase tracking-widest whitespace-nowrap">Tanggal</th>
-                    <th className="p-5 font-bold text-[10px] uppercase tracking-widest whitespace-nowrap">ID Distribusi</th>
-                    <th className="p-5 font-bold text-[10px] uppercase tracking-widest whitespace-nowrap">Mitra / Penerima</th>
-                    <th className="p-5 font-bold text-[10px] uppercase tracking-widest whitespace-nowrap">Pembayaran</th>
-                    <th className="p-5 font-bold text-[10px] uppercase tracking-widest whitespace-nowrap">Status</th>
-                    <th className="p-5 font-bold text-[10px] uppercase tracking-widest whitespace-nowrap text-right">Nilai Barang</th>
-                    <th className="p-5 font-bold text-[10px] uppercase tracking-widest whitespace-nowrap text-right">Logistik</th>
-                    <th className="p-5 font-bold text-[10px] uppercase tracking-widest whitespace-nowrap text-right">Total Akhir</th>
-                  </tr>
-                </thead>
+                {/* Breakdown Cards */}
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-6 print:hidden">
+                  <div className="bg-white p-6 rounded-[1.5rem] border-2 border-emerald-100 flex items-center justify-between shadow-sm">
+                    <div>
+                      <div className="flex items-center gap-2 mb-1">
+                        <span className="w-2 h-2 rounded-full bg-emerald-500"></span>
+                        <span className="text-[#1A3626]/60 text-xs font-bold uppercase tracking-widest">Penjualan Reguler (Katalog)</span>
+                      </div>
+                      <div className="text-2xl font-serif font-bold text-[#1A3626]">{formatRupiah(regularRevenue)}</div>
+                    </div>
+                    <div className="text-right">
+                      <div className="text-3xl font-bold text-emerald-600/20">{regularOrders.length}</div>
+                      <div className="text-[10px] text-[#1A3626]/40 font-bold uppercase tracking-widest">Transaksi</div>
+                    </div>
+                  </div>
+                  <div className="bg-white p-6 rounded-[1.5rem] border-2 border-amber-100 flex items-center justify-between shadow-sm">
+                    <div>
+                      <div className="flex items-center gap-2 mb-1">
+                        <span className="w-2 h-2 rounded-full bg-amber-500"></span>
+                        <span className="text-[#1A3626]/60 text-xs font-bold uppercase tracking-widest">Penjualan Lelang (Bidding)</span>
+                      </div>
+                      <div className="text-2xl font-serif font-bold text-[#1A3626]">{formatRupiah(auctionRevenue)}</div>
+                    </div>
+                    <div className="text-right">
+                      <div className="text-3xl font-bold text-amber-600/20">{auctionOrders.length}</div>
+                      <div className="text-[10px] text-[#1A3626]/40 font-bold uppercase tracking-widest">Transaksi</div>
+                    </div>
+                  </div>
+                </div>
+
+                {/* Data Table */}
+                <div className="bg-white rounded-[2rem] border border-[#EAE5D9] shadow-sm overflow-hidden print:shadow-none print:border-none">
+                  <div className="overflow-x-auto">
+                    <table className="w-full text-left text-sm">
+                      <thead className="bg-[#FAFAF8] text-[#1A3626]/50 border-b border-[#EAE5D9]">
+                        <tr>
+                          <th className="p-5 font-bold text-[10px] uppercase tracking-widest whitespace-nowrap">Tanggal</th>
+                          <th className="p-5 font-bold text-[10px] uppercase tracking-widest whitespace-nowrap">ID Distribusi</th>
+                          <th className="p-5 font-bold text-[10px] uppercase tracking-widest whitespace-nowrap">Jenis Penjualan</th>
+                          <th className="p-5 font-bold text-[10px] uppercase tracking-widest whitespace-nowrap">Mitra / Penerima</th>
+                          <th className="p-5 font-bold text-[10px] uppercase tracking-widest whitespace-nowrap">Pembayaran</th>
+                          <th className="p-5 font-bold text-[10px] uppercase tracking-widest whitespace-nowrap">Status</th>
+                          <th className="p-5 font-bold text-[10px] uppercase tracking-widest whitespace-nowrap text-right">Nilai Barang</th>
+                          <th className="p-5 font-bold text-[10px] uppercase tracking-widest whitespace-nowrap text-right">Logistik</th>
+                          <th className="p-5 font-bold text-[10px] uppercase tracking-widest whitespace-nowrap text-right">Total Akhir</th>
+                        </tr>
+                      </thead>
                 <tbody className="divide-y divide-[#EAE5D9]">
                   {data.orders.length > 0 ? (
                     data.orders.map((order: any) => {
@@ -248,10 +292,21 @@ export default function SupplierRekapPage() {
                           <td className="p-5 text-[#1A3626]/60 font-medium whitespace-nowrap">
                             {format(new Date(order.created_at), 'dd MMM yyyy, HH:mm', { locale: id })}
                           </td>
-                          <td className="p-5 text-[#1A3626] font-bold text-xs uppercase tracking-widest">
-                            ...{order.id.split('-')[0]}
-                          </td>
-                          <td className="p-5 font-bold text-[#1A3626]">
+                                <td className="p-5 text-[#1A3626] font-bold text-xs uppercase tracking-widest">
+                                  ...{order.id.split('-')[0]}
+                                </td>
+                                <td className="p-5">
+                                  {order.source === 'bidding' ? (
+                                    <span className="inline-flex items-center gap-1.5 px-3 py-1 bg-amber-50 text-amber-700 rounded-lg text-xs font-bold border border-amber-200/50">
+                                      Bursa Lelang
+                                    </span>
+                                  ) : (
+                                    <span className="inline-flex items-center gap-1.5 px-3 py-1 bg-emerald-50 text-emerald-700 rounded-lg text-xs font-bold border border-emerald-200/50">
+                                      Katalog Reguler
+                                    </span>
+                                  )}
+                                </td>
+                                <td className="p-5 font-bold text-[#1A3626]">
                             {order.customer?.full_name || 'Mitra Anonim'}
                           </td>
                           <td className="p-5 text-[#1A3626]/80 font-medium">
@@ -279,12 +334,15 @@ export default function SupplierRekapPage() {
                       </td>
                     </tr>
                   )}
-                </tbody>
-              </table>
+                          </tbody>
+                        </table>
+                      </div>
+                    </div>
+                  </>
+                )
+              })()}
             </div>
-          </div>
+          ) : null}
         </div>
-      ) : null}
-    </div>
-  )
-}
+      )
+    }

@@ -1,9 +1,38 @@
 'use client'
 
-import { Loader2, Plus, Clock, FileText, Navigation, CheckCircle, Filter } from 'lucide-react'
+import { Loader2, Plus, Clock, FileText, Navigation, CheckCircle, Filter, CreditCard, ArrowLeft, MapPin, Store as StoreIcon, CheckCircle2, X, AlertCircle } from 'lucide-react'
 import Link from 'next/link'
-import { useState } from 'react'
+import { useState, useEffect } from 'react'
+import dynamic from 'next/dynamic'
+import { supabase } from '@/lib/supabase'
+import { useAuth } from '@/contexts/AuthContext'
 import { useConsumerLelang, STATUS_OPTIONS } from './useConsumerLelang'
+import { getAdminFee, getServiceFee, computeGrandTotal, deliveryFee } from '@/lib/orderPricing'
+
+export interface UserAddress {
+  id: string
+  user_id: string
+  label: string
+  full_address: string
+  latitude: number
+  longitude: number
+  is_default: boolean
+}
+
+async function reverseGeocode(lat: number, lng: number): Promise<string> {
+  try {
+    const res = await fetch(
+      `https://nominatim.openstreetmap.org/reverse?lat=${lat}&lon=${lng}&format=json`,
+      { headers: { 'Accept-Language': 'id' } }
+    )
+    const data = await res.json()
+    return data.display_name || ''
+  } catch {
+    return ''
+  }
+}
+
+const MapPicker = dynamic(() => import('@/components/MapPicker'), { ssr: false })
 
 // ── Styles ────────────────────────────────────────────────────────────────────
 
@@ -30,6 +59,8 @@ function AcceptBidModal({
   rfqId,
   storeName,
   totalCost,
+  distanceKm,
+  deliveryFeePerKm,
   onConfirm,
   onClose,
   isAccepting,
@@ -38,67 +69,429 @@ function AcceptBidModal({
   rfqId: string
   storeName: string
   totalCost: number
+  distanceKm: number | null
+  deliveryFeePerKm: number | null
   onConfirm: (bidId: string, rfqId: string, address: string) => void
   onClose: () => void
   isAccepting: string | null
 }) {
+  const { session } = useAuth()
   const [address, setAddress] = useState('')
 
+  // ── Address modal state ───────────────────────────────────────────────────
+  const [isAddressModalOpen, setIsAddressModalOpen] = useState(false)
+  const [addressModalTab, setAddressModalTab] = useState<'list' | 'add'>('list')
+  const [allAddresses, setAllAddresses] = useState<UserAddress[]>([])
+  const [selectedAddress, setSelectedAddress] = useState<UserAddress | null>(null)
+  const [newLabel, setNewLabel] = useState('')
+  const [newFullAddress, setNewFullAddress] = useState('')
+  const [newLat, setNewLat] = useState(0)
+  const [newLng, setNewLng] = useState(0)
+  const [isGeoLoading, setIsGeoLoading] = useState(false)
+  const [isSavingAddress, setIsSavingAddress] = useState(false)
+  const [newAddressError, setNewAddressError] = useState<string | null>(null)
+
+  useEffect(() => {
+    const fetchAddresses = async () => {
+      if (!session?.user?.id) return
+
+      const { data, error: fetchError } = await supabase
+        .from('user_addresses')
+        .select('*')
+        .eq('user_id', session.user.id)
+
+      if (!fetchError && data && data.length > 0) {
+        const addresses = data as UserAddress[]
+        setAllAddresses(addresses)
+        const def = addresses.find(a => a.is_default) || addresses[0]
+        if (def) {
+          setSelectedAddress(def)
+          setAddress(def.full_address)
+        }
+      }
+    }
+    fetchAddresses()
+  }, [session?.user?.id])
+
+  const openModal = () => {
+    setAddressModalTab('list')
+    setIsAddressModalOpen(true)
+  }
+
+  const handleSelectAddress = (addr: UserAddress) => {
+    setSelectedAddress(addr)
+    setAddress(addr.full_address)
+    setIsAddressModalOpen(false)
+  }
+
+  const handleMapChange = async (lat: number, lng: number) => {
+    setNewLat(lat)
+    setNewLng(lng)
+    const addr = await reverseGeocode(lat, lng)
+    if (addr) setNewFullAddress(addr)
+  }
+
+  const handleGetCurrentLocation = () => {
+    if (!navigator.geolocation) return
+    setIsGeoLoading(true)
+    navigator.geolocation.getCurrentPosition(
+      async (pos) => {
+        const lat = pos.coords.latitude
+        const lng = pos.coords.longitude
+        setNewLat(lat)
+        setNewLng(lng)
+        const addr = await reverseGeocode(lat, lng)
+        if (addr) setNewFullAddress(addr)
+        setIsGeoLoading(false)
+      },
+      () => setIsGeoLoading(false)
+    )
+  }
+
+  const handleSaveNewAddress = async () => {
+    setNewAddressError(null)
+    if (!newLabel.trim()) {
+      setNewAddressError('Label alamat wajib diisi')
+      return
+    }
+    if (!newFullAddress.trim()) {
+      setNewAddressError('Pilih lokasi pada peta atau gunakan lokasi saat ini')
+      return
+    }
+    if (!session?.user?.id) return
+
+    setIsSavingAddress(true)
+    try {
+      const { data, error: insertError } = await supabase
+        .from('user_addresses')
+        .insert({
+          user_id: session.user.id,
+          label: newLabel.trim(),
+          full_address: newFullAddress.trim(),
+          latitude: newLat,
+          longitude: newLng,
+          is_default: false,
+        })
+        .select()
+        .single()
+
+      if (insertError) throw insertError
+
+      const newAddr = data as UserAddress
+      setAllAddresses(prev => [...prev, newAddr])
+      setSelectedAddress(newAddr)
+      setAddress(newAddr.full_address)
+      setIsAddressModalOpen(false)
+
+      setNewLabel('')
+      setNewFullAddress('')
+      setNewLat(0)
+      setNewLng(0)
+    } catch (err: any) {
+      setNewAddressError(err.message || 'Gagal menyimpan alamat. Coba lagi.')
+    } finally {
+      setIsSavingAddress(false)
+    }
+  }
+
   return (
-    <div className="fixed inset-0 z-[60] flex items-center justify-center bg-black/70 backdrop-blur-sm p-4">
-      <div className="max-h-[90vh] overflow-y-auto max-w-md w-full bg-white border border-[#EAE5D9] p-8 rounded-[2rem] shadow-2xl">
-        <div className="flex justify-between items-start mb-6 pb-5 border-b border-[#EAE5D9]">
-          <div>
-            <h2 className="text-2xl font-serif font-bold text-[#1A3626]">Terima Tawaran</h2>
-            <p className="text-sm text-[#1A3626]/60 mt-1 font-medium">{storeName}</p>
+    <>
+      <div className="fixed inset-0 z-[60] flex flex-col bg-[#F4EFE6] overflow-y-auto">
+        <div className="max-w-6xl mx-auto w-full p-4 md:p-8 font-sans pb-20">
+          <div className="flex justify-between items-center mb-8">
+            <div className="flex items-center gap-3">
+              <button onClick={onClose} className="p-2 -ml-2 rounded-full hover:bg-white text-[#1A3626]/60 transition-colors">
+                <ArrowLeft className="w-5 h-5" />
+              </button>
+              <h1 className="text-3xl font-serif font-bold text-[#1A3626]">Checkout Lelang</h1>
+            </div>
           </div>
-          <button onClick={onClose} className="p-2 rounded-full hover:bg-[#F4EFE6] text-[#1A3626]/40 transition-colors">
-            <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" /></svg>
-          </button>
-        </div>
 
-        <div className="bg-amber-50 border border-amber-100 rounded-2xl p-5 mb-5 space-y-3">
-          <div className="flex justify-between">
-            <span className="text-sm text-amber-700/70">Total Harga</span>
-            <span className="font-serif font-bold text-[#1A3626]">{formatRupiah(totalCost)}</span>
+          <div className="flex flex-col gap-6">
+            {/* ── Delivery Address Card ────────────────────────────────────── */}
+            <div className="bg-white rounded-2xl shadow-sm border border-[#EAE5D9] overflow-hidden relative">
+              <div className="absolute top-0 left-0 right-0 h-1.5 bg-[repeating-linear-gradient(45deg,#1A3626,#1A3626_10px,#F4EFE6_10px,#F4EFE6_20px,transparent_20px,transparent_30px,transparent_30px,transparent_40px)]"></div>
+              <div className="p-6 md:p-8 pt-8">
+                <h2 className="text-lg font-serif font-bold flex items-center gap-2.5 mb-4 text-[#1A3626]">
+                  <MapPin className="w-5 h-5 text-amber-500" />
+                  Alamat Pengiriman
+                </h2>
+                
+                <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
+                  {selectedAddress ? (
+                    <div className="flex-1 flex flex-col md:flex-row gap-2 md:gap-4 text-[#1A3626]">
+                      <span className="font-bold whitespace-nowrap bg-[#F4EFE6] px-3 py-1 rounded-full text-xs self-start md:self-auto">{selectedAddress.label}</span>
+                      <span className="text-[#1A3626]/70 leading-relaxed text-sm">{selectedAddress.full_address}</span>
+                    </div>
+                  ) : (
+                    <div className="flex-1 text-[#1A3626]/50 font-medium text-sm">Anda belum memilih lokasi tujuan.</div>
+                  )}
+                  
+                  <button onClick={openModal} className="text-sm font-bold text-[#1A3626] hover:text-amber-600 whitespace-nowrap border border-[#EAE5D9] hover:border-amber-200 px-4 py-2 rounded-full transition-colors self-start md:self-auto">
+                    {selectedAddress ? 'Ubah Lokasi' : 'Pilih Lokasi'}
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            {/* ── Product List (Store Summary) ─────────────────────────────── */}
+            <div className="bg-white rounded-2xl shadow-sm border border-[#EAE5D9] overflow-hidden">
+              <div className="flex items-center gap-3 font-serif font-bold text-[#1A3626] text-lg p-5 border-b border-[#EAE5D9] bg-[#FAFAF8]">
+                <div className="w-8 h-8 rounded-full bg-[#1A3626] flex items-center justify-center border border-[#2A4A38]">
+                  <StoreIcon className="w-4 h-4 text-[#F4EFE6]" />
+                </div>
+                <span>{storeName}</span>
+              </div>
+              <div className="p-5 md:p-6 flex justify-between items-center bg-[#F4EFE6]/50">
+                <span className="text-[10px] font-bold text-[#1A3626]/50 uppercase tracking-widest">Total Penawaran Komoditas</span>
+                <span className="text-2xl font-serif font-bold text-[#1A3626]">{formatRupiah(totalCost)}</span>
+              </div>
+            </div>
+
+            {/* ── Payment Method ─────────────────────────────────────────── */}
+            <div className="bg-white rounded-2xl shadow-sm border border-[#EAE5D9] p-6 md:p-8">
+              <div className="flex flex-col md:flex-row md:items-start gap-6">
+                <h2 className="text-lg font-serif font-bold text-[#1A3626] w-48 shrink-0">
+                  Opsi Pembayaran
+                </h2>
+                <div className="flex-1">
+                  <div className="flex flex-wrap gap-4">
+                    <div className="relative group">
+                      <button className="px-6 py-3 rounded-xl border-2 text-sm font-bold transition-all relative overflow-hidden border-[#1A3626] text-[#1A3626] bg-[#F4EFE6]/50 shadow-sm cursor-default">
+                        Pembayaran Online (Xendit)
+                        <div className="absolute bottom-0 right-0 w-0 h-0 border-l-[20px] border-b-[20px] border-l-transparent border-b-[#1A3626]">
+                          <CheckCircle className="w-3 h-3 text-[#F4EFE6] absolute right-[-18px] bottom-[-18px]" />
+                        </div>
+                      </button>
+                    </div>
+                  </div>
+                  <div className="mt-6 p-5 bg-[#FAFAF8] rounded-xl border border-[#EAE5D9] text-sm text-[#1A3626]/70 leading-relaxed font-medium">
+                    Pesanan lelang ini memerlukan <span className="font-semibold text-[#1A3626]">pembayaran penuh (100%)</span> di awal. Anda akan diarahkan ke halaman pembayaran Xendit untuk menyelesaikan pembayaran via Transfer Bank (VA), QRIS, atau E-Wallet.
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            {/* ── Final Summary & Checkout ───────────────────────────────── */}
+            <div className="bg-white rounded-2xl shadow-sm border border-[#EAE5D9] overflow-hidden">
+              <div className="p-6 md:p-8 flex flex-col items-end border-b border-[#EAE5D9]">
+                <div className="w-full md:w-96 space-y-3.5 text-sm">
+                  <div className="flex justify-between text-[#1A3626]/70 font-medium">
+                    <span>Total Estimasi Komoditas</span>
+                    <span className="font-serif font-bold text-[#1A3626]">{formatRupiah(totalCost)}</span>
+                  </div>
+                  <div className="flex justify-between text-[#1A3626]/70 font-medium">
+                    <span>Total Estimasi Logistik</span>
+                    <span className="font-serif font-bold text-[#1A3626]">{formatRupiah(deliveryFee(distanceKm || 0, deliveryFeePerKm))}</span>
+                  </div>
+                  
+                  {getAdminFee('va') > 0 && (
+                    <div className="flex justify-between text-[#1A3626]/70 font-medium">
+                      <span className="flex items-center gap-1">Biaya Admin <span className="text-[10px] text-[#1A3626]/40 uppercase tracking-widest">(Gateway)</span></span>
+                      <span className="font-serif font-bold text-[#1A3626]">{formatRupiah(getAdminFee('va'))}</span>
+                    </div>
+                  )}
+                  <div className="flex justify-between text-[#1A3626]/70 font-medium">
+                    <span>Biaya Layanan Platform</span>
+                    <span className="font-serif font-bold text-[#1A3626]">{formatRupiah(getServiceFee())}</span>
+                  </div>
+
+                  <div className="flex justify-between items-end pt-5 mt-3 border-t border-[#EAE5D9]">
+                    <span className="text-[10px] font-bold text-[#1A3626]/50 uppercase tracking-[0.2em] mb-1">Total Pembayaran</span>
+                    <span className="text-3xl font-serif font-bold text-amber-600 leading-none">
+                      {formatRupiah(computeGrandTotal(totalCost, deliveryFee(distanceKm || 0, deliveryFeePerKm), 'va'))}
+                    </span>
+                  </div>
+                </div>
+              </div>
+              
+              <div className="bg-[#F4EFE6] p-6 flex justify-end">
+                <button 
+                  onClick={() => { if (address.trim()) onConfirm(bidId, rfqId, address.trim()) }}
+                  disabled={!address.trim() || isAccepting === bidId}
+                  className="px-12 py-4 bg-[#1A3626] hover:bg-amber-600 text-[#F4EFE6] rounded-full shadow-lg transition-all font-bold text-sm tracking-wide flex items-center justify-center gap-2 min-w-[240px] disabled:opacity-50 disabled:bg-[#1A3626] disabled:transform-none"
+                >
+                  {isAccepting === bidId ? <Loader2 className="w-5 h-5 animate-spin" /> : 'Selesaikan Pembayaran'}
+                </button>
+              </div>
+            </div>
+
           </div>
-          <div className="flex justify-between border-t border-amber-100 pt-3">
-            <span className="text-sm font-bold text-amber-700">DP 50% via Xendit</span>
-            <span className="font-serif font-bold text-amber-600 text-lg">{formatRupiah(totalCost * 0.5)}</span>
-          </div>
-        </div>
-
-        <div className="mb-5">
-          <label className="block text-xs font-bold text-[#1A3626]/70 uppercase tracking-widest mb-2">
-            Alamat Pengiriman <span className="text-red-500">*</span>
-          </label>
-          <textarea
-            value={address}
-            onChange={e => setAddress(e.target.value)}
-            rows={3}
-            placeholder="Masukkan alamat lengkap pengiriman..."
-            className="w-full border border-[#EAE5D9] rounded-2xl px-4 py-3 text-sm text-[#1A3626] focus:outline-none focus:ring-2 focus:ring-amber-500 resize-none"
-          />
-        </div>
-
-        <p className="text-xs text-[#1A3626]/50 mb-5 bg-[#FAFAF8] border border-[#EAE5D9] rounded-xl p-3">
-          Setelah menerima tawaran, Anda akan diarahkan ke halaman <strong>Pesanan Lelang</strong> untuk menyelesaikan pembayaran DP 50% via Xendit.
-        </p>
-
-        <div className="flex gap-3">
-          <button onClick={onClose} className="flex-1 py-4 rounded-full bg-[#FAFAF8] border border-[#EAE5D9] hover:bg-[#F4EFE6] text-[#1A3626] font-bold transition-colors">
-            Batal
-          </button>
-          <button
-            onClick={() => { if (address.trim()) onConfirm(bidId, rfqId, address.trim()) }}
-            disabled={!address.trim() || isAccepting === bidId}
-            className="flex-1 py-4 rounded-full bg-[#1A3626] hover:bg-amber-600 text-[#F4EFE6] font-bold shadow-md transition-all active:scale-95 disabled:opacity-50 disabled:bg-[#1A3626] disabled:transform-none flex items-center justify-center gap-2"
-          >
-            {isAccepting === bidId ? <><Loader2 className="w-5 h-5 animate-spin" /> Memproses...</> : 'Terima & Bayar DP'}
-          </button>
         </div>
       </div>
-    </div>
+
+      {/* ══ Address Modal ══════════════════════════════════════════════════ */}
+      {isAddressModalOpen && (
+        <div
+          className="fixed inset-0 z-[200] flex items-end sm:items-center justify-center bg-black/60 backdrop-blur-sm p-4"
+          onClick={(e) => { if (e.target === e.currentTarget) setIsAddressModalOpen(false) }}
+        >
+          <div className="bg-white rounded-[2rem] shadow-2xl w-full max-w-xl max-h-[90vh] flex flex-col border border-[#EAE5D9]">
+
+            {/* Modal Header */}
+            <div className="flex items-center justify-between p-6 border-b border-[#EAE5D9] bg-[#FAFAF8] rounded-t-[2rem] shrink-0">
+              <h3 className="text-xl font-serif font-bold text-[#1A3626]">Pilih Lokasi Tujuan</h3>
+              <button
+                onClick={() => setIsAddressModalOpen(false)}
+                className="p-2 rounded-full hover:bg-[#EAE5D9] text-[#1A3626]/50 transition-colors"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+
+            {/* Modal Tabs */}
+            <div className="flex border-b border-[#EAE5D9] shrink-0 px-6 pt-2 bg-white">
+              <button
+                onClick={() => setAddressModalTab('list')}
+                className={`pb-4 px-2 mr-8 text-xs uppercase tracking-widest font-bold border-b-2 transition-colors ${addressModalTab === 'list'
+                  ? 'border-[#1A3626] text-[#1A3626]'
+                  : 'border-transparent text-[#1A3626]/40 hover:text-[#1A3626]/70'
+                }`}
+              >
+                Daftar Lokasi
+              </button>
+              <button
+                onClick={() => setAddressModalTab('add')}
+                className={`pb-4 px-2 text-xs uppercase tracking-widest font-bold border-b-2 transition-colors ${addressModalTab === 'add'
+                  ? 'border-[#1A3626] text-[#1A3626]'
+                  : 'border-transparent text-[#1A3626]/40 hover:text-[#1A3626]/70'
+                }`}
+              >
+                Lokasi Baru
+              </button>
+            </div>
+
+            {/* Modal Body */}
+            <div className="overflow-y-auto flex-1 p-6 bg-white">
+
+              {/* ── Tab: Pilih Alamat ─────────────────────────────────── */}
+              {addressModalTab === 'list' && (
+                <div className="space-y-4">
+                  {allAddresses.length === 0 ? (
+                    <div className="text-center py-12">
+                      <div className="w-16 h-16 rounded-full bg-[#F4EFE6] flex items-center justify-center mx-auto mb-4 border border-[#EAE5D9]">
+                        <MapPin className="w-8 h-8 text-amber-600" />
+                      </div>
+                      <p className="font-serif text-lg font-bold text-[#1A3626] mb-1">Belum ada lokasi tersimpan</p>
+                      <p className="text-sm text-[#1A3626]/60 mb-6">Daftarkan lokasi tujuan agar proses pemesanan lebih cepat.</p>
+                      <button
+                        onClick={() => setAddressModalTab('add')}
+                        className="px-6 py-2.5 bg-[#1A3626] text-[#F4EFE6] rounded-full text-sm font-bold tracking-wide hover:bg-amber-600 transition-colors shadow-md"
+                      >
+                        <Plus className="w-4 h-4 inline-block mr-1.5" />
+                        Tambah Lokasi Baru
+                      </button>
+                    </div>
+                  ) : (
+                    allAddresses.map((addr) => {
+                      const isActive = selectedAddress?.id === addr.id
+                      return (
+                        <button
+                          key={addr.id}
+                          onClick={() => handleSelectAddress(addr)}
+                          className={`w-full text-left p-5 rounded-2xl border-2 transition-all ${isActive
+                            ? 'border-[#1A3626] bg-[#F4EFE6]/30'
+                            : 'border-[#EAE5D9] hover:border-amber-200 hover:bg-[#FAFAF8]'
+                          }`}
+                        >
+                          <div className="flex items-start justify-between gap-4">
+                            <div className="flex-1 min-w-0">
+                              <span className={`inline-block text-[10px] font-bold uppercase tracking-widest px-3 py-1 rounded-full mb-2 ${isActive
+                                ? 'bg-[#1A3626] text-[#F4EFE6]'
+                                : 'bg-[#EAE5D9] text-[#1A3626]'
+                              }`}>
+                                {addr.label}
+                              </span>
+                              {addr.is_default && (
+                                <span className="ml-2 inline-block text-[10px] font-bold uppercase tracking-widest px-3 py-1 rounded-full bg-amber-100 text-amber-800">
+                                  Utama
+                                </span>
+                              )}
+                              <p className="text-sm font-medium text-[#1A3626]/80 leading-relaxed">{addr.full_address}</p>
+                            </div>
+                            {isActive && <CheckCircle2 className="w-6 h-6 text-[#1A3626] shrink-0 mt-1" />}
+                          </div>
+                        </button>
+                      )
+                    })
+                  )}
+                </div>
+              )}
+
+              {/* ── Tab: Tambah Alamat Baru ───────────────────────────── */}
+              {addressModalTab === 'add' && (
+                <div className="space-y-5">
+                  {/* Label Input */}
+                  <div>
+                    <label className="block text-xs font-bold text-[#1A3626]/50 uppercase tracking-widest mb-2">Penanda Lokasi <span className="text-red-500">*</span></label>
+                    <input
+                      type="text"
+                      className="w-full px-4 py-3 bg-[#FAFAF8] border border-[#EAE5D9] rounded-xl focus:outline-none focus:ring-2 focus:ring-amber-500/20 focus:border-amber-500 transition-all text-sm font-medium text-[#1A3626] placeholder:text-[#1A3626]/30"
+                      placeholder="contoh: Rumah, Gudang, Restoran"
+                      value={newLabel}
+                      onChange={(e) => setNewLabel(e.target.value)}
+                    />
+                  </div>
+
+                  {/* Get Current Location Button */}
+                  <button
+                    type="button"
+                    onClick={handleGetCurrentLocation}
+                    disabled={isGeoLoading}
+                    className="w-full flex items-center justify-center gap-2 border-2 border-[#1A3626] text-[#1A3626] hover:bg-[#F4EFE6] py-3 rounded-full font-bold text-sm tracking-wide transition-colors"
+                  >
+                    {isGeoLoading
+                      ? <Loader2 className="w-4 h-4 animate-spin" />
+                      : <Navigation className="w-4 h-4" />
+                    }
+                    Lacak Titik Saat Ini
+                  </button>
+
+                  {/* Map */}
+                  <div className="rounded-xl overflow-hidden border-2 border-[#EAE5D9]">
+                    <MapPicker
+                      lat={newLat}
+                      lng={newLng}
+                      onChange={handleMapChange}
+                    />
+                  </div>
+
+                  <p className="text-[10px] text-[#1A3626]/40 uppercase tracking-widest text-center font-bold">Geser penanda merah pada peta untuk titik presisi</p>
+
+                  {/* Full Address (auto-populated) */}
+                  <div>
+                    <label className="block text-xs font-bold text-[#1A3626]/50 uppercase tracking-widest mb-2">Detail Alamat</label>
+                    <textarea
+                      className="w-full px-4 py-3 bg-[#FAFAF8] border border-[#EAE5D9] rounded-xl focus:outline-none focus:ring-2 focus:ring-amber-500/20 focus:border-amber-500 transition-all text-sm font-medium text-[#1A3626] min-h-[100px] resize-none"
+                      placeholder="Detail patokan atau nomor jalan..."
+                      value={newFullAddress}
+                      onChange={(e) => setNewFullAddress(e.target.value)}
+                    />
+                  </div>
+
+                  {/* Inline error */}
+                  {newAddressError && (
+                    <p className="text-sm font-bold text-red-600 bg-red-50 px-3 py-2 rounded-lg flex items-center gap-2">
+                      <AlertCircle className="w-4 h-4" /> {newAddressError}
+                    </p>
+                  )}
+
+                  {/* Save Button */}
+                  <button
+                    onClick={handleSaveNewAddress}
+                    disabled={isSavingAddress}
+                    className="w-full py-4 bg-[#1A3626] text-[#F4EFE6] rounded-full font-bold text-sm tracking-wide hover:bg-amber-600 transition-all shadow-md mt-2 flex justify-center"
+                  >
+                    {isSavingAddress ? <Loader2 className="w-5 h-5 animate-spin" /> : 'Simpan Lokasi'}
+                  </button>
+                </div>
+              )}
+
+            </div>
+          </div>
+        </div>
+      )}
+    </>
   )
 }
 
@@ -119,14 +512,18 @@ export default function ConsumerBiddingPage() {
 
   // State for the accept bid modal (address collection)
   const [acceptModal, setAcceptModal] = useState<{
-    bidId: string; rfqId: string; storeName: string; totalCost: number
+    bidId: string; rfqId: string; storeName: string; totalCost: number; distanceKm: number | null; deliveryFeePerKm: number | null
   } | null>(null)
 
   const handleAcceptConfirm = async (bidId: string, rfqId: string, address: string) => {
     const order = await acceptBid(bidId, rfqId, address)
     setAcceptModal(null)
     if (order) {
-      window.location.href = '/dashboard/pesanan'
+      if (order.payment_url) {
+        window.location.href = order.payment_url
+      } else {
+        window.location.href = '/dashboard/pesanan'
+      }
     }
   }
 
@@ -266,6 +663,15 @@ export default function ConsumerBiddingPage() {
                   </div>
                 </div>
 
+                {req.notes && (
+                  <div className="mt-4 mb-4 bg-[#F4EFE6]/50 p-4 rounded-xl border border-[#EAE5D9] text-xs text-[#1A3626]/80 flex-1">
+                    <span className="font-bold text-[#1A3626]/50 uppercase tracking-widest text-[10px] flex items-center gap-1.5 mb-1.5">
+                      <FileText className="w-3 h-3" /> Catatan Tambahan
+                    </span>
+                    <p className="line-clamp-2 leading-relaxed">{req.notes}</p>
+                  </div>
+                )}
+
                 <div className="flex justify-center mt-auto">
                   {isClosed ? (
                     <div className="flex flex-col items-center gap-2 w-full">
@@ -298,8 +704,8 @@ export default function ConsumerBiddingPage() {
       {/* ── Bid Evaluation Modal ────────────────────────────────────────────── */}
       {evalRequestId && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-4">
-          <div className={styles.modalBox}>
-            <div className="flex justify-between items-center mb-8 border-b border-[#EAE5D9] pb-6">
+          <div className={`${styles.modalBox} !max-w-4xl`}>
+            <div className="flex justify-between items-center mb-6 border-b border-[#EAE5D9] pb-6">
               <h2 className="text-2xl font-serif font-bold text-[#1A3626]">Bandingkan Penawaran</h2>
               <button onClick={() => setEvalRequestId(null)} className="p-2 rounded-full hover:bg-[#F4EFE6] text-[#1A3626]/50 transition-colors">
                 <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" /></svg>
@@ -312,27 +718,43 @@ export default function ConsumerBiddingPage() {
                 <p className="font-serif text-lg text-[#1A3626]">Belum ada penawaran untuk lelang ini.</p>
               </div>
             ) : (
-              <div className="overflow-x-auto rounded-2xl border border-[#EAE5D9]">
-                <table className={styles.evalTable}>
-                  <thead>
-                    <tr className={styles.evalThead}>
-                      <th className="py-4 px-5 font-bold">Produsen</th>
-                      <th className="py-4 px-5 font-bold">Jarak Logistik</th>
-                      <th className="py-4 px-5 font-bold">Harga / Unit</th>
-                      <th className="py-4 px-5 font-bold">Estimasi Total</th>
-                      <th className="py-4 px-5 font-bold">Catatan Tambahan</th>
-                      <th className="py-4 px-5 font-bold text-right">Aksi</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {evalBids.map(bid => (
-                      <tr key={bid.id} className={styles.evalRow}>
-                        <td className="py-5 px-5 font-serif font-bold text-[#1A3626] text-lg">{bid.store_name}</td>
-                        <td className="py-5 px-5"><span className="bg-[#FAFAF8] text-[#1A3626] border border-[#EAE5D9] font-bold text-xs px-3 py-1.5 rounded-full inline-flex items-center gap-1.5"><Navigation className="w-3.5 h-3.5 text-amber-500" /> {bid.distance_km ? Number(bid.distance_km).toFixed(1) : '?'} km</span></td>
-                        <td className="py-5 px-5 font-serif font-bold text-[#1A3626] text-lg">{formatRupiah(bid.bid_price)}</td>
-                        <td className="py-5 px-5 font-serif font-bold text-amber-600 text-xl">{formatRupiah(bid.total_cost)}</td>
-                        <td className="py-5 px-5 text-sm font-medium text-[#1A3626]/80 whitespace-pre-line">{bid.notes || '-'}</td>
-                        <td className="py-5 px-5 text-right">
+              <div className="flex flex-col gap-4 max-h-[60vh] overflow-y-auto pr-2 pt-5 pb-4 custom-scrollbar">
+                {(() => {
+                  const minTotalCost = Math.min(...evalBids.map(b => b.total_cost));
+                  return evalBids.map(bid => {
+                    const isCheapest = bid.total_cost === minTotalCost;
+                    return (
+                      <div key={bid.id} className={`relative flex flex-col md:flex-row md:items-center justify-between gap-4 p-5 md:p-6 border-2 rounded-2xl shadow-sm transition-all bg-white overflow-visible ${isCheapest ? 'border-amber-400 shadow-amber-900/5' : 'border-gray-100 hover:border-[var(--green-nature)]'}`}>
+                        {isCheapest && (
+                          <div className="absolute -top-3 left-4 z-10 bg-gradient-to-r from-amber-500 to-orange-500 text-white text-[10px] font-black px-3 py-1 rounded-full shadow-md uppercase tracking-widest border border-white">
+                            Termurah
+                          </div>
+                        )}
+                        {/* Bagian Kiri: Info Toko */}
+                        <div className="flex-1 mb-4 md:mb-0">
+                          <h3 className="font-bold text-gray-900 text-lg md:text-xl font-serif">{bid.store_name}</h3>
+                          <div className="flex items-center gap-1.5 mt-1.5">
+                            <Navigation className="w-4 h-4 text-amber-500" />
+                            <span className="text-sm text-gray-500 font-bold bg-gray-50 px-2 py-0.5 rounded-md border border-gray-100">
+                              {bid.distance_km ? Number(bid.distance_km).toFixed(1) : '?'} km
+                            </span>
+                          </div>
+                          {bid.notes && (
+                            <p className="text-sm text-gray-500 mt-3 italic border-l-2 border-amber-200 pl-3 leading-relaxed">
+                              "{bid.notes}"
+                            </p>
+                          )}
+                        </div>
+                        
+                        {/* Bagian Tengah: Info Harga */}
+                        <div className="flex-1 md:text-center mb-5 md:mb-0 border-y md:border-y-0 md:border-x border-gray-100 py-4 md:py-0 md:px-6">
+                          <p className="text-sm text-gray-500 font-medium mb-1">Harga Satuan : <span className="font-bold text-gray-800">{formatRupiah(bid.bid_price)}</span></p>
+                          <p className="text-[10px] text-gray-400 uppercase tracking-widest font-black mb-1 mt-3">Estimasi Total</p>
+                          <p className="text-2xl md:text-3xl font-black text-orange-600 font-serif tracking-tight">{formatRupiah(bid.total_cost)}</p>
+                        </div>
+                        
+                        {/* Bagian Kanan: Tombol Aksi */}
+                        <div className="flex-1 md:text-right md:pl-6 flex flex-col justify-center">
                           <button
                             onClick={() => {
                               setEvalRequestId(null)
@@ -341,18 +763,20 @@ export default function ConsumerBiddingPage() {
                                 rfqId: evalRequestId!,
                                 storeName: bid.store_name,
                                 totalCost: bid.total_cost,
+                                distanceKm: bid.distance_km || null,
+                                deliveryFeePerKm: bid.delivery_fee_per_km ? Number(bid.delivery_fee_per_km) : null,
                               })
                             }}
                             disabled={isAccepting === bid.id}
-                            className="bg-[#1A3626] text-[#F4EFE6] hover:bg-amber-600 shadow-md hover:-translate-y-0.5 transition-all font-bold text-sm tracking-wide rounded-full px-6 py-3 disabled:opacity-50"
+                            className="w-full bg-[var(--green-nature)] hover:bg-[#11733a] text-white font-bold px-6 py-3.5 rounded-xl shadow-lg shadow-green-900/20 transition-all disabled:opacity-50 flex justify-center items-center gap-2 active:scale-95 text-sm uppercase tracking-wide"
                           >
-                            {isAccepting === bid.id ? <Loader2 className="w-5 h-5 animate-spin mx-auto" /> : 'Terima Tawaran'}
+                            {isAccepting === bid.id ? <Loader2 className="w-5 h-5 animate-spin" /> : 'Terima Penawaran'}
                           </button>
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
+                        </div>
+                      </div>
+                    )
+                  })
+                })()}
               </div>
             )}
           </div>
@@ -366,6 +790,8 @@ export default function ConsumerBiddingPage() {
           rfqId={acceptModal.rfqId}
           storeName={acceptModal.storeName}
           totalCost={acceptModal.totalCost}
+          distanceKm={acceptModal.distanceKm}
+          deliveryFeePerKm={acceptModal.deliveryFeePerKm}
           onConfirm={handleAcceptConfirm}
           onClose={() => setAcceptModal(null)}
           isAccepting={isAccepting}

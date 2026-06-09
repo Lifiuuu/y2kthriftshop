@@ -52,6 +52,7 @@ Route::get('/units', [UnitController::class, 'index']);
 // ── Authenticated routes (any role) ───────────────────────────────────────
 Route::middleware('jwt')->group(function () {
     Route::get('/auth/me', [AuthController::class, 'me']);
+    Route::put('/auth/me', [AuthController::class, 'updateProfile']);
 
     // Notifications
     Route::get('/notifications', [NotificationController::class, 'index']);
@@ -139,6 +140,7 @@ Route::middleware('jwt:admin')->prefix('admin')->group(function () {
 
     // Dispute management (Xendit refund approval)
     Route::get('/disputes', [AdminController::class, 'disputes']);
+    Route::put('/disputes/{id}/resolve', [AdminController::class, 'resolveDispute']);
     Route::post('/orders/{id}/refund', [OrderController::class, 'processRefund']);
 
     // Master Data — Categories

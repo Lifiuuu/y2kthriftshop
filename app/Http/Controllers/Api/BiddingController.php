@@ -76,10 +76,7 @@ class BiddingController extends Controller
 
         $requests = AgriRequest::where('customer_id', $profile->id)
             ->with(['bids' => function ($query) {
-                $query->where(function($q) {
-                    $q->whereIn('payment_status', ['menunggu_verifikasi_dp', 'dp_dibayar'])
-                      ->orWhere('status', 'accepted');
-                })->with('store');
+                $query->where('status', 'accepted')->with('store');
             }])
             ->withCount('bids')
             ->orderBy('created_at', 'desc')
@@ -222,6 +219,7 @@ class BiddingController extends Controller
                     'account_number'=> $bid->store->account_number,
                     'account_owner' => $bid->store->account_owner,
                     'payment_status'=> $bid->payment_status,
+                    'delivery_fee_per_km' => $bid->store->delivery_fee_per_km,
                 ];
             });
 
@@ -296,9 +294,12 @@ class BiddingController extends Controller
                 $deliveryFee = GeospatialService::deliveryFee($distanceKm, (float)$store->delivery_fee_per_km);
             }
 
-            $totalPrice = ($acceptedBid->bid_price * $rfq->volume) + $deliveryFee;
+            $commodityPrice = $acceptedBid->bid_price * $rfq->volume;
+            $adminFee = config('xendit.admin_fee', 4000);
+            $serviceFee = config('xendit.service_fee', 2000);
+            $totalPrice = $commodityPrice + $deliveryFee + $adminFee + $serviceFee;
 
-            // Task 1.3: Create auction order with menunggu_dp status
+            // Task 1.3: Create auction order with unpaid status for 100% payment
             $order = Order::create([
                 'customer_id'          => $profile->id,
                 'store_id'             => $store->id,
@@ -306,12 +307,14 @@ class BiddingController extends Controller
                 'source'               => 'bidding',
                 'is_from_auction'      => true,
                 'payment_method'       => 'va',
-                'payment_status'       => 'menunggu_dp',
+                'payment_status'       => 'unpaid',
                 'delivery_barcode'     => (string) Str::uuid(),
                 'status'               => 'pending',
                 'total_price'          => $totalPrice,
                 'delivery_distance_km' => $distanceKm,
                 'delivery_fee'         => $deliveryFee,
+                'admin_fee'            => $adminFee,
+                'service_fee'          => $serviceFee,
                 'delivery_address'     => $request->delivery_address,
             ]);
 
@@ -326,29 +329,34 @@ class BiddingController extends Controller
             return $order;
         });
 
-        // Tasks 1.5–1.6: Generate Xendit DP Invoice (50%) OUTSIDE transaction
-        $dpAmount = (int) round($order->total_price * 0.5);
+        // Tasks 1.5–1.6: Generate Xendit Invoice (100%) OUTSIDE transaction
         $invoiceData = [
-            'external_id'          => "AUCTION-DP-{$order->id}",
-            'amount'               => $dpAmount,
+            'external_id'          => "AUCTION-{$order->id}",
+            'amount'               => (int) $order->total_price,
             'payer_email'          => $profile->email,
-            'description'          => "Pembayaran DP 50% Lelang AgriDirect - {$rfq->item_name}",
+            'description'          => "Pembayaran Lelang AgriDirect - {$rfq->item_name}",
             'success_redirect_url' => config('app.frontend_url', config('app.url')) . "/dashboard/pesanan",
             'failure_redirect_url' => config('app.frontend_url', config('app.url')) . "/dashboard/pesanan",
+            'fees' => [
+                [
+                    'type'  => 'AGRIDIRECT_FEE',
+                    'value' => (int) $order->service_fee,
+                ],
+            ],
         ];
 
         $invoice = $this->xendit->createInvoice($invoiceData, $store->xendit_sub_account_id);
 
         if ($invoice) {
             $order->update([
-                'xendit_dp_invoice_id'  => $invoice['id'] ?? null,
-                'xendit_dp_invoice_url' => $invoice['invoice_url'] ?? null,
+                'payment_url'       => $invoice['invoice_url'] ?? null,
+                'xendit_invoice_id' => $invoice['id'] ?? null,
             ]);
         } else {
-            Log::warning("Xendit DP invoice creation failed for auction order {$order->id}");
+            Log::warning("Xendit invoice creation failed for auction order {$order->id}");
         }
 
-        // Task 1.7: Return fresh order so xendit_dp_invoice_url is included
+        // Return fresh order so payment_url is included
         return response()->json(['order' => $order->fresh()], 201);
     }
 

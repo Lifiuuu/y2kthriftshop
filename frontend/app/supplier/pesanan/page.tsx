@@ -20,6 +20,7 @@ const TABS: { key: TabKey; label: string }[] = [
   { key: 'dikemas', label: 'Dikemas' },
   { key: 'dikirim', label: 'Dikirim' },
   { key: 'selesai', label: 'Selesai' },
+  { key: 'dikembalikan', label: 'Dikembalikan' },
   { key: 'dibatalkan', label: 'Dibatalkan' },
 ]
 
@@ -37,7 +38,6 @@ export default function SupplierOrdersPage() {
     error, 
     hasStore, 
     getStatusBadge, 
-    getAuctionStatusBadge,
     activeTab, setActiveTab, 
     activeSource, setActiveSource,
     counts 
@@ -142,7 +142,7 @@ export default function SupplierOrdersPage() {
               </thead>
               <tbody className="divide-y divide-[#EAE5D9]">
                 {filteredOrders.map(order => {
-                  const badge = activeSource === 'lelang' ? getAuctionStatusBadge(order) : getStatusBadge(order)
+                  const badge = getStatusBadge(order)
                   return (
                     <tr key={order.id} className="hover:bg-[#FAFAF8] transition-colors group">
                       <td className="px-6 py-5">
@@ -163,10 +163,20 @@ export default function SupplierOrdersPage() {
                       </td>
                       <td className="px-6 py-5">
                         <div className="text-base font-serif font-bold text-amber-600">Rp {new Intl.NumberFormat('id-ID', { maximumFractionDigits: 0 }).format(getSupplierGrossIncome(order))}</div>
-                        <div className={`text-[10px] font-bold uppercase tracking-widest mt-1.5 ${order.payment_status === 'paid' ? 'text-[#1A3626]' : 'text-amber-600'}`}>
-                          {order.payment_status === 'paid' 
-                            ? '✔ LUNAS' 
-                            : (activeSource === 'lelang' && order.payment_status !== 'menunggu_dp' ? '⏳ MASIH DP 50%' : '⏳ TERTUNDA')}
+                        <div className={`text-[10px] font-bold uppercase tracking-widest mt-1.5 flex items-center gap-1 ${
+                            order.payment_method === 'cod' ? (
+                                order.status === 'completed' ? 'text-[#1A3626]' : 'text-blue-600'
+                            ) : (
+                                order.payment_status === 'paid' ? 'text-[#1A3626]' : 'text-amber-600'
+                            )
+                        }`}>
+                          {order.payment_method === 'cod' ? (
+                            order.status === 'completed' ? '✔ LUNAS' : '🤝 PEMBAYARAN COD'
+                          ) : order.payment_status === 'paid' ? (
+                            '✔ LUNAS'
+                          ) : (
+                            '⏳ BELUM BAYAR'
+                          )}
                         </div>
                       </td>
                       <td className="px-6 py-5">

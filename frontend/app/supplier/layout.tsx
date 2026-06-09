@@ -35,7 +35,7 @@ function SupplierLayoutInner({ children }: { children: React.ReactNode }) {
 
   const navLinks = [
     { href: '/supplier/dashboard', label: 'Dashboard', icon: LayoutDashboard },
-    { href: '/supplier/toko', label: 'Profil Produsen', icon: Store },
+    { href: '/supplier/toko', label: 'Profil Toko', icon: Store },
     { href: '/supplier/produk', label: 'Katalog Komoditas', icon: Package },
     { href: '/supplier/lelang', label: 'Bursa Lelang', icon: Handshake },
     { href: '/supplier/pesanan', label: 'Kelola Pesanan', icon: Package },
@@ -49,11 +49,13 @@ function SupplierLayoutInner({ children }: { children: React.ReactNode }) {
       <aside className="w-64 bg-white border-r border-[#EAE5D9] hidden md:flex flex-col fixed inset-y-0 z-20 shadow-sm">
         <div className="p-6 border-b border-[#EAE5D9]">
           <Link href="/supplier/dashboard" className="text-xl flex items-center gap-1.5 font-serif font-bold text-[#1A3626] mb-2">
-            <Leaf className="w-5 h-5 text-amber-500" />
+            <div className="w-7 h-7 rounded-full overflow-hidden shrink-0 flex items-center justify-center">
+              <img src="/logo.jpeg" alt="Logo" className="w-full h-full object-cover scale-[1.35]" />
+            </div>
             Agri<span className="text-amber-600 italic">Direct</span>
           </Link>
           <span className="inline-block px-3 py-1 bg-amber-50 text-amber-700 border border-amber-200 text-[10px] font-bold uppercase tracking-widest rounded-full">
-            Portal Produsen
+            Portal Suplier
           </span>
         </div>
         
@@ -83,15 +85,19 @@ function SupplierLayoutInner({ children }: { children: React.ReactNode }) {
 
         <div className="p-4 border-t border-[#EAE5D9]">
           <div className="flex items-center justify-between p-3 bg-[#FAFAF8] rounded-xl border border-[#EAE5D9] mx-2">
-            <div className="flex items-center gap-3 overflow-hidden">
-              <div className="w-10 h-10 shrink-0 rounded-full bg-[#1A3626] flex items-center justify-center text-[#F4EFE6] font-serif font-bold border border-[#EAE5D9]">
-                {profile?.full_name?.charAt(0).toUpperCase()}
+            <Link href="/supplier/profile" className="flex items-center gap-3 overflow-hidden group">
+              <div className="w-10 h-10 shrink-0 rounded-full bg-[#1A3626] flex items-center justify-center text-[#F4EFE6] font-serif font-bold border border-[#EAE5D9] group-hover:ring-2 ring-amber-500 transition-all overflow-hidden">
+                {profile?.avatar_url ? (
+                  <img src={profile.avatar_url} alt="Avatar" className="w-full h-full object-cover" />
+                ) : (
+                  profile?.full_name?.charAt(0).toUpperCase()
+                )}
               </div>
               <div className="overflow-hidden">
-                <p className="text-sm font-bold text-[#1A3626] truncate">{profile?.full_name}</p>
+                <p className="text-sm font-bold text-[#1A3626] truncate group-hover:text-amber-600 transition-colors">{profile?.full_name}</p>
                 <p className="text-[10px] text-[#1A3626]/50 truncate uppercase tracking-widest">{profile?.email}</p>
               </div>
-            </div>
+            </Link>
             <button 
               onClick={signOut}
               className="p-2 text-[#1A3626]/40 hover:text-red-600 hover:bg-red-50 rounded-lg transition-colors flex-shrink-0"
@@ -109,21 +115,14 @@ function SupplierLayoutInner({ children }: { children: React.ReactNode }) {
         {/* Top Navbar (Mobile & Desktop) */}
         <header className="bg-white/80 backdrop-blur-md border-b border-[#EAE5D9] p-4 flex items-center justify-between md:justify-end sticky top-0 z-[100] shadow-sm">
           <Link href="/supplier/dashboard" className="text-lg flex items-center gap-1.5 font-serif font-bold text-[#1A3626] md:hidden">
-            <Leaf className="w-4 h-4 text-amber-500" />
+            <div className="w-6 h-6 rounded-full overflow-hidden shrink-0 flex items-center justify-center">
+              <img src="/logo.jpeg" alt="Logo" className="w-full h-full object-cover scale-[1.35]" />
+            </div>
             Agri<span className="text-amber-600 italic">Direct</span>
           </Link>
           
           <div className="flex items-center gap-4">
             <NotificationDropdown />
-            
-            <div className="hidden md:flex items-center gap-3 pr-2">
-              <div className="w-9 h-9 shrink-0 rounded-full bg-[#1A3626] flex items-center justify-center text-[#F4EFE6] font-serif font-bold text-sm border border-[#EAE5D9]">
-                {profile?.full_name?.charAt(0).toUpperCase()}
-              </div>
-              <div className="overflow-hidden max-w-[120px]">
-                <p className="text-sm font-bold text-[#1A3626] truncate">{profile?.full_name?.split(' ')[0]}</p>
-              </div>
-            </div>
           </div>
         </header>
 

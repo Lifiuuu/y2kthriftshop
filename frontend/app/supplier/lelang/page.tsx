@@ -1,8 +1,8 @@
 'use client'
 
-import { Loader2, Handshake, ArrowLeft, CheckCircle2 } from 'lucide-react'
+import { Loader2, Handshake, ArrowLeft, CheckCircle2, Filter, FileText } from 'lucide-react'
 import Link from 'next/link'
-import { useSupplierLelang } from './useSupplierLelang'
+import { useSupplierLelang, STATUS_OPTIONS } from './useSupplierLelang'
 
 // ── Styles ────────────────────────────────────────────────────────────────────
 
@@ -24,13 +24,16 @@ function formatRupiah(amount: number) {
 
 export default function SupplierBiddingBoard() {
   const {
-    board, store, isLoading,
+    board, filteredBoard, store, isLoading,
     activeRfq, setActiveRfq,
     bidPrice, setBidPrice,
     bidNotes, setBidNotes,
     isSubmitting, bidError,
     openBidModal, submitBid,
     submittedRequestIds,
+    categoryFilter, setCategoryFilter,
+    statusFilter, setStatusFilter,
+    categories,
   } = useSupplierLelang()
 
   if (isLoading) return <div className="flex justify-center py-12"><Loader2 className="w-8 h-8 animate-spin text-amber-600" /></div>
@@ -59,8 +62,53 @@ export default function SupplierBiddingBoard() {
         </div>
       </div>
 
+      {/* ── Filter Bar ──────────────────────────────────────────────────────── */}
+      <div className="bg-white border border-[#EAE5D9] rounded-2xl px-6 py-4 flex flex-col md:flex-row gap-4 items-start md:items-center shadow-sm">
+        <div className="flex items-center gap-2 text-[#1A3626]/50 font-bold text-sm shrink-0">
+          <Filter className="w-4 h-4" /> Filter:
+        </div>
+        <div className="flex flex-wrap gap-3 flex-1">
+          {/* Category filter */}
+          <select
+            value={categoryFilter}
+            onChange={e => setCategoryFilter(e.target.value)}
+            className="border border-[#EAE5D9] rounded-full px-4 py-2 text-sm text-[#1A3626] font-medium bg-[#FAFAF8] focus:outline-none focus:ring-2 focus:ring-amber-500 appearance-none cursor-pointer hover:border-amber-400 transition-colors"
+          >
+            {categories.map(opt => (
+              <option key={opt.value} value={opt.value}>{opt.label}</option>
+            ))}
+          </select>
+
+          {/* Status filter toggle */}
+          <div className="flex gap-1 bg-[#FAFAF8] border border-[#EAE5D9] rounded-full p-1">
+            {STATUS_OPTIONS.map(opt => (
+              <button
+                key={opt.value}
+                onClick={() => setStatusFilter(opt.value)}
+                className={`px-4 py-1.5 rounded-full text-xs font-bold transition-all ${statusFilter === opt.value
+                  ? 'bg-[#1A3626] text-[#F4EFE6] shadow-sm'
+                  : 'text-[#1A3626]/50 hover:text-[#1A3626]'
+                }`}
+              >
+                {opt.label}
+              </button>
+            ))}
+          </div>
+
+          {/* Clear filters */}
+          {(categoryFilter || statusFilter !== 'all') && (
+            <button
+              onClick={() => { setCategoryFilter(''); setStatusFilter('all') }}
+              className="px-4 py-2 rounded-full text-xs font-bold text-amber-600 hover:bg-amber-50 border border-amber-200 transition-all"
+            >
+              ✕ Reset Filter
+            </button>
+          )}
+        </div>
+      </div>
+
       {/* ── Section: Bursa Penawaran ────────────────────────────────────────── */}
-      {board.length === 0 ? (
+      {filteredBoard.length === 0 ? (
         <div className="bg-white rounded-[2rem] p-16 text-center border border-[#EAE5D9] shadow-sm relative overflow-hidden flex flex-col items-center justify-center min-h-[400px]">
           <div className="absolute inset-0 bg-[#FAFAF8] opacity-50"></div>
           <div className="relative z-10 flex flex-col items-center">
@@ -82,20 +130,36 @@ export default function SupplierBiddingBoard() {
         </div>
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-          {board.map(item => (
-            <div key={item.id} className={styles.rfqCard}>
-              <div className="absolute top-0 right-0 p-5 flex flex-col gap-2 items-end">
-                {submittedRequestIds.includes(item.id) ? (
-                  <div className="bg-green-100 text-green-700 border border-green-200 text-[10px] font-bold px-3 py-1.5 rounded-full flex items-center gap-1.5 shadow-sm uppercase tracking-widest">
-                    <CheckCircle2 className="w-3 h-3" />
-                    Sudah Ditawar
-                  </div>
-                ) : (
-                  <div className="bg-[#FAFAF8] text-[#1A3626] border border-[#EAE5D9] text-[10px] font-bold px-3 py-1.5 rounded-full flex items-center gap-1.5 shadow-sm uppercase tracking-widest">
-                    <div className="w-2 h-2 bg-amber-500 rounded-full animate-pulse"></div>
-                    Sisa 2 Hari
-                  </div>
-                )}
+          {filteredBoard.map(item => {
+            const deadlineDate = new Date(item.deadline)
+            const today = new Date()
+            today.setHours(0, 0, 0, 0)
+            const diffTime = deadlineDate.getTime() - today.getTime()
+            const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24))
+            
+            let deadlineText = ""
+            if (diffDays > 0) {
+              deadlineText = `Sisa ${diffDays} Hari`
+            } else if (diffDays === 0) {
+              deadlineText = "Hari ini"
+            } else {
+              deadlineText = "Berakhir"
+            }
+
+            return (
+              <div key={item.id} className={styles.rfqCard}>
+                <div className="absolute top-0 right-0 p-5 flex flex-col gap-2 items-end">
+                  {submittedRequestIds.includes(item.id) ? (
+                    <div className="bg-green-100 text-green-700 border border-green-200 text-[10px] font-bold px-3 py-1.5 rounded-full flex items-center gap-1.5 shadow-sm uppercase tracking-widest">
+                      <CheckCircle2 className="w-3 h-3" />
+                      Sudah Ditawar
+                    </div>
+                  ) : (
+                    <div className="bg-[#FAFAF8] text-[#1A3626] border border-[#EAE5D9] text-[10px] font-bold px-3 py-1.5 rounded-full flex items-center gap-1.5 shadow-sm uppercase tracking-widest">
+                      {diffDays > 0 && <div className="w-2 h-2 bg-amber-500 rounded-full animate-pulse"></div>}
+                      {deadlineText}
+                    </div>
+                  )}
               </div>
               <span className="text-[10px] font-bold text-[#1A3626]/40 uppercase tracking-widest mb-2">{item.category}</span>
               <h3 className="font-serif font-bold text-2xl text-[#1A3626] pr-28 mb-5 leading-snug">{item.item_name}</h3>
@@ -111,7 +175,14 @@ export default function SupplierBiddingBoard() {
                 </div>
               </div>
               
-              {item.notes && <div className={styles.rfqNotes}>"{item.notes}"</div>}
+              {item.notes && (
+                <div className="mt-2 mb-4 bg-[#F4EFE6]/50 p-4 rounded-xl border border-[#EAE5D9] text-xs text-[#1A3626]/80 flex-1">
+                  <span className="font-bold text-[#1A3626]/50 uppercase tracking-widest text-[10px] flex items-center gap-1.5 mb-1.5">
+                    <FileText className="w-3 h-3" /> Catatan Tambahan
+                  </span>
+                  <p className="line-clamp-2 leading-relaxed">{item.notes}</p>
+                </div>
+              )}
               
               <div className="mt-auto pt-4">
                 {submittedRequestIds.includes(item.id) ? (
@@ -128,7 +199,8 @@ export default function SupplierBiddingBoard() {
                 )}
               </div>
             </div>
-          ))}
+            )
+          })}
         </div>
       )}
 

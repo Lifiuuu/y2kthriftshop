@@ -8,7 +8,9 @@ export default function LandingPage() {
       <nav className="sticky top-0 z-[100] bg-white/80 backdrop-blur-md border-b border-white/20 shadow-sm">
         <div className="navbar-inner">
           <Link href="/" className="logo text-xl flex items-center gap-1.5 font-serif font-bold text-[#1A3626]">
-            <Leaf className="w-5 h-5 text-amber-500" />
+            <div className="w-7 h-7 rounded-full overflow-hidden shrink-0 flex items-center justify-center">
+              <img src="/logo.jpeg" alt="Logo" className="w-full h-full object-cover scale-[1.35]" />
+            </div>
             Agri<span className="text-amber-600 italic">Direct</span>
           </Link>
           <div className="flex items-center gap-4">
