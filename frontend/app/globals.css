@@ -41,10 +41,12 @@
 
 html {
   font-family: var(--font-jakarta), system-ui, sans-serif;
+  font-size: 14px;
   background: var(--off-white);
   color: var(--gray-800);
   -webkit-font-smoothing: antialiased;
   scroll-behavior: smooth;
+  overflow-wrap: break-word;
 }
 
 body { min-height: 100vh; }

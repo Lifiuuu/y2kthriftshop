@@ -8,12 +8,8 @@ const DEFAULT_LAT = -7.250445
 const DEFAULT_LNG = 112.768845
 
 export const RADII_OPTIONS = [
-  { value: 5, label: '5 km' },
-  { value: 10, label: '10 km' },
-  { value: 25, label: '25 km' },
-  { value: 50, label: '50 km' },
-  { value: 100, label: '100 km' },
-  { value: 999999, label: 'Semua' }
+  { value: 999999, label: 'Semua' },
+  { value: 100, label: 'Terdekat' }
 ]
 
 export function useConsumerSearch(

@@ -156,7 +156,7 @@ export default function SupplierOrdersPage() {
                           <span className="font-bold text-[#1A3626] text-sm">{order.customer?.full_name || 'Mitra B2B'}</span>
                           <span className="text-[10px] text-[#1A3626]/60 flex items-start gap-1 max-w-[200px] leading-tight font-medium uppercase tracking-wider">
                             <MapPin className="w-3 h-3 text-amber-500 shrink-0 mt-0.5" /> 
-                            <span className="truncate" title={order.delivery_address || '-'}>{order.delivery_address || '-'}</span>
+                            <span className="line-clamp-2" title={order.delivery_address || '-'}>{order.delivery_address || '-'}</span>
                           </span>
                         </div>
                       </td>

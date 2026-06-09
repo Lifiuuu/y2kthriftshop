@@ -26,8 +26,8 @@ const styles = {
       ? 'bg-[#F4EFE6] text-[#1A3626] shadow-sm'
       : 'text-[#1A3626]/50 hover:text-[#1A3626] hover:bg-[#F4EFE6]/50'
     }`,
-  orderCard: 'bg-white border border-[#EAE5D9] rounded-[2rem] p-6 md:p-8 shadow-sm hover:shadow-[0_8px_30px_rgb(0,0,0,0.04)] transition-all relative overflow-hidden',
-  orderCardHeader: 'flex flex-col md:flex-row md:items-center justify-between border-b border-[#EAE5D9] pb-5 mb-5 gap-4',
+  orderCard: 'bg-white border border-[#EAE5D9] rounded-3xl p-5 md:p-6 shadow-sm hover:shadow-[0_8px_30px_rgb(0,0,0,0.04)] transition-all relative overflow-hidden',
+  orderCardHeader: 'flex flex-col md:flex-row md:items-center justify-between border-b border-[#EAE5D9] pb-4 mb-4 gap-4',
   detailLink: 'flex-1 md:flex-none flex items-center justify-center gap-2 px-6 py-3 bg-[#F4EFE6] text-[#1A3626] hover:bg-[#1A3626] hover:text-[#F4EFE6] transition-all duration-300 rounded-full font-bold text-sm shadow-sm active:scale-95 border border-[#EAE5D9]',
 }
 
@@ -108,7 +108,7 @@ function AuctionOrderCard({ order, userId, getStatusBadge }: { order: Order; use
             <span className="text-2xl opacity-40">⚖️</span>
           </div>
           <div className="flex-1 min-w-0 flex flex-col justify-center py-1">
-            <h3 className="font-serif font-bold text-[#1A3626] text-lg truncate mb-1">{order.bid.request.item_name}</h3>
+            <h3 className="font-serif font-bold text-[#1A3626] text-lg mb-1">{order.bid.request.item_name}</h3>
             <p className="text-sm text-[#1A3626]/60 font-medium">
               Kebutuhan: {order.bid.request.volume} • Harga Bid: <span className="font-serif font-bold text-amber-600">Rp {new Intl.NumberFormat('id-ID', { maximumFractionDigits: 0 }).format(Number(order.bid.bid_price))}</span>
             </p>
@@ -301,7 +301,7 @@ export default function OrderListPage() {
                     )}
                   </div>
                   <div className="flex-1 min-w-0 flex flex-col justify-center py-1">
-                    <h3 className="font-serif font-bold text-[#1A3626] text-lg truncate mb-2">{order.items[0].product_name}</h3>
+                    <h3 className="font-serif font-bold text-[#1A3626] text-lg mb-2">{order.items[0].product_name}</h3>
                     <p className="text-sm text-[#1A3626]/60 font-medium">
                       {Number(order.items[0].quantity)} x <span className="font-serif font-bold text-amber-600">Rp {new Intl.NumberFormat('id-ID', { maximumFractionDigits: 0 }).format(Number(order.items[0].unit_price))}</span>
                     </p>

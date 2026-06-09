@@ -643,7 +643,7 @@ export default function ConsumerBiddingPage() {
                   <div className="text-left w-full bg-[#F4EFE6] px-5 py-3 rounded-2xl border border-[#EAE5D9] shadow-sm mt-1">
                     <div className="text-[10px] text-[#1A3626]/50 font-bold uppercase tracking-widest mb-1">Batas Anggaran</div>
                     <div className="text-amber-600 font-serif font-bold text-2xl leading-none mb-1">{formatRupiah(req.budget_limit)}</div>
-                    <div className="text-[10px] text-[#1A3626]/40 font-medium">per satuan / unit</div>
+                    <div className="text-[10px] text-[#1A3626]/40 font-medium">total keseluruhan</div>
                   </div>
                 </div>
 
@@ -750,7 +750,7 @@ export default function ConsumerBiddingPage() {
                         <div className="flex-1 md:text-center mb-5 md:mb-0 border-y md:border-y-0 md:border-x border-gray-100 py-4 md:py-0 md:px-6">
                           <p className="text-sm text-gray-500 font-medium mb-1">Harga Satuan : <span className="font-bold text-gray-800">{formatRupiah(bid.bid_price)}</span></p>
                           <p className="text-[10px] text-gray-400 uppercase tracking-widest font-black mb-1 mt-3">Estimasi Total</p>
-                          <p className="text-2xl md:text-3xl font-black text-orange-600 font-serif tracking-tight">{formatRupiah(bid.total_cost)}</p>
+                          <p className="text-xl md:text-2xl font-black text-orange-600 font-serif tracking-tight whitespace-nowrap">{formatRupiah(bid.total_cost)}</p>
                         </div>
                         
                         {/* Bagian Kanan: Tombol Aksi */}

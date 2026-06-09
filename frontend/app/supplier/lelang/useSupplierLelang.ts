@@ -69,7 +69,7 @@ export function useSupplierLelang() {
 
   const openBidModal = (rfq: RFQBoardItem) => {
     setActiveRfq(rfq)
-    setBidPrice(rfq.budget_limit)
+    setBidPrice('')
     setBidNotes('')
     setBidError(null)
   }

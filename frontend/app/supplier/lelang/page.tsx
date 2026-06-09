@@ -7,9 +7,9 @@ import { useSupplierLelang, STATUS_OPTIONS } from './useSupplierLelang'
 // ── Styles ────────────────────────────────────────────────────────────────────
 
 const styles = {
-  rfqCard: 'bg-white rounded-[2rem] p-8 border border-[#EAE5D9] shadow-sm flex flex-col relative overflow-hidden group hover:shadow-xl hover:border-amber-200 transition-all duration-300',
+  rfqCard: 'bg-white rounded-3xl p-6 border border-[#EAE5D9] shadow-sm flex flex-col relative overflow-hidden group hover:shadow-xl hover:border-amber-200 transition-all duration-300',
   rfqNotes: 'bg-[#FAFAF8] p-4 rounded-xl border border-[#EAE5D9] text-sm text-[#1A3626]/70 font-medium italic mt-4 mb-6',
-  modalBox: 'modal max-w-md w-full bg-white rounded-[2rem] border border-[#EAE5D9] p-8 shadow-2xl',
+  modalBox: 'modal max-w-md w-full bg-white rounded-3xl border border-[#EAE5D9] p-6 md:p-8 shadow-2xl',
   bidErrorBox: 'input-error bg-red-50 p-4 rounded-xl text-red-600 font-bold text-sm shadow-sm',
   modalFooter: 'flex gap-3 pt-6 border-t border-[#EAE5D9] mt-8',
 }
@@ -148,7 +148,9 @@ export default function SupplierBiddingBoard() {
 
             return (
               <div key={item.id} className={styles.rfqCard}>
-                <div className="absolute top-0 right-0 p-5 flex flex-col gap-2 items-end">
+              <div className="flex justify-between items-start gap-3 mb-2">
+                <span className="text-[10px] font-bold text-[#1A3626]/40 uppercase tracking-widest mt-1">{item.category}</span>
+                <div className="shrink-0 flex flex-col gap-2 items-end">
                   {submittedRequestIds.includes(item.id) ? (
                     <div className="bg-green-100 text-green-700 border border-green-200 text-[10px] font-bold px-3 py-1.5 rounded-full flex items-center gap-1.5 shadow-sm uppercase tracking-widest">
                       <CheckCircle2 className="w-3 h-3" />
@@ -160,18 +162,18 @@ export default function SupplierBiddingBoard() {
                       {deadlineText}
                     </div>
                   )}
-              </div>
-              <span className="text-[10px] font-bold text-[#1A3626]/40 uppercase tracking-widest mb-2">{item.category}</span>
-              <h3 className="font-serif font-bold text-2xl text-[#1A3626] pr-28 mb-5 leading-snug">{item.item_name}</h3>
-              
-              <div className="grid grid-cols-2 gap-4 mb-2 bg-[#FAFAF8] p-5 rounded-xl border border-[#EAE5D9]">
-                <div>
-                  <p className="text-[10px] font-bold text-[#1A3626]/40 uppercase tracking-widest mb-1">Kebutuhan</p>
-                  <p className="font-bold text-[#1A3626] text-lg">{item.volume} <span className="text-sm font-medium text-[#1A3626]/60">unit</span></p>
                 </div>
-                <div>
-                  <p className="text-[10px] font-bold text-[#1A3626]/40 uppercase tracking-widest mb-1">Anggaran</p>
-                  <p className="font-serif font-bold text-amber-600 text-lg">{formatRupiah(Number(item.budget_limit))}</p>
+              </div>
+              <h3 className="font-serif font-bold text-xl text-[#1A3626] mb-4 leading-snug">{item.item_name}</h3>
+              
+              <div className="flex flex-col gap-2 mb-2 bg-[#FAFAF8] p-4 rounded-xl border border-[#EAE5D9]">
+                <div className="flex justify-between items-center">
+                  <p className="text-[10px] font-bold text-[#1A3626]/40 uppercase tracking-widest">Kebutuhan</p>
+                  <p className="font-bold text-[#1A3626] text-base">{item.volume} <span className="text-xs font-medium text-[#1A3626]/60">unit</span></p>
+                </div>
+                <div className="flex justify-between items-center">
+                  <p className="text-[10px] font-bold text-[#1A3626]/40 uppercase tracking-widest">Anggaran</p>
+                  <p className="font-serif font-bold text-amber-600 text-base whitespace-nowrap">{formatRupiah(Number(item.budget_limit))}</p>
                 </div>
               </div>
               
@@ -180,7 +182,7 @@ export default function SupplierBiddingBoard() {
                   <span className="font-bold text-[#1A3626]/50 uppercase tracking-widest text-[10px] flex items-center gap-1.5 mb-1.5">
                     <FileText className="w-3 h-3" /> Catatan Tambahan
                   </span>
-                  <p className="line-clamp-2 leading-relaxed">{item.notes}</p>
+                  <p className="leading-relaxed">{item.notes}</p>
                 </div>
               )}
               
@@ -213,23 +215,22 @@ export default function SupplierBiddingBoard() {
             <form onSubmit={submitBid} className="space-y-8">
               <div>
                 <label className="block mb-3 text-xs font-bold text-[#1A3626]/70 uppercase tracking-widest">Harga Jual per Satuan</label>
-                <div className="bg-[#FAFAF8] p-8 rounded-2xl border border-[#EAE5D9] shadow-inner">
-                  <div className="text-center mb-8">
-                    <span className="text-4xl font-serif font-bold text-[#1A3626]">{formatRupiah(bidPrice || 0)}</span>
+                <div className="relative">
+                  <div className="absolute inset-y-0 left-0 pl-5 flex items-center pointer-events-none">
+                    <span className="text-[#1A3626]/60 font-bold font-serif text-lg">Rp</span>
                   </div>
                   <input 
-                    type="range" 
+                    type="number" 
                     min="100" 
-                    max={activeRfq.budget_limit} 
-                    step="100"
-                    className="w-full h-2 bg-[#EAE5D9] rounded-lg appearance-none cursor-pointer accent-[#1A3626]"
-                    value={bidPrice || 0}
+                    max={activeRfq.budget_limit / activeRfq.volume} 
+                    className="w-full pl-14 pr-5 py-4 bg-[#FAFAF8] border border-[#EAE5D9] rounded-xl focus:outline-none focus:bg-white focus:ring-4 focus:ring-amber-500/10 focus:border-amber-500 transition-all text-xl font-serif font-bold text-[#1A3626] placeholder:text-[#1A3626]/30"
+                    placeholder="Masukkan harga penawaran Anda..."
+                    value={bidPrice || ''}
                     onChange={(e) => setBidPrice(Number(e.target.value))}
                   />
-                  <div className="flex justify-between text-[10px] text-[#1A3626]/50 mt-4 font-bold uppercase tracking-widest">
-                    <span>Min: Rp 100</span>
-                    <span>Max: {formatRupiah(activeRfq.budget_limit)}</span>
-                  </div>
+                </div>
+                <div className="flex justify-end text-[10px] text-[#1A3626]/50 mt-2.5 font-bold uppercase tracking-widest">
+                  <span>Max: {formatRupiah(activeRfq.budget_limit / activeRfq.volume)} / unit</span>
                 </div>
               </div>
               <div>
