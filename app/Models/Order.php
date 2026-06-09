@@ -19,6 +19,7 @@ class Order extends Model
         'store_id',
         'bid_id',
         'source',
+        'is_from_auction',
         'payment_method',
         'payment_status',
         'payment_url',

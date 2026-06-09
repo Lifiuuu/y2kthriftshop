@@ -221,13 +221,11 @@ export default function ConsumerCatalogPage() {
             ))}
           </div>
           
-          {hasMore && (
-            <div className="flex justify-center mb-8">
-              <Link href="/dashboard/search?radius=100" className="px-8 py-3.5 bg-white text-[#1A3626] font-bold text-sm uppercase tracking-wider rounded-full border border-[#EAE5D9] shadow-sm hover:bg-[#F4EFE6] hover:border-amber-200 transition-all">
-                Jelajahi Lebih Banyak Hasil Bumi
-              </Link>
-            </div>
-          )}
+          <div className="flex justify-center mb-8">
+            <Link href="/dashboard/search?radius=100" className="px-8 py-3.5 bg-white text-[#1A3626] font-bold text-sm uppercase tracking-wider rounded-full border border-[#EAE5D9] shadow-sm hover:bg-[#F4EFE6] hover:border-amber-200 transition-all">
+              Jelajahi Lebih Banyak Hasil Bumi
+            </Link>
+          </div>
         </>
       )}
 

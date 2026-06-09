@@ -119,8 +119,7 @@ class BiddingController extends Controller
                 'b.bid_price AS my_bid_price',
                 'b.status AS my_bid_status',
             )
-            ->where('r.status', 'open')
-            ->where('r.deadline', '>=', now()->toDateString())
+
             ->whereBetween('r.location_lat', [$bbox['lat_min'], $bbox['lat_max']])
             ->whereBetween('r.location_long', [$bbox['lon_min'], $bbox['lon_max']])
             ->whereRaw("({$haversine}) <= ?", [$radius])
