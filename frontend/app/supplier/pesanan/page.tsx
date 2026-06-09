@@ -1,14 +1,19 @@
 'use client'
 
-import { Loader2, PackageSearch, Store as StoreIcon, Eye, MapPin, ArrowLeft } from 'lucide-react'
+import { Loader2, PackageSearch, Store as StoreIcon, Eye, MapPin, ArrowLeft, Gavel, FileText } from 'lucide-react'
 import Link from 'next/link'
 import { getSupplierGrossIncome } from '@/lib/orderPricing'
-import { useSupplierPesanan, TabKey } from './useSupplierPesanan'
+import { useSupplierPesanan, TabKey, SourceType } from './useSupplierPesanan'
 import { format } from 'date-fns'
 import { id } from 'date-fns/locale'
 
-// ── Page ──────────────────────────────────────────────────────────────────────
+// ── Source Tabs ───────────────────────────────────────────────────────────────
+const SOURCE_TABS: { key: SourceType; label: string }[] = [
+  { key: 'reguler', label: 'Pesanan Reguler' },
+  { key: 'lelang',  label: 'Pesanan Lelang'  },
+]
 
+// ── Status Tabs (only for Reguler) ────────────────────────────────────────────
 const TABS: { key: TabKey; label: string }[] = [
   { key: 'semua', label: 'Semua' },
   { key: 'belum_bayar', label: 'Belum Bayar' },
@@ -18,8 +23,25 @@ const TABS: { key: TabKey; label: string }[] = [
   { key: 'dibatalkan', label: 'Dibatalkan' },
 ]
 
+// ── Helpers ───────────────────────────────────────────────────────────────────
+function formatRupiah(amount: number) {
+  return new Intl.NumberFormat('id-ID', { style: 'currency', currency: 'IDR', minimumFractionDigits: 0, maximumFractionDigits: 0 }).format(amount)
+}
+
+// ── Page ──────────────────────────────────────────────────────────────────────
+
 export default function SupplierOrdersPage() {
-  const { filteredOrders, isLoading, error, hasStore, getStatusBadge, activeTab, setActiveTab, counts } = useSupplierPesanan()
+  const { 
+    filteredOrders, 
+    isLoading, 
+    error, 
+    hasStore, 
+    getStatusBadge, 
+    getAuctionStatusBadge,
+    activeTab, setActiveTab, 
+    activeSource, setActiveSource,
+    counts 
+  } = useSupplierPesanan()
 
   if (isLoading) return <div className="flex justify-center py-12"><Loader2 className="w-8 h-8 animate-spin text-amber-600" /></div>
 
@@ -52,7 +74,25 @@ export default function SupplierOrdersPage() {
         </div>
       </div>
 
-      {/* Tabs */}
+      {/* ── Source Tab Bar ─────────────────────────────────────────────────── */}
+      <div className="flex gap-2 mb-6">
+        {SOURCE_TABS.map(({ key, label }) => (
+          <button
+            key={key}
+            onClick={() => setActiveSource(key)}
+            className={`px-6 py-3 rounded-full text-sm font-bold transition-all duration-300 border ${
+              activeSource === key
+                ? 'bg-[#1A3626] text-[#F4EFE6] shadow-md border-[#1A3626]'
+                : 'bg-white text-[#1A3626]/50 hover:text-amber-600 hover:bg-[#F4EFE6] border-[#EAE5D9]'
+            }`}
+          >
+            {key === 'lelang' && <Gavel className="w-4 h-4 inline mr-1.5 -mt-0.5" />}
+            {label}
+          </button>
+        ))}
+      </div>
+
+      {/* ── Status Tab Bar ──────────────────────────────────────────────────── */}
       <div className="mb-8 flex overflow-x-auto hide-scrollbar gap-3 pb-2">
         {TABS.map(tab => (
           <button
@@ -74,13 +114,18 @@ export default function SupplierOrdersPage() {
         ))}
       </div>
 
+      {/* ── Orders List ────────────────────────────────────────────────────── */}
       {filteredOrders.length === 0 ? (
         <div className="flex flex-col items-center justify-center py-20 bg-white rounded-[2rem] border border-[#EAE5D9] shadow-sm text-center">
           <div className="w-20 h-20 bg-[#FAFAF8] rounded-full flex items-center justify-center mb-5 border border-[#EAE5D9]">
-            <PackageSearch className="w-8 h-8 text-[#1A3626]/30" />
+            {activeSource === 'lelang' ? <Gavel className="w-8 h-8 text-[#1A3626]/30" /> : <PackageSearch className="w-8 h-8 text-[#1A3626]/30" />}
           </div>
           <h3 className="text-xl font-serif font-bold text-[#1A3626]">Tidak Ada Distribusi</h3>
-          <p className="text-[#1A3626]/50 mt-2 font-medium text-sm">Tidak ditemukan catatan pesanan pada kategori logistik ini.</p>
+          <p className="text-[#1A3626]/50 mt-2 font-medium text-sm">
+            {activeSource === 'lelang' 
+              ? 'Belum ada pesanan lelang yang sesuai dengan filter ini.' 
+              : 'Tidak ditemukan catatan pesanan pada kategori logistik ini.'}
+          </p>
         </div>
       ) : (
         <div className="bg-white rounded-[2rem] border border-[#EAE5D9] shadow-sm overflow-hidden">
@@ -97,11 +142,14 @@ export default function SupplierOrdersPage() {
               </thead>
               <tbody className="divide-y divide-[#EAE5D9]">
                 {filteredOrders.map(order => {
-                  const badge = getStatusBadge(order)
+                  const badge = activeSource === 'lelang' ? getAuctionStatusBadge(order) : getStatusBadge(order)
                   return (
                     <tr key={order.id} className="hover:bg-[#FAFAF8] transition-colors group">
                       <td className="px-6 py-5">
-                        <div className="text-sm font-bold text-[#1A3626]">#{order.id.slice(0, 8).toUpperCase()}</div>
+                        <div className="flex items-center gap-2 text-sm font-bold text-[#1A3626]">
+                          #{order.id.slice(0, 8).toUpperCase()}
+                          {activeSource === 'lelang' && <span title="Pesanan Lelang"><Gavel className="w-3.5 h-3.5 text-amber-600" /></span>}
+                        </div>
                         <div className="text-xs text-[#1A3626]/50 mt-1.5 font-medium">{format(new Date(order.created_at || Date.now()), 'dd MMM yyyy, HH:mm', { locale: id })}</div>
                       </td>
                       <td className="px-6 py-5">
@@ -116,11 +164,13 @@ export default function SupplierOrdersPage() {
                       <td className="px-6 py-5">
                         <div className="text-base font-serif font-bold text-amber-600">Rp {new Intl.NumberFormat('id-ID', { maximumFractionDigits: 0 }).format(getSupplierGrossIncome(order))}</div>
                         <div className={`text-[10px] font-bold uppercase tracking-widest mt-1.5 ${order.payment_status === 'paid' ? 'text-[#1A3626]' : 'text-amber-600'}`}>
-                          {order.payment_status === 'paid' ? '✔ LUNAS' : '⏳ TERTUNDA'}
+                          {order.payment_status === 'paid' 
+                            ? '✔ LUNAS' 
+                            : (activeSource === 'lelang' && order.payment_status !== 'menunggu_dp' ? '⏳ MASIH DP 50%' : '⏳ TERTUNDA')}
                         </div>
                       </td>
                       <td className="px-6 py-5">
-                        <span className={`px-4 py-1.5 text-[10px] uppercase tracking-widest font-bold rounded-full whitespace-nowrap shadow-sm border ${badge.cls}`}>
+                        <span className={`px-4 py-1.5 text-[10px] uppercase tracking-widest font-bold rounded-full whitespace-nowrap shadow-sm border border-black/5 ${badge.cls}`}>
                           {badge.label}
                         </span>
                       </td>

@@ -34,6 +34,10 @@ class Order extends Model
         'delivery_address',
         'delivery_time',
         'payment_receipt_url',
+        'xendit_dp_invoice_id',
+        'xendit_dp_invoice_url',
+        'xendit_pelunasan_invoice_id',
+        'xendit_pelunasan_invoice_url',
     ];
 
     protected $casts = [

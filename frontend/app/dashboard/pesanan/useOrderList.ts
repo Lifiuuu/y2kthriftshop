@@ -3,16 +3,28 @@
 import { useState, useEffect } from 'react'
 import { api, Order } from '@/lib/api'
 
+// ── Source Categories ─────────────────────────────────────────────────────────
+export type SourceType = 'reguler' | 'lelang'
+export const SOURCE_TABS: { key: SourceType; label: string }[] = [
+  { key: 'reguler', label: 'Pesanan Reguler' },
+  { key: 'lelang',  label: 'Pesanan Lelang'  },
+]
+
+// ── Status Tabs (only for Reguler) ───────────────────────────────────────────
 export type TabType = 'Semua' | 'Belum Bayar' | 'Dikemas' | 'Dikirim' | 'Selesai' | 'Dibatalkan'
 export const TABS: TabType[] = ['Semua', 'Belum Bayar', 'Dikemas', 'Dikirim', 'Selesai', 'Dibatalkan']
 
 export function useOrderList() {
+  // Task 3.1: source-level tabs
+  const [activeSource, setActiveSource] = useState<SourceType>('reguler')
+  // Task 3.4: status tab only applies to reguler
   const [activeTab, setActiveTab] = useState<TabType>('Semua')
   const [orders, setOrders] = useState<Order[]>([])
   const [isLoading, setIsLoading] = useState(true)
 
   useEffect(() => { fetchOrders() }, [])
 
+  // Task 3.2: fetch all orders (no source filter) – backend already returns all columns
   const fetchOrders = async () => {
     setIsLoading(true)
     try {
@@ -26,17 +38,24 @@ export function useOrderList() {
     }
   }
 
-  const filteredOrders = orders.filter((order) => {
-    if (activeTab === 'Semua') return true
-    if (activeTab === 'Belum Bayar') return order.status === 'pending' && order.payment_status === 'unpaid'
-    if (activeTab === 'Dikemas') return order.status === 'processing'
-    if (activeTab === 'Dikirim') return order.status === 'shipped'
-    if (activeTab === 'Selesai') return order.status === 'completed'
-    // @ts-ignore
-    if (activeTab === 'Dibatalkan') return order.status === 'cancelled'
-    return true
-  })
+  // Task 3.3: split by source first, then apply status filter for reguler
+  const regularOrders = orders.filter(o => o.source === 'catalog')
+  const auctionOrders = orders.filter(o => o.source === 'bidding')
 
+  const filteredOrders: Order[] = activeSource === 'lelang'
+    ? auctionOrders
+    : regularOrders.filter((order) => {
+        if (activeTab === 'Semua') return true
+        if (activeTab === 'Belum Bayar') return order.status === 'pending' && order.payment_status === 'unpaid'
+        if (activeTab === 'Dikemas') return order.status === 'processing'
+        if (activeTab === 'Dikirim') return order.status === 'shipped'
+        if (activeTab === 'Selesai') return order.status === 'completed'
+        // @ts-ignore
+        if (activeTab === 'Dibatalkan') return order.status === 'cancelled'
+        return true
+      })
+
+  // Status badge for regular orders
   const getStatusBadge = (order: Order) => {
     if (order.status === 'pending' && order.payment_status === 'unpaid')
       return { label: 'Belum Bayar', colorClass: 'text-orange-600 bg-orange-50', icon: 'clock' }
@@ -52,5 +71,31 @@ export function useOrderList() {
     return null
   }
 
-  return { activeTab, setActiveTab, filteredOrders, isLoading, getStatusBadge }
+  // Task 3.5: Auction-specific status badge based on payment_status
+  const getAuctionStatusBadge = (order: Order) => {
+    switch (order.payment_status) {
+      case 'menunggu_dp':
+        return { label: 'Menunggu Pembayaran DP', colorClass: 'yellow', icon: 'clock' }
+      case 'dp_dibayar':
+        return { label: 'DP Terkonfirmasi ✓', colorClass: 'green', icon: 'checkcircle' }
+      case 'menunggu_pelunasan':
+        return { label: 'Menunggu Pelunasan', colorClass: 'blue', icon: 'clock' }
+      case 'paid':
+        return { label: 'Lunas ✓', colorClass: 'darkgreen', icon: 'checkcircle' }
+      default:
+        return { label: 'Diproses', colorClass: 'gray', icon: 'package' }
+    }
+  }
+
+  return {
+    activeSource, setActiveSource,
+    activeTab, setActiveTab,
+    filteredOrders,
+    auctionOrders,
+    regularOrders,
+    isLoading,
+    getStatusBadge,
+    getAuctionStatusBadge,
+    refreshOrders: fetchOrders,
+  }
 }

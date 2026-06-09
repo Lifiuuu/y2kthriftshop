@@ -198,7 +198,7 @@ export const api = {
     listBids: (requestId: string) =>
       apiFetch<{ request: RFQ; bids: BidComparison[] }>(`/requests/${requestId}/bids`),
 
-    acceptBid: (requestId: string, data: { bid_id: string; payment_method: string; delivery_address: string }) =>
+    acceptBid: (requestId: string, data: { bid_id: string; delivery_address: string }) =>
       apiFetch<{ order: Order }>(`/requests/${requestId}/accept-bid`, {
         method: 'PUT',
         body: JSON.stringify(data),
@@ -322,8 +322,10 @@ export interface Order {
   customer_id: string
   store_id: string
   source: 'catalog' | 'bidding'
+  is_from_auction?: boolean
+  bid_id?: string | null
   payment_method: 'va' | 'qris' | 'cod'
-  payment_status: 'unpaid' | 'paid'
+  payment_status: 'unpaid' | 'menunggu_dp' | 'dp_dibayar' | 'menunggu_pelunasan' | 'paid'
   xendit_payment_channel?: string | null
   delivery_barcode: string
   status: 'pending' | 'processing' | 'shipped' | 'completed' | 'cancelled' | 'komplain' | 'refunded'
@@ -334,6 +336,10 @@ export interface Order {
   service_fee?: number
   payment_url?: string | null
   xendit_invoice_id?: string | null
+  xendit_dp_invoice_id?: string | null
+  xendit_dp_invoice_url?: string | null
+  xendit_pelunasan_invoice_id?: string | null
+  xendit_pelunasan_invoice_url?: string | null
   delivery_address?: string
   delivery_time?: string | null
   items?: OrderItem[]

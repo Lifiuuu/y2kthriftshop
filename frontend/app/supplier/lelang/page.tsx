@@ -1,9 +1,7 @@
 'use client'
 
-import { Loader2, Handshake, ArrowLeft, ShieldCheck, Clock, CheckCircle2, Eye, QrCode } from 'lucide-react'
+import { Loader2, Handshake, ArrowLeft, CheckCircle2 } from 'lucide-react'
 import Link from 'next/link'
-import { useEffect, useRef } from 'react'
-import JsBarcode from 'jsbarcode'
 import { useSupplierLelang } from './useSupplierLelang'
 
 // ── Styles ────────────────────────────────────────────────────────────────────
@@ -14,54 +12,6 @@ const styles = {
   modalBox: 'modal max-w-md w-full bg-white rounded-[2rem] border border-[#EAE5D9] p-8 shadow-2xl',
   bidErrorBox: 'input-error bg-red-50 p-4 rounded-xl text-red-600 font-bold text-sm shadow-sm',
   modalFooter: 'flex gap-3 pt-6 border-t border-[#EAE5D9] mt-8',
-}
-
-// ── Badge Status DP ───────────────────────────────────────────────────────────
-
-function DpStatusBadge({ status }: { status: string }) {
-  if (status === 'menunggu_dp') {
-    return (
-      <span className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-amber-50 text-amber-700 border border-amber-200 rounded-full text-[10px] font-bold uppercase tracking-widest">
-        <Clock className="w-3 h-3" /> Menunggu Customer Transfer DP
-      </span>
-    )
-  }
-  if (status === 'menunggu_verifikasi_dp') {
-    return (
-      <span className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-blue-50 text-blue-700 border border-blue-200 rounded-full text-[10px] font-bold uppercase tracking-widest">
-        <ShieldCheck className="w-3 h-3" /> Verifikasi Bukti DP
-      </span>
-    )
-  }
-  if (status === 'dp_dibayar') {
-    return (
-      <span className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-emerald-50 text-emerald-700 border border-emerald-200 rounded-full text-[10px] font-bold uppercase tracking-widest">
-        <CheckCircle2 className="w-3 h-3" /> DP Dikonfirmasi
-      </span>
-    )
-  }
-  return null
-}
-
-// ── Barcode Component ────────────────────────────────────────────────────────
-function BASTBarcode({ value }: { value: string }) {
-  const barcodeRef = useRef<SVGSVGElement>(null)
-
-  useEffect(() => {
-    if (barcodeRef.current && value) {
-      JsBarcode(barcodeRef.current, value, {
-        format: 'CODE128',
-        width: 2,
-        height: 100,
-        displayValue: true,
-        background: '#ffffff',
-        lineColor: '#1A3626',
-        margin: 10
-      })
-    }
-  }, [value])
-
-  return <svg ref={barcodeRef} className="max-w-full"></svg>
 }
 
 // ── Helpers ───────────────────────────────────────────────────────────────────
@@ -80,13 +30,7 @@ export default function SupplierBiddingBoard() {
     bidNotes, setBidNotes,
     isSubmitting, bidError,
     openBidModal, submitBid,
-    // DP verification
-    myBids,
-    dpVerifyBid, setDpVerifyBid,
-    isDpConfirming,
-    confirmDp,
     submittedRequestIds,
-    showBarcodeBidId, setShowBarcodeBidId,
   } = useSupplierLelang()
 
   if (isLoading) return <div className="flex justify-center py-12"><Loader2 className="w-8 h-8 animate-spin text-amber-600" /></div>
@@ -114,52 +58,6 @@ export default function SupplierBiddingBoard() {
           <p className="text-[#1A3626]/60 mt-1 font-medium text-sm">Ajukan penawaran terbaik untuk memenangkan kontrak pengadaan hasil bumi.</p>
         </div>
       </div>
-
-      {/* ── Section: Tawaran Diterima & Status DP ──────────────────────────── */}
-      {myBids.length > 0 && (
-        <section>
-          <div className="flex items-center gap-3 mb-5">
-            <ShieldCheck className="w-5 h-5 text-[#1A3626]" />
-            <h2 className="text-xl font-serif font-bold text-[#1A3626]">Tawaran Diterima & Status DP</h2>
-          </div>
-          <div className="space-y-4">
-            {myBids.map(bid => (
-              <div key={bid.id} className="bg-white rounded-2xl border border-[#EAE5D9] p-6 shadow-sm flex flex-col md:flex-row md:items-center justify-between gap-4 hover:shadow-md transition-all">
-                <div className="space-y-2 flex-1">
-                  <p className="font-serif font-bold text-xl text-[#1A3626]">{bid.item_name}</p>
-                  <div className="flex flex-wrap items-center gap-3">
-                    <DpStatusBadge status={bid.payment_status} />
-                    {bid.dp_amount && (
-                      <span className="text-xs text-[#1A3626]/50 font-medium">
-                        DP: {formatRupiah(Number(bid.dp_amount))}
-                      </span>
-                    )}
-                  </div>
-                  <p className="text-sm text-[#1A3626]/50 font-medium">
-                    Harga penawaran: <span className="font-bold text-[#1A3626]">{formatRupiah(Number(bid.bid_price))} / unit</span> (Total: {formatRupiah(Number(bid.bid_price) * (bid.volume || 1))})
-                  </p>
-                </div>
-
-                {bid.payment_status === 'menunggu_verifikasi_dp' ? (
-                  <button
-                    onClick={() => setDpVerifyBid(bid)}
-                    className="flex items-center gap-2 px-6 py-3 bg-blue-600 hover:bg-blue-700 text-white font-bold text-sm rounded-full shadow-md transition-all active:scale-95 shrink-0"
-                  >
-                    <Eye className="w-4 h-4" /> Cek Bukti Pembayaran
-                  </button>
-                ) : bid.payment_status === 'dp_dibayar' ? (
-                  <button
-                    onClick={() => setShowBarcodeBidId(bid.id)}
-                    className="flex items-center gap-2 px-6 py-3 bg-[#1A3626] hover:bg-amber-600 text-white font-bold text-sm rounded-full shadow-md transition-all active:scale-95 shrink-0"
-                  >
-                    <QrCode className="w-4 h-4" /> Tampilkan Kode BAST
-                  </button>
-                ) : null}
-              </div>
-            ))}
-          </div>
-        </section>
-      )}
 
       {/* ── Section: Bursa Penawaran ────────────────────────────────────────── */}
       {board.length === 0 ? (
@@ -275,102 +173,6 @@ export default function SupplierBiddingBoard() {
                 </button>
               </div>
             </form>
-          </div>
-        </div>
-      )}
-
-      {/* ── Modal: Verifikasi Bukti DP ──────────────────────────────────────── */}
-      {dpVerifyBid && (
-        <div className="fixed inset-0 z-[300] flex items-center justify-center bg-black/70 backdrop-blur-sm p-4">
-          <div className="max-w-md w-full bg-white rounded-[2rem] border border-[#EAE5D9] p-8 shadow-2xl max-h-[90vh] overflow-y-auto">
-            <div className="flex justify-between items-start mb-6 pb-5 border-b border-[#EAE5D9]">
-              <div>
-                <h2 className="text-2xl font-serif font-bold text-[#1A3626]">Bukti Transfer DP</h2>
-                <p className="text-sm text-[#1A3626]/60 mt-1 font-medium">{dpVerifyBid.item_name}</p>
-              </div>
-              <button
-                onClick={() => setDpVerifyBid(null)}
-                disabled={isDpConfirming}
-                className="p-2 rounded-full hover:bg-[#F4EFE6] text-[#1A3626]/40 transition-colors disabled:opacity-30"
-              >
-                <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" /></svg>
-              </button>
-            </div>
-
-            {/* Info DP */}
-            <div className="bg-[#FAFAF8] rounded-2xl p-4 border border-[#EAE5D9] mb-5 space-y-2">
-              <div className="flex justify-between items-center">
-                <span className="text-sm text-[#1A3626]/60">Jumlah DP</span>
-                <span className="font-serif font-bold text-[#1A3626] text-lg">
-                  {formatRupiah(Number(dpVerifyBid.dp_amount ?? 0))}
-                </span>
-              </div>
-            </div>
-
-            {/* Gambar Bukti Transfer */}
-            {dpVerifyBid.dp_receipt_url ? (
-              <div className="rounded-2xl overflow-hidden border border-[#EAE5D9] mb-6 bg-[#FAFAF8]">
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img
-                  src={dpVerifyBid.dp_receipt_url}
-                  alt="Bukti Transfer DP"
-                  className="w-full object-contain max-h-80"
-                  onError={(e) => {
-                    (e.target as HTMLImageElement).src = 'data:image/svg+xml,%3Csvg xmlns="http://www.w3.org/2000/svg" width="100" height="100"%3E%3Crect width="100" height="100" fill="%23f0f0f0"/%3E%3Ctext x="50" y="55" font-size="12" text-anchor="middle" fill="%23999"%3EGambar tidak tersedia%3C/text%3E%3C/svg%3E'
-                  }}
-                />
-              </div>
-            ) : (
-              <div className="rounded-2xl border border-dashed border-[#EAE5D9] bg-[#FAFAF8] p-12 text-center mb-6">
-                <p className="text-[#1A3626]/40 font-medium text-sm">Bukti transfer tidak tersedia</p>
-              </div>
-            )}
-
-            {/* Actions */}
-            <div className="flex gap-3">
-              <button
-                onClick={() => setDpVerifyBid(null)}
-                disabled={isDpConfirming}
-                className="flex-1 py-4 rounded-full bg-[#FAFAF8] border border-[#EAE5D9] hover:bg-[#F4EFE6] text-[#1A3626] font-bold transition-colors disabled:opacity-50"
-              >
-                Tutup
-              </button>
-              <button
-                onClick={() => confirmDp(dpVerifyBid.id)}
-                disabled={isDpConfirming}
-                className="flex-1 py-4 rounded-full text-white font-bold shadow-md transition-all active:scale-95 flex items-center justify-center gap-2 disabled:opacity-50 disabled:transform-none"
-                style={{ backgroundColor: isDpConfirming ? '#2d6a4f' : '#1b4d3e' }}
-                onMouseEnter={e => { if (!isDpConfirming) (e.target as HTMLButtonElement).style.backgroundColor = '#2d6a4f' }}
-                onMouseLeave={e => { if (!isDpConfirming) (e.target as HTMLButtonElement).style.backgroundColor = '#1b4d3e' }}
-              >
-                {isDpConfirming ? (
-                  <><Loader2 className="w-5 h-5 animate-spin" /> Memproses...</>
-                ) : (
-                  <><CheckCircle2 className="w-5 h-5" /> Konfirmasi & Proses Pesanan</>
-                )}
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
-
-      {/* ── Modal: Kode Pengiriman BAST ──────────────────────────────────────── */}
-      {showBarcodeBidId && (
-        <div className="fixed inset-0 z-[300] flex items-center justify-center bg-black/70 backdrop-blur-sm p-4">
-          <div className="max-w-md w-full bg-white rounded-[2rem] border border-[#EAE5D9] p-8 shadow-2xl text-center">
-            <h2 className="text-2xl font-serif font-bold text-[#1A3626] mb-2">Berita Acara Serah Terima</h2>
-            <p className="text-sm text-[#1A3626]/60 mb-8 font-medium">Tunjukkan kode ini kepada Customer saat barang tiba di tujuan.</p>
-            
-            <div className="bg-[#FAFAF8] p-6 rounded-2xl border border-[#EAE5D9] shadow-inner mb-8 flex justify-center overflow-hidden">
-              <BASTBarcode value={showBarcodeBidId} />
-            </div>
-            
-            <button
-              onClick={() => setShowBarcodeBidId(null)}
-              className="w-full py-4 rounded-full bg-[#1A3626] hover:bg-amber-600 text-[#F4EFE6] font-bold shadow-md transition-all active:scale-95"
-            >
-              Tutup
-            </button>
           </div>
         </div>
       )}
