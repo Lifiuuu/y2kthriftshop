@@ -322,6 +322,17 @@ class OrderController extends Controller
                 // LOGIKA COD: Uang tunai full ada di tangan supplier.
                 // Aturan 3: Sistem memotong Rp 2.000 + 1% langsung dari sub-akun (saldo aktif)
                 if ($totalKeuntunganPlatform > 0) {
+                    // Coba tarik otomatis dari Xendit Sub-Account jika saldonya mencukupi
+                    if ($order->store->xendit_sub_account_id) {
+                        $this->xendit->createTransferToMaster(
+                            $order->store->xendit_sub_account_id,
+                            $totalKeuntunganPlatform,
+                            "COD_FEE_{$order->id}"
+                        );
+                    }
+                    
+                    // Terlepas dari berhasil/gagal ditarik dari Xendit, potong saldo aktif di DB
+                    // (Jika gagal ditarik dari Xendit, saldo aktif akan menjadi minus/hutang)
                     $order->store()->decrement('active_balance', $totalKeuntunganPlatform);
                 }
             } else {
