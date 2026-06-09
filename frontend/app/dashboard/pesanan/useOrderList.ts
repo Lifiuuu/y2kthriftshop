@@ -22,11 +22,9 @@ export function useOrderList() {
   const [orders, setOrders] = useState<Order[]>([])
   const [isLoading, setIsLoading] = useState(true)
 
-  useEffect(() => { fetchOrders() }, [])
-
   // Task 3.2: fetch all orders (no source filter) – backend already returns all columns
-  const fetchOrders = async () => {
-    setIsLoading(true)
+  const fetchOrders = async (showLoading = true) => {
+    if (showLoading) setIsLoading(true)
     try {
       const res = await api.orders.list()
       // @ts-ignore
@@ -34,9 +32,17 @@ export function useOrderList() {
     } catch (err) {
       console.error('Failed to fetch orders', err)
     } finally {
-      setIsLoading(false)
+      if (showLoading) setIsLoading(false)
     }
   }
+
+  useEffect(() => { 
+    fetchOrders(true)
+    const interval = setInterval(() => {
+      fetchOrders(false)
+    }, 10000)
+    return () => clearInterval(interval)
+  }, [])
 
   // Task 3.3: split by source first, then apply status filter for reguler
   const regularOrders = orders.filter(o => o.source === 'catalog')

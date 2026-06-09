@@ -75,18 +75,17 @@ export default function SupplierOrdersPage() {
       </div>
 
       {/* ── Source Tab Bar ─────────────────────────────────────────────────── */}
-      <div className="flex gap-2 mb-6">
+      <div className="flex w-full gap-2 mb-6">
         {SOURCE_TABS.map(({ key, label }) => (
           <button
             key={key}
             onClick={() => setActiveSource(key)}
-            className={`px-6 py-3 rounded-full text-sm font-bold transition-all duration-300 border ${
+            className={`flex-1 px-6 py-3 rounded-full text-sm font-bold transition-all duration-300 border ${
               activeSource === key
                 ? 'bg-[#1A3626] text-[#F4EFE6] shadow-md border-[#1A3626]'
                 : 'bg-white text-[#1A3626]/50 hover:text-amber-600 hover:bg-[#F4EFE6] border-[#EAE5D9]'
             }`}
           >
-            {key === 'lelang' && <Gavel className="w-4 h-4 inline mr-1.5 -mt-0.5" />}
             {label}
           </button>
         ))}

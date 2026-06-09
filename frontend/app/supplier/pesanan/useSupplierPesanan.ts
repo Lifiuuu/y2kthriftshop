@@ -16,25 +16,35 @@ export function useSupplierPesanan() {
   const [activeSource, setActiveSource] = useState<SourceType>('reguler')
   const [activeTab, setActiveTab] = useState<TabKey>('semua')
 
-  useEffect(() => {
-    api.stores.my()
-      .then(res => {
-        if (!res.store) { setHasStore(false); setIsLoading(false); return }
-        fetchOrders()
-      })
-      .catch(() => { setHasStore(false); setIsLoading(false) })
-  }, [])
-
-  const fetchOrders = async () => {
+  const fetchOrders = async (showLoading = true) => {
+    if (showLoading) setIsLoading(true)
     try {
       const res = await api.orders.supplierList()
       setOrders(res.data || [])
+      setError(null)
     } catch (err: any) {
       setError(err.message || 'Gagal memuat daftar pesanan')
     } finally {
-      setIsLoading(false)
+      if (showLoading) setIsLoading(false)
     }
   }
+
+  useEffect(() => {
+    let interval: NodeJS.Timeout
+    api.stores.my()
+      .then(res => {
+        if (!res.store) { setHasStore(false); setIsLoading(false); return }
+        fetchOrders(true)
+        interval = setInterval(() => {
+          fetchOrders(false)
+        }, 10000)
+      })
+      .catch(() => { setHasStore(false); setIsLoading(false) })
+
+    return () => {
+      if (interval) clearInterval(interval)
+    }
+  }, [])
 
   // Regular order badges
   const getStatusBadge = (order: Order) => {

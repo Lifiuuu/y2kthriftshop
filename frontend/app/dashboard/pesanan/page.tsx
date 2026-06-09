@@ -13,9 +13,9 @@ export const dynamic = 'force-dynamic';
 
 const styles = {
   // Task 4.1: Source tab bar
-  sourceBar: 'flex gap-2 mb-6',
+  sourceBar: 'flex w-full gap-2 mb-6',
   sourceTab: (active: boolean) =>
-    `px-6 py-3 rounded-full text-sm font-bold transition-all duration-300 border ${active
+    `flex-1 px-6 py-3 rounded-full text-sm font-bold transition-all duration-300 border ${active
       ? 'bg-[#1A3626] text-[#F4EFE6] shadow-md border-[#1A3626]'
       : 'bg-white text-[#1A3626]/50 hover:text-amber-600 hover:bg-[#F4EFE6] border-[#EAE5D9]'
     }`,
@@ -188,7 +188,6 @@ export default function OrderListPage() {
             onClick={() => setActiveSource(key)}
             className={styles.sourceTab(activeSource === key)}
           >
-            {key === 'lelang' && <Gavel className="w-4 h-4 inline mr-1.5 -mt-0.5" />}
             {label}
           </button>
         ))}
