@@ -1,16 +1,24 @@
 'use client'
 
-import { Store, ChevronRight, Package, Truck, CheckCircle, Clock, XCircle } from 'lucide-react'
+import { Store, ChevronRight, Package, Truck, CheckCircle, Clock, XCircle, Gavel, CreditCard, Loader2 } from 'lucide-react'
 import Link from 'next/link'
-import { useOrderList, TABS } from './useOrderList'
+import { useOrderList, TABS, SOURCE_TABS } from './useOrderList'
 import { useAuth } from '@/contexts/AuthContext'
 import { ChatButton } from '@/components/ChatButton'
+import { Order } from '@/lib/api'
 
 export const dynamic = 'force-dynamic';
 
 // ── Styles ────────────────────────────────────────────────────────────────────
 
 const styles = {
+  // Task 4.1: Source tab bar
+  sourceBar: 'flex gap-2 mb-6',
+  sourceTab: (active: boolean) =>
+    `px-6 py-3 rounded-full text-sm font-bold transition-all duration-300 border ${active
+      ? 'bg-[#1A3626] text-[#F4EFE6] shadow-md border-[#1A3626]'
+      : 'bg-white text-[#1A3626]/50 hover:text-amber-600 hover:bg-[#F4EFE6] border-[#EAE5D9]'
+    }`,
   tabBar: 'bg-white rounded-full shadow-sm border border-[#EAE5D9] overflow-hidden mb-8 p-1.5',
   tabBarInner: 'flex overflow-x-auto hide-scrollbar gap-2',
   tab: (active: boolean) =>
@@ -23,10 +31,102 @@ const styles = {
   detailLink: 'flex-1 md:flex-none flex items-center justify-center gap-2 px-6 py-3 bg-[#F4EFE6] text-[#1A3626] hover:bg-[#1A3626] hover:text-[#F4EFE6] transition-all duration-300 rounded-full font-bold text-sm shadow-sm active:scale-95 border border-[#EAE5D9]',
 }
 
+// ── Helpers ───────────────────────────────────────────────────────────────────
+
+function formatRupiah(amount: number) {
+  return new Intl.NumberFormat('id-ID', { style: 'currency', currency: 'IDR', minimumFractionDigits: 0, maximumFractionDigits: 0 }).format(amount)
+}
+
+// ── Auction Order Card ────────────────────────────────────────────────────────
+// Task 4.2–4.7: Dedicated card for auction orders that does NOT render order.items
+
+function AuctionOrderCard({ order, userId }: { order: Order; userId: string }) {
+  const ps = order.payment_status
+
+  // Task 4.3–4.6: Status badge and action
+  const badge = (() => {
+    if (ps === 'menunggu_dp')
+      return <span className="flex items-center gap-2 px-4 py-2 rounded-full text-[10px] font-bold uppercase tracking-widest bg-amber-50 text-amber-700 border border-amber-200"><Clock className="w-4 h-4" /> Menunggu Pembayaran DP</span>
+    if (ps === 'dp_dibayar')
+      return <span className="flex items-center gap-2 px-4 py-2 rounded-full text-[10px] font-bold uppercase tracking-widest bg-[#1A3626]/10 text-[#1A3626] border border-[#1A3626]/20"><CheckCircle className="w-4 h-4" /> DP Terkonfirmasi ✓</span>
+    if (ps === 'menunggu_pelunasan')
+      return <span className="flex items-center gap-2 px-4 py-2 rounded-full text-[10px] font-bold uppercase tracking-widest bg-red-100 text-red-700 border border-red-300 shadow-sm animate-pulse"><Clock className="w-4 h-4" /> Menunggu Pelunasan</span>
+    if (ps === 'paid')
+      return <span className="flex items-center gap-2 px-4 py-2 rounded-full text-[10px] font-bold uppercase tracking-widest bg-emerald-50 text-emerald-700 border border-emerald-200"><CheckCircle className="w-4 h-4" /> Lunas ✓</span>
+    return <span className="flex items-center gap-2 px-4 py-2 rounded-full text-[10px] font-bold uppercase tracking-widest bg-[#F4EFE6] text-[#1A3626]/60 border border-[#EAE5D9]"><Package className="w-4 h-4" /> Diproses</span>
+  })()
+
+  return (
+    <div className={styles.orderCard}>
+      {/* Auction shimmer accent */}
+      <div className="absolute top-0 left-0 w-1 h-full bg-gradient-to-b from-amber-400 to-amber-600 rounded-l-[2rem]" />
+
+      <div className={styles.orderCardHeader}>
+        {/* Store name + Chat */}
+        <div className="flex items-center gap-4 pl-3">
+          <div className="flex items-center gap-3 font-serif font-bold text-[#1A3626] text-xl">
+            <div className="w-10 h-10 rounded-full bg-amber-600 flex items-center justify-center">
+              <Gavel className="w-5 h-5 text-white" />
+            </div>
+            {order.store?.store_name || 'Toko tidak diketahui'}
+          </div>
+          {userId && order.store_id && (
+            <ChatButton storeId={order.store_id} userId={userId} variant="compact" />
+          )}
+        </div>
+        {badge}
+      </div>
+
+      {/* Info Row */}
+      <div className="grid grid-cols-2 gap-4 mb-6 pl-3">
+        <div className="p-4 bg-[#FAFAF8] rounded-2xl border border-[#EAE5D9]">
+          <p className="text-[10px] text-[#1A3626]/40 font-bold uppercase tracking-widest mb-1">Total Tagihan</p>
+          <p className="text-xl font-serif font-bold text-[#1A3626]">{formatRupiah(Number(order.total_price))}</p>
+        </div>
+        <div className="p-4 bg-amber-50 rounded-2xl border border-amber-100">
+          <p className="text-[10px] text-amber-700/60 font-bold uppercase tracking-widest mb-1">DP 50%</p>
+          <p className="text-xl font-serif font-bold text-amber-600">{formatRupiah(Number(order.total_price) * 0.5)}</p>
+        </div>
+      </div>
+
+      {/* Actions */}
+      <div className="flex flex-col md:flex-row items-stretch md:items-center gap-3 pl-3">
+        {/* Task 4.4: Bayar DP button when menunggu_dp and invoice URL exists */}
+        {ps === 'menunggu_dp' && order.xendit_dp_invoice_url && (
+          <button
+            onClick={() => window.open(order.xendit_dp_invoice_url!, '_blank')}
+            className="flex items-center justify-center gap-2 px-6 py-3 bg-amber-500 hover:bg-amber-600 text-white rounded-full font-bold text-sm shadow-md transition-all active:scale-95"
+          >
+            <CreditCard className="w-4 h-4" /> Bayar DP 50%
+          </button>
+        )}
+        {ps === 'menunggu_pelunasan' && order.xendit_pelunasan_invoice_url && (
+          <button
+            onClick={() => window.open(order.xendit_pelunasan_invoice_url!, '_blank')}
+            className="flex-1 flex items-center justify-center gap-2 px-6 py-3 bg-red-600 hover:bg-red-700 text-white rounded-full font-bold text-sm shadow-md transition-all active:scale-95 animate-pulse"
+          >
+            ⚠️ Bayar Pelunasan 50% (Rp {new Intl.NumberFormat('id-ID', { maximumFractionDigits: 0 }).format(Number(order.total_price) * 0.5)})
+          </button>
+        )}
+        {/* Task 4.7: Lihat Detail */}
+        <Link href={`/dashboard/pesanan/${order.id}`} className={styles.detailLink}>
+          Lihat Detail <ChevronRight className="w-4 h-4" />
+        </Link>
+      </div>
+    </div>
+  )
+}
+
 // ── Page ──────────────────────────────────────────────────────────────────────
 
 export default function OrderListPage() {
-  const { activeTab, setActiveTab, filteredOrders, isLoading, getStatusBadge } = useOrderList()
+  const {
+    activeSource, setActiveSource,
+    activeTab, setActiveTab,
+    filteredOrders,
+    isLoading,
+    getStatusBadge,
+  } = useOrderList()
   const { session } = useAuth()
   const userId = session?.user?.id ?? ''
 
@@ -35,9 +135,8 @@ export default function OrderListPage() {
 
       {/* Premium Header Card */}
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-6 mb-8 bg-[#1A3626] p-8 md:p-10 rounded-[2rem] shadow-xl border border-[#2A4A38] relative overflow-hidden">
-        {/* Background Decorative Pattern */}
         <div className="absolute inset-0 opacity-20 pointer-events-none" style={{ backgroundImage: 'radial-gradient(#F4EFE6 1px, transparent 1px)', backgroundSize: '32px 32px' }} />
-        <div className="absolute top-0 right-0 w-64 h-64 bg-amber-600/20 rounded-full -translate-y-1/3 translate-x-1/3 blur-3xl pointer-events-none"></div>
+        <div className="absolute top-0 right-0 w-64 h-64 bg-amber-600/20 rounded-full -translate-y-1/3 translate-x-1/3 blur-3xl pointer-events-none" />
 
         <div className="relative z-10 text-[#F4EFE6]">
           <div className="flex items-center gap-4 mb-4">
@@ -53,15 +152,32 @@ export default function OrderListPage() {
         </div>
       </div>
 
-      <div className={styles.tabBar}>
-        <div className={styles.tabBarInner}>
-          {TABS.map(tab => (
-            <button key={tab} onClick={() => setActiveTab(tab)} className={styles.tab(activeTab === tab)}>
-              {tab}
-            </button>
-          ))}
-        </div>
+      {/* Task 4.1: Source Category Tabs — Reguler vs Lelang */}
+      <div className={styles.sourceBar}>
+        {SOURCE_TABS.map(({ key, label }) => (
+          <button
+            key={key}
+            onClick={() => setActiveSource(key)}
+            className={styles.sourceTab(activeSource === key)}
+          >
+            {key === 'lelang' && <Gavel className="w-4 h-4 inline mr-1.5 -mt-0.5" />}
+            {label}
+          </button>
+        ))}
       </div>
+
+      {/* Task 3.4: Status sub-tabs — only for reguler */}
+      {activeSource === 'reguler' && (
+        <div className={styles.tabBar}>
+          <div className={styles.tabBarInner}>
+            {TABS.map(tab => (
+              <button key={tab} onClick={() => setActiveTab(tab)} className={styles.tab(activeTab === tab)}>
+                {tab}
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
 
       <div className="space-y-6">
         {isLoading ? (
@@ -69,12 +185,31 @@ export default function OrderListPage() {
         ) : filteredOrders.length === 0 ? (
           <div className="text-center py-20 bg-white rounded-[2rem] border border-[#EAE5D9] shadow-sm text-[#1A3626]">
             <div className="w-24 h-24 bg-[#F4EFE6] rounded-full flex items-center justify-center mx-auto mb-6">
-              <Package className="w-10 h-10 text-amber-600 opacity-80" />
+              {activeSource === 'lelang'
+                ? <Gavel className="w-10 h-10 text-amber-600 opacity-80" />
+                : <Package className="w-10 h-10 text-amber-600 opacity-80" />}
             </div>
-            <p className="font-serif font-bold text-2xl text-[#1A3626] mb-2">Belum ada pesanan</p>
-            <p className="text-sm text-[#1A3626]/60">Tidak ada pesanan yang sesuai dengan status ini.</p>
+            <p className="font-serif font-bold text-2xl text-[#1A3626] mb-2">
+              {activeSource === 'lelang' ? 'Belum ada pesanan lelang' : 'Belum ada pesanan'}
+            </p>
+            <p className="text-sm text-[#1A3626]/60">
+              {activeSource === 'lelang'
+                ? 'Pesanan dari lelang yang Anda menangkan akan muncul di sini.'
+                : 'Tidak ada pesanan yang sesuai dengan status ini.'}
+            </p>
+            {activeSource === 'lelang' && (
+              <Link href="/dashboard/lelang" className="inline-flex items-center gap-2 mt-6 px-6 py-3 bg-[#1A3626] text-[#F4EFE6] rounded-full font-bold text-sm hover:bg-amber-600 transition-all">
+                <Gavel className="w-4 h-4" /> Lihat Bursa Lelang
+              </Link>
+            )}
           </div>
+        ) : activeSource === 'lelang' ? (
+          // Task 4.2: Render auction order cards (no order.items)
+          filteredOrders.map(order => (
+            <AuctionOrderCard key={order.id} order={order} userId={userId} />
+          ))
         ) : (
+          // Regular order cards (unchanged)
           filteredOrders.map(order => (
             <div key={order.id} className={styles.orderCard}>
               <div className={styles.orderCardHeader}>
@@ -87,11 +222,7 @@ export default function OrderListPage() {
                     {order.store?.store_name || 'Toko tidak diketahui'}
                   </div>
                   {userId && order.store_id && (
-                    <ChatButton
-                      storeId={order.store_id}
-                      userId={userId}
-                      variant="compact"
-                    />
+                    <ChatButton storeId={order.store_id} userId={userId} variant="compact" />
                   )}
                 </div>
                 {(() => {

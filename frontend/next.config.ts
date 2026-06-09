@@ -1,12 +1,13 @@
 import type { NextConfig } from "next";
-import path from "path";
+import { dirname } from "path";
+import { fileURLToPath } from "url";
+
+const __dirname = dirname(fileURLToPath(import.meta.url));
 
 const nextConfig: NextConfig = {
-  // Laravel root also has package-lock.json (Vite); pin Turbopack to this app.
   turbopack: {
-    root: path.resolve(__dirname),
+    root: __dirname,
   },
-
   images: {
     remotePatterns: [
       {

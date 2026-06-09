@@ -1,18 +1,19 @@
 'use client'
 
-import { useState } from 'react'
+import { useState, useEffect } from 'react'
 import { useRouter } from 'next/navigation'
 import { useForm } from 'react-hook-form'
 import { z } from 'zod'
 import { zodResolver } from '@hookform/resolvers/zod'
-import { api } from '@/lib/api'
+import { api, Category, Unit } from '@/lib/api'
 import { ArrowLeft, Loader2, Megaphone } from 'lucide-react'
 import Link from 'next/link'
 
 const rfqSchema = z.object({
   item_name: z.string().min(3, 'Nama barang minimal 3 karakter'),
   category: z.string().min(1, 'Kategori wajib dipilih'),
-  volume: z.number().min(10, 'Volume minimal 10 kg/satuan'),
+  volume: z.number().min(10, 'Volume minimal 10'),
+  unit: z.string().min(1, 'Satuan wajib dipilih'),
   budget_limit: z.number().min(1000, 'Budget minimal Rp 1.000'),
   deadline: z.string().min(1, 'Batas akhir wajib diisi'),
   notes: z.string().optional(),
@@ -26,6 +27,20 @@ export default function CreateRFQPage() {
   const [error, setError] = useState<string | null>(null)
   const [currentStep, setCurrentStep] = useState(1)
   const totalSteps = 3
+  
+  const [categories, setCategories] = useState<Category[]>([])
+  const [units, setUnits] = useState<Unit[]>([])
+  const [isLoadingData, setIsLoadingData] = useState(true)
+
+  useEffect(() => {
+    Promise.all([api.categories.list(), api.units.list()])
+      .then(([catRes, unitRes]) => {
+        setCategories(catRes.categories || [])
+        setUnits(unitRes.units || [])
+      })
+      .catch((err) => console.error("Failed to load categories/units", err))
+      .finally(() => setIsLoadingData(false))
+  }, [])
 
   const {
     register,
@@ -46,10 +61,16 @@ export default function CreateRFQPage() {
     setIsSubmitting(true)
     setError(null)
     
-    // Default location to Surabaya for MVP 
-    // (in full prod, use MapPicker or current geolocation here too)
+    // Append unit to item_name (e.g. "Beras Merah (Kg)")
+    const finalItemName = `${data.item_name} (${data.unit})`
+
     const payload = {
-      ...data,
+      item_name: finalItemName,
+      category: data.category,
+      volume: data.volume,
+      budget_limit: data.budget_limit,
+      deadline: data.deadline,
+      notes: data.notes,
       location_lat: -7.250445,
       location_lng: 112.768845
     }
@@ -150,13 +171,15 @@ export default function CreateRFQPage() {
 
             <div>
               <label className="block text-sm font-bold text-slate-700 mb-2">Kategori <span className="text-red-500">*</span></label>
-              <select className={`w-full bg-gray-50 border border-gray-200 px-4 py-3 rounded-xl focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 outline-none transition-all ${errors.category ? 'border-red-400 bg-red-50 focus:ring-red-500' : ''}`} {...register('category')}>
-                <option value="">-- Pilih Kategori --</option>
-                <option value="sayur">Sayuran</option>
-                <option value="buah">Buah-buahan</option>
-                <option value="ikan">Ikan & Seafood</option>
-                <option value="daging">Daging & Unggas</option>
-                <option value="produk peternakan">Produk Peternakan</option>
+              <select 
+                disabled={isLoadingData}
+                className={`w-full bg-gray-50 border border-gray-200 px-4 py-3 rounded-xl focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 outline-none transition-all ${errors.category ? 'border-red-400 bg-red-50 focus:ring-red-500' : ''}`} 
+                {...register('category')}
+              >
+                <option value="">{isLoadingData ? "Memuat Kategori..." : "-- Pilih Kategori --"}</option>
+                {categories.map(c => (
+                  <option key={c.id} value={c.slug}>{c.name}</option>
+                ))}
               </select>
               {errors.category && <p className="text-red-500 text-xs font-bold mt-2 ml-1">{errors.category.message}</p>}
             </div>
@@ -169,15 +192,32 @@ export default function CreateRFQPage() {
             <h3 className="text-lg font-bold text-slate-900 border-b border-gray-100 pb-3 mb-6">Langkah 2: Spesifikasi Kebutuhan</h3>
             
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-              <div>
-                <label className="block text-sm font-bold text-slate-700 mb-2">Volume Kebutuhan (Kg/Satuan) <span className="text-red-500">*</span></label>
-                <input 
-                  type="number" 
-                  className={`w-full bg-gray-50 border border-gray-200 px-4 py-3 rounded-xl focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 outline-none transition-all ${errors.volume ? 'border-red-400 bg-red-50 focus:ring-red-500' : ''}`} 
-                  placeholder="Minimal 10"
-                  {...register('volume', { valueAsNumber: true })}
-                />
-                {errors.volume && <p className="text-red-500 text-xs font-bold mt-2 ml-1">{errors.volume.message}</p>}
+              <div className="flex flex-col gap-2">
+                <label className="block text-sm font-bold text-slate-700 mb-0">Volume & Satuan <span className="text-red-500">*</span></label>
+                <div className="flex gap-3">
+                  <div className="flex-1">
+                    <input 
+                      type="number" 
+                      className={`w-full bg-gray-50 border border-gray-200 px-4 py-3 rounded-xl focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 outline-none transition-all ${errors.volume ? 'border-red-400 bg-red-50 focus:ring-red-500' : ''}`} 
+                      placeholder="Minimal 10"
+                      {...register('volume', { valueAsNumber: true })}
+                    />
+                    {errors.volume && <p className="text-red-500 text-xs font-bold mt-2 ml-1">{errors.volume.message}</p>}
+                  </div>
+                  <div className="w-1/3">
+                    <select 
+                      disabled={isLoadingData}
+                      className={`w-full bg-gray-50 border border-gray-200 px-4 py-3 rounded-xl focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 outline-none transition-all ${errors.unit ? 'border-red-400 bg-red-50 focus:ring-red-500' : ''}`} 
+                      {...register('unit')}
+                    >
+                      <option value="">Pilih Satuan</option>
+                      {units.map(u => (
+                        <option key={u.id} value={u.symbol}>{u.symbol}</option>
+                      ))}
+                    </select>
+                    {errors.unit && <p className="text-red-500 text-xs font-bold mt-2 ml-1">{errors.unit.message}</p>}
+                  </div>
+                </div>
               </div>
 
               <div>

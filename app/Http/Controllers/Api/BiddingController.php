@@ -9,15 +9,20 @@ use App\Models\Order;
 use App\Models\Store;
 use App\Services\GeospatialService;
 use App\Services\NotificationService;
+use App\Services\XenditService;
 use Illuminate\Http\Request;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Support\Str;
 
 class BiddingController extends Controller
 {
-    public function __construct(private NotificationService $notifications) {}
+    public function __construct(
+        private NotificationService $notifications,
+        private XenditService $xendit,
+    ) {}
 
     /**
      * POST /api/requests
@@ -29,7 +34,7 @@ class BiddingController extends Controller
 
         $validator = Validator::make($request->all(), [
             'item_name'    => 'required|string|max:255',
-            'category'     => 'required|in:sayur,buah,ikan,daging,produk peternakan',
+            'category'     => 'required|exists:categories,slug',
             'volume'       => 'required|integer|min:1',
             'budget_limit' => 'required|numeric|min:0.01',
             'deadline'     => 'required|date|after:today',
@@ -225,15 +230,14 @@ class BiddingController extends Controller
 
     /**
      * PUT /api/requests/{id}/accept-bid
-     * Consumer accepts a bid: creates an order and closes the RFQ.
+     * Consumer accepts a bid: creates an auction order, generates Xendit DP invoice, and closes the RFQ.
      */
     public function acceptBid(Request $request, string $requestId): JsonResponse
     {
         $profile = $request->get('auth_profile');
 
         $validator = Validator::make($request->all(), [
-            'bid_id'         => 'required|uuid|exists:bids,id',
-            'payment_method' => 'required|in:va,qris,cod',
+            'bid_id'          => 'required|uuid|exists:bids,id',
             'delivery_address'=> 'required|string',
         ]);
 
@@ -248,8 +252,17 @@ class BiddingController extends Controller
         }
 
         $acceptedBid = Bid::where('id', $request->bid_id)->where('request_id', $rfq->id)->firstOrFail();
+        $store = $acceptedBid->store;
 
-        return DB::transaction(function () use ($rfq, $acceptedBid, $request, $profile) {
+        // Task 1.2: Guard — supplier must have a Xendit sub-account for online payment
+        if (!$store->xendit_sub_account_id) {
+            return response()->json([
+                'error' => 'Pembayaran online belum tersedia untuk toko ini. Silakan hubungi Supplier.',
+                'code'  => 'XENDIT_SUB_ACCOUNT_MISSING',
+            ], 503);
+        }
+
+        $order = DB::transaction(function () use ($rfq, $acceptedBid, $request, $profile, $store) {
             // Accept chosen bid
             $acceptedBid->update(['status' => 'accepted']);
 
@@ -272,12 +285,11 @@ class BiddingController extends Controller
             // Close the RFQ
             $rfq->update(['status' => 'closed']);
 
-            // Calculate delivery
-            $store = $acceptedBid->store;
-            $distanceKm = null;
+            // Calculate delivery fee
+            $distanceKm  = null;
             $deliveryFee = 5000;
             if ($rfq->location_lat && $rfq->location_long && $store->location_lat && $store->location_long) {
-                $distanceKm = GeospatialService::haversineDistance(
+                $distanceKm  = GeospatialService::haversineDistance(
                     (float)$rfq->location_lat, (float)$rfq->location_long,
                     (float)$store->location_lat, (float)$store->location_long,
                 );
@@ -285,25 +297,25 @@ class BiddingController extends Controller
             }
 
             $totalPrice = ($acceptedBid->bid_price * $rfq->volume) + $deliveryFee;
-            $initialStatus = $request->payment_method === 'cod' ? 'processing' : 'pending';
 
-            // Create order from accepted bid
+            // Task 1.3: Create auction order with menunggu_dp status
             $order = Order::create([
                 'customer_id'          => $profile->id,
                 'store_id'             => $store->id,
                 'bid_id'               => $acceptedBid->id,
                 'source'               => 'bidding',
-                'payment_method'       => $request->payment_method,
-                'payment_status'       => 'unpaid',
+                'is_from_auction'      => true,
+                'payment_method'       => 'va',
+                'payment_status'       => 'menunggu_dp',
                 'delivery_barcode'     => (string) Str::uuid(),
-                'status'               => $initialStatus,
+                'status'               => 'pending',
                 'total_price'          => $totalPrice,
                 'delivery_distance_km' => $distanceKm,
                 'delivery_fee'         => $deliveryFee,
                 'delivery_address'     => $request->delivery_address,
             ]);
 
-            // Notify accepted supplier
+            // Task 1.8: Notify accepted supplier
             $this->notifications->send(
                 $store->owner_id,
                 'bid_accepted',
@@ -311,8 +323,33 @@ class BiddingController extends Controller
                 $acceptedBid->id
             );
 
-            return response()->json(['order' => $order], 201);
+            return $order;
         });
+
+        // Tasks 1.5–1.6: Generate Xendit DP Invoice (50%) OUTSIDE transaction
+        $dpAmount = (int) round($order->total_price * 0.5);
+        $invoiceData = [
+            'external_id'          => "AUCTION-DP-{$order->id}",
+            'amount'               => $dpAmount,
+            'payer_email'          => $profile->email,
+            'description'          => "Pembayaran DP 50% Lelang AgriDirect - {$rfq->item_name}",
+            'success_redirect_url' => config('app.frontend_url', config('app.url')) . "/dashboard/pesanan",
+            'failure_redirect_url' => config('app.frontend_url', config('app.url')) . "/dashboard/pesanan",
+        ];
+
+        $invoice = $this->xendit->createInvoice($invoiceData, $store->xendit_sub_account_id);
+
+        if ($invoice) {
+            $order->update([
+                'xendit_dp_invoice_id'  => $invoice['id'] ?? null,
+                'xendit_dp_invoice_url' => $invoice['invoice_url'] ?? null,
+            ]);
+        } else {
+            Log::warning("Xendit DP invoice creation failed for auction order {$order->id}");
+        }
+
+        // Task 1.7: Return fresh order so xendit_dp_invoice_url is included
+        return response()->json(['order' => $order->fresh()], 201);
     }
 
     // ─── Private helpers ─────────────────────────────────────────────────────
