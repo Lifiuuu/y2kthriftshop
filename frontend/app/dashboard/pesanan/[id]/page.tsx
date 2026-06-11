@@ -716,7 +716,7 @@ export default function OrderDetailPage() {
             <div className="overflow-y-auto flex-1 p-5 space-y-4">
               <div className="bg-amber-50 border border-amber-200 rounded-xl p-3 text-sm text-amber-700">
                 <p className="font-semibold mb-1">⚠️ Perhatian</p>
-                <p>Pastikan Anda memiliki alasan yang valid. Jika refund disetujui, Supplier akan dikenakan denda Rp5.000.</p>
+                <p>Pastikan Anda memiliki alasan yang valid. Jika refund disetujui, dana akan ditarik dari saldo Supplier.</p>
               </div>
 
               <div>

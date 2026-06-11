@@ -215,13 +215,13 @@ export function FloatingChat({ isOpen, onToggle }: FloatingChatProps) {
   return (
     <div
       id="floating-chat-widget"
-      className="fixed bottom-0 right-6 z-[1001] flex flex-col items-end"
+      className="fixed bottom-0 right-2 md:right-6 z-[1001] flex flex-col items-end"
       style={{ pointerEvents: 'none' }}
     >
       {/* Chat Panel */}
       {isOpen && (
         <div
-          className="w-[720px] h-[520px] bg-white shadow-[0_-4px_24px_rgba(0,0,0,0.1)] rounded-t-lg overflow-hidden animate-[slideUp_0.2s_ease-out] flex flex-col border border-slate-200"
+          className="w-[95vw] sm:w-[90vw] md:w-[720px] h-[75vh] md:h-[520px] max-h-[80vh] bg-white shadow-[0_-4px_24px_rgba(0,0,0,0.1)] rounded-t-lg overflow-hidden animate-[slideUp_0.2s_ease-out] flex flex-col border border-slate-200"
           style={{ pointerEvents: 'auto' }}
         >
           {/* Header */}
@@ -245,7 +245,7 @@ export function FloatingChat({ isOpen, onToggle }: FloatingChatProps) {
 
           <div className="flex flex-1 overflow-hidden">
             {/* Left Sidebar - Chat List */}
-            <div className="w-[260px] border-r border-slate-200 flex flex-col bg-white shrink-0">
+            <div className="w-[35%] md:w-[260px] border-r border-slate-200 flex flex-col bg-white shrink-0">
               <div className="p-3 border-b border-slate-100 flex items-center gap-2">
                 <div className="flex-1 relative">
                   <Search className="w-4 h-4 absolute left-2 top-1/2 -translate-y-1/2 text-slate-400" />

@@ -44,7 +44,7 @@ export default function AdminDashboardPage() {
   useEffect(() => { fetchDisputes() }, [fetchDisputes])
 
   const handleApproveRefund = async (orderId: string) => {
-    if (!confirm('Setujui refund ini? Dana akan dicairkan ke Customer dan Supplier akan dikenakan denda Rp5.000.')) return
+    if (!confirm('Setujui refund ini? Dana akan ditarik dari saldo Supplier dan dicairkan ke Customer.')) return
     setApprovingId(orderId)
     try {
       await api.disputes.approve(orderId)

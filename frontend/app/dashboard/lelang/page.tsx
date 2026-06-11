@@ -309,7 +309,7 @@ function AcceptBidModal({
                 <button 
                   onClick={() => { if (address.trim()) onConfirm(bidId, rfqId, address.trim()) }}
                   disabled={!address.trim() || isAccepting === bidId}
-                  className="px-12 py-4 bg-[#1A3626] hover:bg-amber-600 text-[#F4EFE6] rounded-full shadow-lg transition-all font-bold text-sm tracking-wide flex items-center justify-center gap-2 min-w-[240px] disabled:opacity-50 disabled:bg-[#1A3626] disabled:transform-none"
+                  className="px-12 py-4 bg-[#1A3626] hover:bg-amber-600 text-[#F4EFE6] rounded-full shadow-lg transition-all font-bold text-sm tracking-wide flex items-center justify-center gap-2 w-full sm:w-auto sm:min-w-[240px] disabled:opacity-50 disabled:bg-[#1A3626] disabled:transform-none"
                 >
                   {isAccepting === bidId ? <Loader2 className="w-5 h-5 animate-spin" /> : 'Selesaikan Pembayaran'}
                 </button>
