@@ -6,7 +6,7 @@ export default function LandingPage() {
     <div className="min-h-screen bg-white">
       {/* ── Navbar ──────────────────────────────────────────────────────── */}
       <nav className="sticky top-0 z-[100] bg-white/80 backdrop-blur-md border-b border-white/20 shadow-sm">
-        <div className="navbar-inner">
+        <div className="navbar-inner px-4 lg:px-2 xl:px-0">
           <Link href="/" className="logo text-xl flex items-center gap-1.5 font-serif font-bold text-[#1A3626]">
             <div className="w-7 h-7 rounded-full overflow-hidden shrink-0 flex items-center justify-center">
               <img src="/logo.jpeg" alt="Logo" className="w-full h-full object-cover scale-[1.35]" />
@@ -14,8 +14,7 @@ export default function LandingPage() {
             Agri<span className="text-amber-600 italic">Direct</span>
           </Link>
           <div className="flex items-center gap-4">
-            <Link href="/auth" className="btn btn-ghost">Masuk</Link>
-            <Link href="/auth" className="btn btn-primary shadow-md">Daftar Gratis</Link>
+            <Link href="/auth" className="btn btn-primary shadow-md">Login</Link>
           </div>
         </div>
       </nav>
@@ -188,6 +187,7 @@ export default function LandingPage() {
         {/* Organic texture for footer */}
         <div className="absolute inset-0 bg-[url('https://grainy-gradients.vercel.app/noise.svg')] opacity-30 mix-blend-overlay pointer-events-none"></div>
 
+        {/* --- BAGIAN ATAS: Info & Link --- */}
         <div className="container-app relative z-10 grid md:grid-cols-4 gap-8">
           <div className="md:col-span-2">
             <Link href="/" className="inline-flex items-center gap-1 text-3xl font-black mb-4 tracking-tight hover:opacity-90 transition-opacity">
@@ -215,8 +215,15 @@ export default function LandingPage() {
           </div>
         </div>
 
-        <div className="container-app relative z-10 mt-12 pt-6 border-t border-[#3e3328]/10 text-center text-sm font-medium text-[#5a4d40]">
-          <p>&copy; 2026 AgriDirect. Disusun oleh Alifia, Reta, Adella (Universitas Airlangga) untuk Lomba Web Technology.</p>
+        {/* --- BAGIAN BAWAH: Copyright & Border --- */}
+        {/* pt-24 memberikan jarak ekstra antara daftar layanan di atas dengan garis border di bawah */}
+        <div className="relative z-10 pt-10">
+          <div className="container-app text-center text-sm font-medium text-[#5a4d40]">
+            {/* pt-6 memberikan jarak antara teks copyright dengan garis border */}
+            <div className="pt-6 border-t border-[#3e3328]/10">
+              <p>&copy; 2026 AgriDirect. Disusun oleh Kelompok 6 (Universitas Airlangga) untuk Lomba Web Technology.</p>
+            </div>
+          </div>
         </div>
 
         {/* Bottom Undulating Wave */}
